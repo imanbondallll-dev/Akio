@@ -992,8 +992,8 @@
 
               <div class="space-y-1.5">
                 <label class="text-[11px] font-bold text-slate-700">URL Web App Google Apps Script</label>
-                <input type="url" id="sheetWebhookUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800" />
-                <p class="text-[10.5px] text-slate-500">URL ini didapatkan setelah Anda men-deploy kode Apps Script di Google Spreadsheet Anda.</p>
+                <input type="url" id="sheetWebhookUrlInput" autocomplete="url" inputmode="url" spellcheck="false" placeholder="Tempel URL Web App: https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800" />
+                <p class="text-[10.5px] text-slate-500">Tempel URL Web App hasil Deploy Google Apps Script (akhiran /exec). Setelah ditempel, klik “Simpan & Uji Koneksi”.</p>
               </div>
 
               <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
@@ -1598,7 +1598,7 @@
     // KONFIGURASI CLOUD TERPUSAT AKIO CONSIGNMENT
     // Isi URL Web App Apps Script di bawah SATU KALI sebelum upload ke hosting.
     // Semua perangkat yang membuka website ini akan memakai URL yang sama.
-    const CENTRAL_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzusTfgnw-_mWA5F_Jd9HQbqIjy1GKfHvcSYWMj7VNPwpgZF83HyUpohWAJhvGzLIr_sg/exec';
+    const CENTRAL_APPS_SCRIPT_URL = ''; // Kosongkan agar Super Admin dapat memasukkan URL Web App sendiri.
     const CLOUD_REFRESH_INTERVAL_MS = 15000;
 
     // Daftar Driver Resmi untuk Dropdown
