@@ -1765,6 +1765,19 @@ function handleRequest(e) {
   if (action === 'LOGIN') return doLogin(ss, payload);
   if (action === 'SET_PIN') return doSetPin(ss, payload);
 
+  // Penghapusan riwayat transaksi: pertahankan master, pengguna, hak akses, dan saldo stok.
+  if (action === 'CLEAR_TRANSACTIONS') {
+    var clearState = readState(ss);
+    if (!clearState) return jsonResponse({ status: 'empty', message: 'Database belum memiliki state.' });
+    clearState.sales = [];
+    clearState.requests = [];
+    clearState.transfers = [];
+    clearState.pullouts = [];
+    clearState.stockOpnames = [];
+    saveStateToSheets(ss, clearState);
+    return jsonResponse({ status: 'ok', message: 'Riwayat transaksi berhasil dihapus; data master dan saldo stok dipertahankan.' });
+  }
+
   if (action === 'PUSH' && payload.state) {
     var old = readState(ss);
     var pins = {};
@@ -1852,6 +1865,20 @@ function initDefaultPins() {
     delete u.pin;
   });
   writeState(ss, st);
+}
+
+// Jalankan SATU KALI dari editor Apps Script untuk menghapus semua riwayat transaksi lama.
+function clearAkioTransactionHistory() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var st = readState(ss);
+  if (!st) throw new Error('Database _AKIO_DB_STATE belum berisi data.');
+  st.sales = [];
+  st.requests = [];
+  st.transfers = [];
+  st.pullouts = [];
+  st.stockOpnames = [];
+  saveStateToSheets(ss, st);
+  Logger.log('Riwayat transaksi dihapus. Master, pengguna, hak akses, dan saldo stok tetap dipertahankan.');
 }
 
 function saveStateToSheets(ss, state) {
@@ -2351,73 +2378,9 @@ function jsonResponse(obj) {
       rbac: JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS)),
       userRbacOverrides: {},
       stocks: buildInitialStocks(),
-      sales: [
-        {
-          id: 'INV-20261208-01',
-          storeId: 'DK-12',
-          date: '2026-12-08',
-          createdBy: 'SPG Mitra10 Bintaro Jaya',
-          items: [
-            { productId: 'PRD-001', name: 'AQUADEFEN ABU 1 KG', qty: 3, price: 85800 },
-            { productId: 'PRD-003', name: 'AQUADEFEN ABU 4 KG', qty: 2, price: 334048 }
-          ],
-          total: 925496
-        },
-        {
-          id: 'INV-20261209-02',
-          storeId: 'LK-01',
-          date: '2026-12-09',
-          createdBy: 'SPG Mitra10 TAV (Soekarno-Hatta)',
-          items: [
-            { productId: 'PRD-002', name: 'AQUADEFEN ABU 18 KG', qty: 2, price: 1430000 }
-          ],
-          total: 2860000
-        }
-      ],
-      requests: [
-        {
-          id: 'CO-448666',
-          storeId: 'DK-12',
-          date: '2026-12-09',
-          createdBy: 'Admin Valen (@valen)',
-          createdAt: '2026-12-09 22:17',
-          status: 'PENDING',
-          notes: 'Penambahan stok reguler wilayah Jabodetabek',
-          items: [
-            { productId: 'PRD-001', name: 'AQUADEFEN ABU 1 KG', requestedQty: 5, approvedQty: null, stockOnHand: 15, avgSales: 0.8 },
-            { productId: 'PRD-003', name: 'AQUADEFEN ABU 4 KG', requestedQty: 5, approvedQty: null, stockOnHand: 14, avgSales: 0.5 }
-          ]
-        },
-        {
-          id: 'CO-559102',
-          storeId: 'LK-01',
-          date: '2026-12-10',
-          createdBy: 'Admin Sholeh (@sholeh)',
-          createdAt: '2026-12-10 08:30',
-          status: 'PENDING',
-          notes: 'Pengiriman luar kota cabang Bandung TAV',
-          items: [
-            { productId: 'PRD-001', name: 'AQUADEFEN ABU 1 KG', requestedQty: 10, approvedQty: null, stockOnHand: 16, avgSales: 0 },
-            { productId: 'PRD-004', name: 'AQUADEFEN HIJAU 1 KG', requestedQty: 8, approvedQty: null, stockOnHand: 23, avgSales: 0 }
-          ]
-        }
-      ],
-      transfers: [
-        {
-          id: 'BAPAC-710201',
-          fromStoreId: 'DK-14',
-          toStoreId: 'DK-12',
-          date: '2026-12-12',
-          reason: 'Kebutuhan Stok Mendesak',
-          notes: 'Permintaan transfer stok untuk memenuhi pesanan proyek Bintaro',
-          status: 'PENDING',
-          createdBy: 'SPG Mitra10 Bintaro Jaya (@mitra10_bintaro_jaya)',
-          createdAt: '2026-12-12 10:15',
-          items: [
-            { productId: 'PRD-001', name: 'AQUADEFEN ABU 1 KG', requestedQty: 4, approvedQty: null }
-          ]
-        }
-      ],
+      sales: [],
+      requests: [],
+      transfers: [],
       pullouts: [],
       stockOpnames: []
     };
