@@ -1073,7 +1073,7 @@
               <div class="min-w-0 flex-1">
                 <h4 class="text-sm font-extrabold text-rose-900">Bersihkan History Input / Transaksi</h4>
                 <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, dan stock opname dari aplikasi serta Spreadsheet.</p>
-                <p class="text-[11px] text-slate-600 mt-1">Data master produk, toko/gudang, akun pengguna, hak akses, region, dan saldo stok saat ini tetap dipertahankan.</p>
+                <p class="text-[11px] text-slate-600 mt-1">Saldo stok seluruh toko dan gudang juga direset menjadi 0. Data master produk, toko/gudang, akun pengguna, hak akses, dan region tetap dipertahankan.</p>
               </div>
             </div>
             <button type="button" id="clearTransactionHistoryBtn" onclick="clearTransactionHistory()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
@@ -1781,7 +1781,7 @@ function handleRequest(e) {
   if (action === 'LOGIN') return doLogin(ss, payload);
   if (action === 'SET_PIN') return doSetPin(ss, payload);
 
-  // Penghapusan riwayat transaksi: pertahankan master, pengguna, hak akses, dan saldo stok.
+  // Penghapusan riwayat transaksi sekaligus reset seluruh saldo stok; data master dan akun tetap dipertahankan.
   if (action === 'CLEAR_TRANSACTIONS') {
     var clearState = readState(ss);
     var clearAdmin = findUser(clearState, payload.adminUser);
@@ -1794,8 +1794,9 @@ function handleRequest(e) {
     clearState.transfers = [];
     clearState.pullouts = [];
     clearState.stockOpnames = [];
+    clearState.stocks = {};
     saveStateToSheets(ss, clearState);
-    return jsonResponse({ status: 'ok', message: 'Riwayat transaksi berhasil dihapus; data master dan saldo stok dipertahankan.' });
+    return jsonResponse({ status: 'ok', message: 'History input dihapus dan seluruh saldo stok direset menjadi 0. Data master tetap dipertahankan.' });
   }
 
   if (action === 'PUSH' && payload.state) {
@@ -1897,8 +1898,9 @@ function clearAkioTransactionHistory() {
   st.transfers = [];
   st.pullouts = [];
   st.stockOpnames = [];
+  st.stocks = {};
   saveStateToSheets(ss, st);
-  Logger.log('Riwayat transaksi dihapus. Master, pengguna, hak akses, dan saldo stok tetap dipertahankan.');
+  Logger.log('History input dihapus dan saldo seluruh toko/gudang direset ke 0. Data master dan pengguna tetap dipertahankan.');
 }
 
 function saveStateToSheets(ss, state) {
@@ -2083,36 +2085,15 @@ function jsonResponse(obj) {
         { username: 'arift', pin: '123456', fullName: 'Supervisor Arift', role: 'SPV', storeId: 'ALL', areaScope: 'ALL' }
       ];
 
-      PRESET_STORES.filter(s => s.id !== 'WH-PUSAT').forEach(st => {
-        const uname = storeNameToUsername(st.name);
-        if (uname && !users.some(u => u.username === uname)) {
-          users.push({
-            username: uname,
-            pin: '123456',
-            fullName: `SPG ${st.name}`,
-            role: 'SPG',
-            storeId: st.id,
-            areaScope: st.area || 'ALL'
-          });
-        }
-      });
-
+      // Tidak membuat akun SPG fiktif otomatis untuk setiap toko.
+      // Akun operasional ditambahkan Admin sesuai personel yang benar-benar ada.
       return users;
     }
 
     function buildInitialStocks() {
-      const stocks = {
-        'WH-PUSAT': { 'PRD-001': 1200, 'PRD-002': 850, 'PRD-003': 950, 'PRD-004': 1500 }
-      };
-      PRESET_STORES.filter(s => s.id !== 'WH-PUSAT').forEach((st, idx) => {
-        stocks[st.id] = {
-          'PRD-001': 12 + (idx % 8),
-          'PRD-002': 8 + (idx % 6),
-          'PRD-003': 10 + (idx % 7),
-          'PRD-004': 15 + (idx % 10)
-        };
-      });
-      return stocks;
+      // Database baru harus dimulai tanpa saldo stok contoh/dummy.
+      // Produk dan toko tetap tersedia sebagai master; saldo akan muncul setelah transaksi riil.
+      return {};
     }
 
     const MENU_PERMISSION_SCHEMA = [
@@ -2684,7 +2665,7 @@ function jsonResponse(obj) {
         showToast('Hanya Super Admin yang dapat membersihkan history input.', 'error');
         return;
       }
-      const confirmed = window.confirm('PERINGATAN: Semua history penjualan, C.O, transfer, pullout/retur, dan stock opname akan dihapus dari aplikasi dan Spreadsheet. Data master dan saldo stok tetap dipertahankan. Lanjutkan?');
+      const confirmed = window.confirm('PERINGATAN: Semua history penjualan, C.O, transfer, pullout/retur, dan stock opname akan dihapus. SELURUH SALDO STOK di semua toko dan gudang juga akan direset menjadi 0 di aplikasi dan Spreadsheet. Master produk, toko/gudang, region, akun pengguna yang sudah terdaftar, dan hak akses tetap dipertahankan. Akun SPG contoh tidak dibuat otomatis. Lanjutkan?');
       if (!confirmed) return;
       const typed = window.prompt('Ketik HAPUS HISTORY untuk mengonfirmasi penghapusan permanen:');
       if (typed !== 'HAPUS HISTORY') {
@@ -2716,9 +2697,10 @@ function jsonResponse(obj) {
         state.transfers = [];
         state.pullouts = [];
         state.stockOpnames = [];
+        state.stocks = {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUser) refreshAllViews();
-        showToast('History input berhasil dibersihkan. Data master dan saldo stok tetap aman.');
+        showToast('Database operasional berhasil dibersihkan. History kosong, saldo stok kosong (0), dan data master tetap aman.');
       } catch (err) {
         showToast('Gagal membersihkan history: ' + (err.message || 'Periksa koneksi Spreadsheet dan kode Apps Script.'), 'error');
       } finally {
