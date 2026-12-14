@@ -1579,6 +1579,12 @@
     const STORAGE_KEY = 'akio_consignment_v9_regions';
     const SYNC_CFG_KEY = 'akio_sheet_sync_cfg_v1';
 
+    // KONFIGURASI CLOUD TERPUSAT AKIO CONSIGNMENT
+    // Isi URL Web App Apps Script di bawah SATU KALI sebelum upload ke hosting.
+    // Semua perangkat yang membuka website ini akan memakai URL yang sama.
+    const CENTRAL_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzusTfgnw-_mWA5F_Jd9HQbqIjy1GKfHvcSYWMj7VNPwpgZF83HyUpohWAJhvGzLIr_sg/exec';
+    const CLOUD_REFRESH_INTERVAL_MS = 15000;
+
     // Daftar Driver Resmi untuk Dropdown
     const DRIVER_OPTIONS = [
       'Fuji & Arift',
@@ -2527,19 +2533,37 @@ function jsonResponse(obj) {
     // GOOGLE SPREADSHEET SYNC ENGINE
     // =========================================================================
     function loadSyncConfig() {
+      let saved = {};
       try {
-        const raw = localStorage.getItem(SYNC_CFG_KEY);
-        if (!raw) return { webhookUrl: '', autoSync: true, lastSyncAt: '' };
-        return { webhookUrl: '', autoSync: true, lastSyncAt: '', ...JSON.parse(raw) };
-      } catch (e) {
-        return { webhookUrl: '', autoSync: true, lastSyncAt: '' };
-      }
+        saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}') || {};
+      } catch (e) { saved = {}; }
+      const centralUrl = String(CENTRAL_APPS_SCRIPT_URL || '').trim();
+      const configuredUrl = centralUrl.startsWith('https://') && !centralUrl.includes('TEMPEL_URL_')
+        ? centralUrl : String(saved.webhookUrl || '').trim();
+      return {
+        webhookUrl: configuredUrl,
+        autoSync: true,
+        lastSyncAt: saved.lastSyncAt || ''
+      };
     }
 
     function saveSyncConfig() {
       try {
-        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+        // URL pusat tidak disimpan per-browser. Hanya metadata sinkronisasi lokal.
+        const centralConfigured = String(CENTRAL_APPS_SCRIPT_URL || '').startsWith('https://') &&
+          !String(CENTRAL_APPS_SCRIPT_URL).includes('TEMPEL_URL_');
+        const payload = {
+          webhookUrl: centralConfigured ? '' : (syncConfig.webhookUrl || ''),
+          autoSync: true,
+          lastSyncAt: syncConfig.lastSyncAt || ''
+        };
+        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(payload));
       } catch (e) {}
+    }
+
+    function isCentralCloudConfigured() {
+      const url = String(CENTRAL_APPS_SCRIPT_URL || '').trim();
+      return url.startsWith('https://') && !url.includes('TEMPEL_URL_');
     }
 
     function updateSyncStatusUI(statusState = 'IDLE') {
@@ -2611,7 +2635,14 @@ function jsonResponse(obj) {
     }
 
     async function saveAndPullFromLogin() {
-      const url = document.getElementById('loginSheetWebhookInput')?.value.trim() || '';
+      const enteredUrl = document.getElementById('loginSheetWebhookInput')?.value.trim() || '';
+      if (isCentralCloudConfigured() && enteredUrl && enteredUrl !== CENTRAL_APPS_SCRIPT_URL) {
+        showToast('URL sudah ditetapkan terpusat oleh Super Admin.', 'warn');
+        const input = document.getElementById('loginSheetWebhookInput');
+        if (input) input.value = CENTRAL_APPS_SCRIPT_URL;
+        return;
+      }
+      const url = isCentralCloudConfigured() ? CENTRAL_APPS_SCRIPT_URL : enteredUrl;
       if (!url.startsWith('http')) {
         showToast('Masukkan URL Web App Google Apps Script yang valid!', 'error');
         return;
@@ -2640,8 +2671,15 @@ function jsonResponse(obj) {
     }
 
     function saveSheetSyncSettings(testConnection = true) {
-      const url = document.getElementById('sheetWebhookUrlInput')?.value.trim() || '';
+      const enteredUrl = document.getElementById('sheetWebhookUrlInput')?.value.trim() || '';
       const autoSync = Boolean(document.getElementById('sheetAutoSyncCheckbox')?.checked);
+      if (isCentralCloudConfigured() && enteredUrl && enteredUrl !== CENTRAL_APPS_SCRIPT_URL) {
+        showToast('URL cloud terpusat dikendalikan dari konfigurasi hosting. Ubah URL pusat pada konstanta CENTRAL_APPS_SCRIPT_URL, lalu upload ulang sekali.', 'warn');
+        const input = document.getElementById('sheetWebhookUrlInput');
+        if (input) input.value = CENTRAL_APPS_SCRIPT_URL;
+        return;
+      }
+      const url = isCentralCloudConfigured() ? CENTRAL_APPS_SCRIPT_URL : enteredUrl;
       syncConfig.webhookUrl = url;
       syncConfig.autoSync = autoSync;
       saveSyncConfig();
@@ -2746,6 +2784,23 @@ function jsonResponse(obj) {
         updateSyncStatusUI('IDLE');
       }
     }
+
+    let cloudRefreshTimer = null;
+    function startCentralCloudRefresh() {
+      if (!syncConfig.webhookUrl || !syncConfig.webhookUrl.startsWith('https://')) return;
+      if (cloudRefreshTimer) clearInterval(cloudRefreshTimer);
+      cloudRefreshTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && !isSyncingNow) {
+          syncWithGoogleSheets('PULL', true);
+        }
+      }, CLOUD_REFRESH_INTERVAL_MS);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && syncConfig.webhookUrl && !isSyncingNow) {
+        syncWithGoogleSheets('PULL', true);
+      }
+    });
 
     function mergeRemoteStateIntoLocal(remote) {
       if (!remote || typeof remote !== 'object') return;
@@ -7509,9 +7564,18 @@ function jsonResponse(obj) {
       pinRender();
       pinRenderUser();
       updateSyncStatusUI('IDLE');
+      if (isCentralCloudConfigured()) {
+        const settingsInput = document.getElementById('sheetWebhookUrlInput');
+        const loginInput = document.getElementById('loginSheetWebhookInput');
+        if (settingsInput) settingsInput.value = CENTRAL_APPS_SCRIPT_URL;
+        if (loginInput) loginInput.value = CENTRAL_APPS_SCRIPT_URL;
+      }
       safeRenderIcons();
-      if (syncConfig.webhookUrl && syncConfig.webhookUrl.startsWith('http')) {
-        syncWithGoogleSheets('PULL', true).then(() => pinRenderUser());
+      if (syncConfig.webhookUrl && syncConfig.webhookUrl.startsWith('https://')) {
+        syncWithGoogleSheets('PULL', true).then(() => {
+          pinRenderUser();
+          startCentralCloudRefresh();
+        });
       }
     });
   </script>
