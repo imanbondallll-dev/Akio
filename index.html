@@ -5281,6 +5281,18 @@ function jsonResponse(obj) {
           </tbody>
         </table>
 
+        <div class="flex justify-end pt-2">
+          <div class="min-w-[220px] border-t-2 border-slate-900 pt-2 text-right">
+            <p class="text-xs font-bold uppercase">Total Harga</p>
+            <p class="text-base font-extrabold">${formatRupiah((req.items || []).reduce((sum, it) => {
+              const unitPrice = Number(it.unitPrice ?? getProductMap().get(String(it.productId))?.price ?? 0);
+              const qtyForTotal = it.approvedQty !== null && it.approvedQty !== undefined
+                ? Number(it.approvedQty || 0)
+                : Number(it.requestedQty || 0);
+              return sum + (qtyForTotal * unitPrice);
+            }, 0))}</p>
+          </div>
+        </div>
         ${req.notes ? `<p class="text-xs text-slate-600"><strong>Catatan Pemohon:</strong> ${escapeHtml(req.notes)}</p>` : ''}
         ${req.spvNote ? `<p class="text-xs text-slate-600"><strong>Catatan SPV:</strong> ${escapeHtml(req.spvNote)}</p>` : ''}
         ${req.receivedNote ? `<p class="text-xs text-emerald-800"><strong>Catatan Penerimaan Fisik:</strong> ${escapeHtml(req.receivedNote)}</p>` : ''}
