@@ -1066,6 +1066,22 @@
             </div>
           </div>
 
+          <!-- PANEL PEMBERSIHAN RIWAYAT TRANSAKSI -->
+          <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 border border-rose-200 bg-rose-50/40 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></span>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-extrabold text-rose-900">Bersihkan History Input / Transaksi</h4>
+                <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, dan stock opname dari aplikasi serta Spreadsheet.</p>
+                <p class="text-[11px] text-slate-600 mt-1">Data master produk, toko/gudang, akun pengguna, hak akses, region, dan saldo stok saat ini tetap dipertahankan.</p>
+              </div>
+            </div>
+            <button type="button" id="clearTransactionHistoryBtn" onclick="clearTransactionHistory()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
+              <i data-lucide="trash-2" class="w-4 h-4"></i><span>Bersihkan Semua History Input</span>
+            </button>
+            <p class="text-[10px] text-slate-500">Aksi ini permanen. Pastikan laporan lama sudah diunduh bila masih diperlukan.</p>
+          </div>
+
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR (BERDASARKAN TOKO) -->
           <div id="master-sub-regions" class="master-sub-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Form Tambah / Edit Region & Jalur Kirim -->
@@ -1768,6 +1784,10 @@ function handleRequest(e) {
   // Penghapusan riwayat transaksi: pertahankan master, pengguna, hak akses, dan saldo stok.
   if (action === 'CLEAR_TRANSACTIONS') {
     var clearState = readState(ss);
+    var clearAdmin = findUser(clearState, payload.adminUser);
+    if (!clearAdmin || clearAdmin.role !== 'SUPERADMIN' || clearAdmin.pinHash !== sha(String(payload.adminPin || ''))) {
+      return jsonResponse({ status: 'denied', message: 'Otorisasi Super Admin tidak valid.' });
+    }
     if (!clearState) return jsonResponse({ status: 'empty', message: 'Database belum memiliki state.' });
     clearState.sales = [];
     clearState.requests = [];
@@ -2656,6 +2676,53 @@ function jsonResponse(obj) {
         syncWithGoogleSheets('BOTH', false);
       } else {
         showToast('Pengaturan Auto-Sync disimpan.');
+      }
+    }
+
+    async function clearTransactionHistory() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Hanya Super Admin yang dapat membersihkan history input.', 'error');
+        return;
+      }
+      const confirmed = window.confirm('PERINGATAN: Semua history penjualan, C.O, transfer, pullout/retur, dan stock opname akan dihapus dari aplikasi dan Spreadsheet. Data master dan saldo stok tetap dipertahankan. Lanjutkan?');
+      if (!confirmed) return;
+      const typed = window.prompt('Ketik HAPUS HISTORY untuk mengonfirmasi penghapusan permanen:');
+      if (typed !== 'HAPUS HISTORY') {
+        showToast('Penghapusan dibatalkan. Konfirmasi tidak sesuai.', 'warn');
+        return;
+      }
+      const adminUser = window.prompt('Masukkan username Super Admin untuk otorisasi:');
+      if (!adminUser) return;
+      const adminPin = window.prompt('Masukkan PIN Super Admin:');
+      if (!adminPin) return;
+      const url = (syncConfig.webhookUrl || CENTRAL_APPS_SCRIPT_URL || '').trim();
+      const btn = document.getElementById('clearTransactionHistoryBtn');
+      if (!url) {
+        showToast('Hubungkan Google Spreadsheet terlebih dahulu agar history pusat ikut dibersihkan.', 'error');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'CLEAR_TRANSACTIONS', adminUser: adminUser, adminPin: adminPin })
+        });
+        const result = await response.json();
+        if (!result || result.status !== 'ok') throw new Error((result && result.message) || 'Server tidak mengonfirmasi penghapusan.');
+
+        state.sales = [];
+        state.requests = [];
+        state.transfers = [];
+        state.pullouts = [];
+        state.stockOpnames = [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (currentUser) refreshAllViews();
+        showToast('History input berhasil dibersihkan. Data master dan saldo stok tetap aman.');
+      } catch (err) {
+        showToast('Gagal membersihkan history: ' + (err.message || 'Periksa koneksi Spreadsheet dan kode Apps Script.'), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
