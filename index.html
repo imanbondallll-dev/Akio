@@ -2736,13 +2736,23 @@ function jsonResponse(obj) {
           const pullData = await pullRes.json();
           if (pullData && pullData.status === 'ok' && pullData.state) {
             if (mode === 'PULL') {
+              // PULL adalah snapshot penuh dari database pusat.
+              // Data yang sudah dihapus dari database pusat ikut terhapus di perangkat ini.
               state = normalizeLoadedState(pullData.state);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               if (currentUser) refreshAllViews();
             } else if (mode === 'BOTH' && pullData.state) {
-              mergeRemoteStateIntoLocal(pullData.state);
+              // Database pusat menjadi sumber data utama; jangan gabungkan cache lama,
+              // karena data yang telah dihapus dari Spreadsheet bisa muncul kembali.
+              state = normalizeLoadedState(pullData.state);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              if (currentUser) refreshAllViews();
             }
+          } else if (pullData && pullData.status === 'empty' && mode === 'PULL') {
+            // Database pusat benar-benar kosong: bersihkan cache aplikasi di perangkat.
+            state = normalizeLoadedState({});
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (currentUser) refreshAllViews();
           }
         }
 
