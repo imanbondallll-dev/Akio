@@ -102,7 +102,7 @@
       <div id="pinView" class="space-y-4">
         <div class="flex flex-col items-center gap-1.5">
           <div id="pinAvatar" class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center font-extrabold text-sm shadow-md">IM</div>
-          <p id="pinUserName" class="text-sm font-extrabold text-slate-900">Kepala Gudang Iman</p>
+          <p id="pinUserName" class="text-sm font-extrabold text-slate-900">Pengguna</p>
           <span id="pinRole" class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[9.5px] font-extrabold uppercase tracking-wider">SUPERADMIN</span>
         </div>
         <div>
@@ -113,7 +113,7 @@
         <div id="pinPad" class="grid grid-cols-3 gap-2.5 max-w-[300px] mx-auto"></div>
         <button type="button" onclick="pinShowUserForm(true)" class="w-full text-center text-xs font-bold text-indigo-700 hover:underline flex items-center justify-center gap-1.5">
           <i data-lucide="user" class="w-3.5 h-3.5"></i>
-          <span>Bukan <span id="pinSwitchName">iman</span>? Ganti pengguna</span>
+          <span>Bukan <span id="pinSwitchName">pengguna</span>? Ganti pengguna</span>
         </button>
       </div>
 
@@ -123,7 +123,7 @@
           <label class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Username / ID Pengguna</label>
           <div class="relative">
             <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="pinUnameInput" required autocomplete="off" placeholder="Contoh: iman, valen, sholeh, gale, mitra10_daan_mogot" class="form-input w-full pl-10 pr-4 py-2.5 bg-slate-50/90 border border-slate-200/90 rounded-2xl text-sm font-medium text-slate-900" />
+            <input type="text" id="pinUnameInput" required autocomplete="off" placeholder="Masukkan username / ID pengguna" class="form-input w-full pl-10 pr-4 py-2.5 bg-slate-50/90 border border-slate-200/90 rounded-2xl text-sm font-medium text-slate-900" />
           </div>
         </div>
         <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
@@ -406,9 +406,6 @@
               <p class="text-xs text-slate-500 mt-0.5">Pantau saldo stok sesuai toko dan wilayah tanggung jawab akun. SPV hanya melihat toko pada area SPV masing-masing.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="inventoryRegionFilter" onchange="onInventoryRegionChange()" class="px-3 py-2.5 bg-indigo-50/80 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 shadow-2xs max-w-[240px]">
-                <option value="ALL">Semua Region / Jalur Kirim</option>
-              </select>
               <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
             </div>
           </div>
@@ -2506,7 +2503,6 @@ function jsonResponse(obj) {
         }
       };
 
-      fillRegionSelect('inventoryRegionFilter', 'Semua Region / Jalur Kirim');
       fillRegionSelect('shipmentRegionFilter', 'Semua Jalur Rute Supir');
 
       const masterStoreRegSel = document.getElementById('masterStoreRegion');
