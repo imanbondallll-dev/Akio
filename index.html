@@ -3666,10 +3666,13 @@ function jsonResponse(obj) {
       fillSelect('shipmentStoreFilter', accessibleStores, true);
 
       const invStoreList = (state.stores || []).filter(s => isInventoryStoreAllowed(s.id));
-      fillSelect('inventoryStoreFilter', invStoreList, invStoreList.length > 1);
+      const invRetailStoreCount = invStoreList.filter(s => s.id !== 'WH-PUSAT').length;
+      fillSelect('inventoryStoreFilter', invStoreList, invRetailStoreCount > 1);
       const invAllOption = document.querySelector('#inventoryStoreFilter option[value="ALL"]');
-      if (invAllOption && String(currentUser?.role || '').toUpperCase() === 'SPV') {
-        invAllOption.textContent = `Semua Toko Area ${currentUser.spvArea || 'SPV'} (${invStoreList.length})`;
+      if (invAllOption) {
+        invAllOption.textContent = String(currentUser?.role || '').toUpperCase() === 'SPV'
+          ? `Semua Toko Area ${currentUser.spvArea || 'SPV'} (${invRetailStoreCount})`
+          : `Semua Store Konsinyasi (${invRetailStoreCount})`;
       }
 
       const masterUserStoreSel = document.getElementById('masterUserStoreId');
@@ -4044,10 +4047,7 @@ function jsonResponse(obj) {
       const canSeeWarehouse = hasFeatureAccess('inventory.warehouse');
       const accessibleStores = getAccessibleStores();
 
-      let invStoreList = (state.stores || []).filter(s => {
-        if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV';
-        return isInventoryStoreAllowed(s.id);
-      });
+      let invStoreList = (state.stores || []).filter(s => isInventoryStoreAllowed(s.id));
 
       if (regId !== 'ALL') {
         const reg = getRegionsList().find(r => r.id === regId);
@@ -4057,8 +4057,12 @@ function jsonResponse(obj) {
 
       if (storeSel) {
         let opts = '';
-        if (invStoreList.length > 1) {
-          opts += `<option value="ALL">${regId !== 'ALL' ? `Semua Toko di Jalur Ini (${invStoreList.length})` : 'Semua Store Konsinyasi'}</option>`;
+        const retailCount = invStoreList.filter(s => s.id !== 'WH-PUSAT').length;
+        if (retailCount > 1) {
+          const allLabel = String(currentUser?.role || '').toUpperCase() === 'SPV'
+            ? `Semua Toko Area ${currentUser.spvArea || 'SPV'} (${retailCount})`
+            : regId !== 'ALL' ? `Semua Store Konsinyasi di Jalur Ini (${retailCount})` : `Semua Store Konsinyasi (${retailCount})`;
+          opts += `<option value="ALL">${allLabel}</option>`;
         }
         opts += invStoreList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
         storeSel.innerHTML = opts;
@@ -4081,10 +4085,10 @@ function jsonResponse(obj) {
 
       let targetStores = [];
       if (storeFilter === 'ALL') {
+        // Pilihan Semua Store Konsinyasi menjumlahkan stok seluruh toko yang boleh diakses,
+        // dan TIDAK mencampur stok Gudang Pusat. Gudang Pusat dipilih secara terpisah.
         targetStores = (state.stores || []).filter(s => {
-          if (!isInventoryStoreAllowed(s.id)) return false;
-          // Gudang Pusat tidak terikat pada filter region toko.
-          if (s.id === 'WH-PUSAT') return regFilter === 'ALL';
+          if (s.id === 'WH-PUSAT' || !isInventoryStoreAllowed(s.id)) return false;
           if (regStoreSet && !regStoreSet.has(String(s.id))) return false;
           return true;
         });
