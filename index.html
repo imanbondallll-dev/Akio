@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -210,9 +211,6 @@
       </nav>
 
       <div class="p-4 border-t border-white/[0.07] space-y-2">
-        <button type="button" onclick="syncWithGoogleSheets('BOTH')" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-2 transition">
-          <i data-lucide="cloud-sync" class="w-4 h-4"></i><span>Sinkron Spreadsheet</span>
-        </button>
         <button type="button" onclick="handleLogout()" class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-white/[0.08] hover:border-rose-500/30 font-bold text-xs flex items-center justify-center gap-2 transition">
           <i data-lucide="log-out" class="w-4 h-4"></i><span>Keluar Akun</span>
         </button>
@@ -242,11 +240,6 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <button type="button" id="headerSyncBtn" onclick="handleHeaderSyncClick()" title="Sinkronisasi Database Google Spreadsheet" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200/80 text-xs font-bold flex items-center gap-1.5 transition">
-              <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <i data-lucide="refresh-cw" id="headerSyncIcon" class="w-3.5 h-3.5"></i>
-              <span id="headerSyncText" class="hidden sm:inline">Lokal</span>
-            </button>
             <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold flex items-center gap-1.5 transition lg:hidden">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Keluar</span>
             </button>
@@ -410,7 +403,7 @@
             <div>
               <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-indigo-600 mb-0.5">Live Warehouse &amp; Store Stock</p>
               <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Saldo <span class="italic text-indigo-800">Stok Inventory</span></h3>
-              <p class="text-xs text-slate-500 mt-0.5">Pantau sisa stok on-hand per lokasi toko, region jalur kirim, dan total valuasi aset</p>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau saldo stok sesuai toko dan wilayah tanggung jawab akun. SPV hanya melihat toko pada area SPV masing-masing.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="inventoryRegionFilter" onchange="onInventoryRegionChange()" class="px-3 py-2.5 bg-indigo-50/80 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 shadow-2xs max-w-[240px]">
@@ -970,7 +963,21 @@
             <button type="button" onclick="switchMasterSubTab('rbac')" data-subtab="rbac" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Kontrol Menu &amp; Fitur (RBAC)</button>
             <button type="button" onclick="switchMasterSubTab('users')" data-subtab="users" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Akun Pengguna</button>
             <button type="button" onclick="switchMasterSubTab('stores')" data-subtab="stores" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Toko &amp; Gudang (82 Cabang)</button>
+            <button type="button" onclick="switchMasterSubTab('spvgroups')" data-subtab="spvgroups" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Grup Toko per SPV Area</button>
             <button type="button" onclick="switchMasterSubTab('products')" data-subtab="products" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Katalog Produk</button>
+            <button type="button" onclick="switchMasterSubTab('importstock')" data-subtab="importstock" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Import Data Stok</button>
+          </div>
+
+          <div id="master-sub-importstock" class="master-sub-panel hidden soft-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div><h4 class="text-sm font-extrabold text-slate-900">Import Saldo Stok</h4><p class="text-xs text-slate-500 mt-1">Import dapat ditujukan ke satu toko/gudang, Gudang Pusat saja, semua toko, atau semua toko beserta Gudang Pusat. Saldo lama pada lokasi target akan DIGANTIKAN, bukan ditambahkan.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1"><label class="text-[11px] font-bold text-slate-600">Tujuan Import</label><select id="stockImportScope" onchange="updateStockImportStoreVisibility()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"><option value="ONE">Satu Toko / Gudang</option><option value="WAREHOUSE">Gudang Pusat saja</option><option value="ALL">Semua Toko</option><option value="ALL_WITH_WAREHOUSE">Semua Toko + Gudang Pusat</option></select></div>
+              <div id="stockImportStoreWrap" class="space-y-1"><label class="text-[11px] font-bold text-slate-600">Pilih Toko</label><select id="stockImportStore" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"></select></div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><b>Format file:</b> kolom <b>Kode Toko</b>, <b>Kode Produk</b>, <b>Qty</b>. Bisa juga menggunakan Nama Toko dan Nama Produk. Mode Semua Toko wajib memuat seluruh toko. Mode Semua Toko + Gudang Pusat wajib memuat seluruh toko dan Gudang Pusat. Gudang Pusat menggunakan kode toko WH-PUSAT. Produk yang tidak tercantum pada file untuk lokasi target akan menjadi 0.</div>
+            <div class="flex flex-wrap gap-2"><button type="button" onclick="downloadStockImportTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold">Unduh Template CSV</button><label class="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold cursor-pointer">Pilih File CSV / Excel<input id="stockImportFile" type="file" accept=".csv,.xlsx,.xls" onchange="previewStockImport(event)" class="hidden"></label></div>
+            <div id="stockImportPreview" class="text-xs text-slate-600"></div>
+            <button type="button" onclick="applyStockImport()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Ganti Saldo Stok &amp; Simpan</button>
           </div>
 
           <!-- Sub-tab SINKRONISASI GOOGLE SPREADSHEET -->
@@ -1230,6 +1237,12 @@
                 <input type="text" id="masterStoreLocation" placeholder="Contoh: Kabupaten Tangerang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-600">Nama Grup SPV Area</label>
+                <input type="text" id="masterStoreSpvArea" list="spvAreaGroupSuggestions" placeholder="Pilih nama area: Gale / Gio / Agung / Arift" class="w-full px-3 py-2 bg-violet-50 border border-violet-200 rounded-xl text-xs font-bold" />
+                <datalist id="spvAreaGroupSuggestions"></datalist>
+                <p class="text-[10px] text-slate-500">Isi nama SPV/grup yang sama untuk semua toko dalam area tersebut.</p>
+              </div>
+              <div class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-600">Area Pembagian Admin</label>
                 <select id="masterStoreArea" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
                   <option value="DALAM_KOTA">Valen — Dalam Kota / Jabodetabek</option>
@@ -1264,6 +1277,13 @@
           </div>
 
           <!-- Sub-tab Products -->
+          <div id="master-sub-spvgroups" class="master-sub-panel hidden soft-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div><h4 class="text-sm font-extrabold text-slate-900">Grup Nama Toko per SPV Area</h4><p class="text-xs text-slate-500 mt-1">Daftar toko dikelompokkan otomatis berdasarkan nama SPV Area yang diisi pada data toko. Fitur ini khusus Super Admin.</p></div>
+            <input id="spvGroupSearch" oninput="renderSpvStoreGroups()" type="text" placeholder="Cari nama SPV atau toko..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <div class="flex justify-end"><button type="button" onclick="switchMasterSubTab('stores')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Atur SPV di Data Toko</button></div>
+            <div id="spvStoreGroupsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
           <div id="master-sub-products" class="master-sub-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div id="masterProductFormCard" class="lg:col-span-5 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
               <h4 class="text-sm font-extrabold text-slate-900">Tambah / Edit Produk</h4>
@@ -1327,6 +1347,13 @@
               <div id="masterUserStoreGroup" class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-600">Penempatan Toko (SPG)</label>
                 <select id="masterUserStoreId" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"></select>
+              </div>
+              <div id="masterUserSpvGroup" class="space-y-1 hidden">
+                <label class="text-[11px] font-bold text-slate-600">Penugasan SPV Area</label>
+                <select id="masterUserSpvArea" class="w-full px-3 py-2 bg-violet-50 border border-violet-200 rounded-xl text-xs font-bold">
+                  <option value="">-- Pilih area SPV --</option>
+                </select>
+                <p class="text-[10px] text-slate-500">Akun SPV hanya dapat melihat dan memverifikasi pengajuan C.O dari toko yang memiliki grup SPV Area yang sama.</p>
               </div>
               <button type="button" onclick="handleSaveUser()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs transition">Simpan Akun Pengguna</button>
             </div>
@@ -1861,7 +1888,7 @@ function doLogin(ss, p) {
     return jsonResponse({ status: 'denied', left: Math.max(0, MAX_TRY - fails - 1) });
   }
   cache.remove(key);
-  return jsonResponse({ status: 'ok', user: { username: u.username, fullName: u.fullName, role: u.role, storeId: u.storeId, areaScope: u.areaScope } });
+  return jsonResponse({ status: 'ok', user: { username: u.username, fullName: u.fullName, role: u.role, storeId: u.storeId, areaScope: u.areaScope, spvArea: u.spvArea } });
 }
 
 function doSetPin(ss, p) {
@@ -1982,88 +2009,88 @@ function jsonResponse(obj) {
     // =========================================================================
     const PRESET_STORES = [
       { id: 'WH-PUSAT', name: 'GUDANG BONDALL PUSAT', location: 'TANGERANG', area: 'ALL' },
-      { id: 'DK-01', name: 'Mitra10 Daan Mogot', location: 'Jakarta Barat', area: 'DALAM_KOTA' },
-      { id: 'DK-02', name: 'Mitra10 Fatmawati', location: 'Jakarta Selatan', area: 'DALAM_KOTA' },
-      { id: 'DK-03', name: 'Mitra10 Pantai Indah Kapuk (PIK)', location: 'Jakarta Utara', area: 'DALAM_KOTA' },
-      { id: 'DK-04', name: 'Mitra10 Percetakan Negara', location: 'Jakarta Pusat', area: 'DALAM_KOTA' },
-      { id: 'DK-05', name: 'Mitra10 Pesanggrahan', location: 'Jakarta Barat', area: 'DALAM_KOTA' },
-      { id: 'DK-06', name: 'Mitra10 Pondok Bambu', location: 'Jakarta Timur', area: 'DALAM_KOTA' },
-      { id: 'DK-07', name: 'Mitra10 Iskandar Bogor', location: 'Kota Bogor', area: 'DALAM_KOTA' },
-      { id: 'DK-08', name: 'Mitra10 Cibinong', location: 'Kabupaten Bogor', area: 'DALAM_KOTA' },
-      { id: 'DK-09', name: 'Mitra10 Cinere', location: 'Depok', area: 'DALAM_KOTA' },
-      { id: 'DK-10', name: 'Mitra10 Depok (Margonda)', location: 'Depok', area: 'DALAM_KOTA' },
-      { id: 'DK-11', name: 'Mitra10 Shila Sawangan', location: 'Depok', area: 'DALAM_KOTA' },
-      { id: 'DK-12', name: 'Mitra10 Bintaro Jaya', location: 'Tangerang Selatan', area: 'DALAM_KOTA' },
-      { id: 'DK-13', name: 'Mitra10 Bitung', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA' },
-      { id: 'DK-14', name: 'Mitra10 Gading Serpong', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA' },
-      { id: 'DK-15', name: 'Mitra10 Pasar Baru (Karawaci)', location: 'Kota Tangerang', area: 'DALAM_KOTA' },
-      { id: 'DK-16', name: 'Mitra10 Pondok Betung Bintaro', location: 'Tangerang Selatan', area: 'DALAM_KOTA' },
-      { id: 'DK-17', name: 'Mitra10 Q-Big BSD', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA' },
-      { id: 'DK-18', name: 'Mitra10 Pamulang', location: 'Tangerang Selatan', area: 'DALAM_KOTA' },
-      { id: 'DK-19', name: 'Mitra10 Cibubur', location: 'Kota Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-20', name: 'Mitra10 Kota Harapan Indah', location: 'Kota Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-21', name: 'Mitra10 Jati Makmur', location: 'Kota Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-22', name: 'Mitra10 Kalimalang Baru', location: 'Kota Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-23', name: 'Mitra10 Jababeka', location: 'Cikarang Utara, Kab. Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-24', name: 'Mitra10 Cibarusah', location: 'Cikarang Selatan, Kab. Bekasi', area: 'DALAM_KOTA' },
-      { id: 'DK-25', name: 'Mitra10 Serang', location: 'Kota Serang, Banten', area: 'DALAM_KOTA' },
-      { id: 'DK-26', name: 'Mitra10 Telukjambe Timur', location: 'Karawang, Jawa Barat', area: 'DALAM_KOTA' },
-      { id: 'DK-27', name: 'MITRA BANGUNAN CIBUBUR', location: 'Dalam kota', area: 'DALAM_KOTA' },
-      { id: 'DK-28', name: 'YURI', location: 'Dalam kota', area: 'DALAM_KOTA' },
-      { id: 'LK-01', name: 'Mitra10 TAV (Soekarno-Hatta)', location: 'Bandung, Jawa Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-02', name: 'Mitra10 Pasir Kaliki', location: 'Bandung, Jawa Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-03', name: 'Mitra10 Sunan Gunung Jati', location: 'Cirebon, Jawa Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-04', name: 'Mitra10 Garut', location: 'Garut, Jawa Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-05', name: 'Mitra10 Tasikmalaya', location: 'Tasikmalaya, Jawa Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-06', name: 'Mitra10 Purwokerto', location: 'Banyumas, Jawa Tengah', area: 'LUAR_KOTA' },
-      { id: 'LK-07', name: 'Mitra10 Semarang', location: 'Semarang, Jawa Tengah', area: 'LUAR_KOTA' },
-      { id: 'LK-08', name: 'Mitra10 Solo Baru', location: 'Sukoharjo, Jawa Tengah', area: 'LUAR_KOTA' },
-      { id: 'LK-09', name: 'Mitra10 Tegal', location: 'Tegal, Jawa Tengah', area: 'LUAR_KOTA' },
-      { id: 'LK-10', name: 'Mitra10 Yogyakarta', location: 'Sleman, DI Yogyakarta', area: 'LUAR_KOTA' },
-      { id: 'LK-11', name: 'Mitra10 Ahmad Yani', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-12', name: 'Mitra10 MERR', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-13', name: 'Mitra10 Kedungdoro', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-14', name: 'Mitra10 Wiyung', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-15', name: 'Mitra10 Jenggolo', location: 'Sidoarjo, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-16', name: 'Mitra10 Kebon Sari', location: 'Malang, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-17', name: 'Mitra10 Madiun', location: 'Madiun, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-18', name: 'Mitra10 Antasari', location: 'Bandar Lampung, Lampung', area: 'LUAR_KOTA' },
-      { id: 'LK-19', name: 'Mitra10 Rajabasa', location: 'Bandar Lampung, Lampung', area: 'LUAR_KOTA' },
-      { id: 'LK-20', name: 'Mitra10 Batam', location: 'Batam, Kepulauan Riau', area: 'LUAR_KOTA' },
-      { id: 'LK-21', name: 'Mitra10 Jakabaring', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-22', name: 'Mitra10 Tanjung Api-Api', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-23', name: 'Mitra10 JBC Jambi', location: 'Kota Jambi, Jambi', area: 'LUAR_KOTA' },
-      { id: 'LK-24', name: 'Mitra10 Medan', location: 'Medan, Sumatera Utara', area: 'LUAR_KOTA' },
-      { id: 'LK-25', name: 'Mitra10 Pekanbaru', location: 'Pekanbaru, Riau', area: 'LUAR_KOTA' },
-      { id: 'LK-26', name: 'Mitra10 Bypass Ngurah Rai', location: 'Denpasar, Bali', area: 'LUAR_KOTA' },
-      { id: 'LK-27', name: 'Mitra10 Imam Bonjol', location: 'Denpasar, Bali', area: 'LUAR_KOTA' },
-      { id: 'LK-28', name: 'Mitra10 Gatot Subroto', location: 'Denpasar, Bali', area: 'LUAR_KOTA' },
-      { id: 'LK-29', name: 'Mitra10 Mataram', location: 'Mataram, Nusa Tenggara Barat', area: 'LUAR_KOTA' },
-      { id: 'LK-30', name: 'Mitra10 Balikpapan Baru', location: 'Balikpapan, Kalimantan Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-31', name: 'Mitra10 Pal88', location: 'Banjarmasin, Kalimantan Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-32', name: 'Mitra10 Samarinda', location: 'Samarinda, Kalimantan Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-33', name: 'Mitra10 Pengayoman', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-34', name: 'Mitra10 Tallasa City', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-35', name: 'Mitra10 Perintis', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-36', name: 'Mitra10 Kendari', location: 'Kendari, Sulawesi Tenggara', area: 'LUAR_KOTA' },
-      { id: 'LK-37', name: 'UNION KAWATUNA', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-38', name: 'UNION PUSAT', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-39', name: 'MITRA BANGUNAN WIJAYA BOJONEGORO', location: 'Bojonegoro, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-40', name: 'IZZIE HOME', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-41', name: 'LANGGENG HOME', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-42', name: 'MAKMUR UTAMA JEMBER MELENIUM', location: 'Jember, Jawa Timur', area: 'LUAR_KOTA' },
-      { id: 'LK-43', name: 'MAKMUR UTAMA TERNATE', location: 'Ternate, Maluku Utara', area: 'LUAR_KOTA' },
-      { id: 'LK-44', name: 'MAKMUR UTAMA TOBELO', location: 'Tobelo, Maluku Utara', area: 'LUAR_KOTA' },
-      { id: 'LK-45', name: 'MISI DEPO BANGUNAN', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-46', name: 'MITRA BANGUNAN JAMBI 1', location: 'Jambi', area: 'LUAR_KOTA' },
-      { id: 'LK-47', name: 'MITRA BANGUNAN JAMBI 2', location: 'Jambi', area: 'LUAR_KOTA' },
-      { id: 'LK-48', name: 'MITRA BANGUNAN KERTAPATI', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-49', name: 'MITRA BANGUNAN LUBUK LINGGAU', location: 'Lubuk Linggau, Sumatera Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-50', name: 'MITRA BANGUNAN PALEMBANG', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA' },
-      { id: 'LK-51', name: 'MITRA BANGUNAN SEMARANG', location: 'Semarang, Jawa Tengah', area: 'LUAR_KOTA' },
-      { id: 'LK-52', name: 'PONDASI', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-53', name: 'DEPO WIJAYA PERKASA', location: 'Luar kota', area: 'LUAR_KOTA' },
-      { id: 'LK-54', name: 'DEPO RAJAWALI', location: 'Luar kota', area: 'LUAR_KOTA' }
+      { id: 'DK-01', name: 'Mitra10 Daan Mogot', location: 'Jakarta Barat', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-02', name: 'Mitra10 Fatmawati', location: 'Jakarta Selatan', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-03', name: 'Mitra10 Pantai Indah Kapuk (PIK)', location: 'Jakarta Utara', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-04', name: 'Mitra10 Percetakan Negara', location: 'Jakarta Pusat', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-05', name: 'Mitra10 Pesanggrahan', location: 'Jakarta Barat', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-06', name: 'Mitra10 Pondok Bambu', location: 'Jakarta Timur', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-07', name: 'Mitra10 Iskandar Bogor', location: 'Kota Bogor', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-08', name: 'Mitra10 Cibinong', location: 'Kabupaten Bogor', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-09', name: 'Mitra10 Cinere', location: 'Depok', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-10', name: 'Mitra10 Depok (Margonda)', location: 'Depok', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-11', name: 'Mitra10 Shila Sawangan', location: 'Depok', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-12', name: 'Mitra10 Bintaro Jaya', location: 'Tangerang Selatan', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-13', name: 'Mitra10 Bitung', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-14', name: 'Mitra10 Gading Serpong', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-15', name: 'Mitra10 Pasar Baru (Karawaci)', location: 'Kota Tangerang', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-16', name: 'Mitra10 Pondok Betung Bintaro', location: 'Tangerang Selatan', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-17', name: 'Mitra10 Q-Big BSD', location: 'Kabupaten Tangerang', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-18', name: 'Mitra10 Pamulang', location: 'Tangerang Selatan', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-19', name: 'Mitra10 Cibubur', location: 'Kota Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-20', name: 'Mitra10 Kota Harapan Indah', location: 'Kota Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-21', name: 'Mitra10 Jati Makmur', location: 'Kota Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-22', name: 'Mitra10 Kalimalang Baru', location: 'Kota Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-23', name: 'Mitra10 Jababeka', location: 'Cikarang Utara, Kab. Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-24', name: 'Mitra10 Cibarusah', location: 'Cikarang Selatan, Kab. Bekasi', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-25', name: 'Mitra10 Serang', location: 'Kota Serang, Banten', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-26', name: 'Mitra10 Telukjambe Timur', location: 'Karawang, Jawa Barat', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-27', name: 'MITRA BANGUNAN CIBUBUR', location: 'Dalam kota', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'DK-28', name: 'YURI', location: 'Dalam kota', area: 'DALAM_KOTA', spvArea: 'Gale'},
+      { id: 'LK-01', name: 'Mitra10 TAV (Soekarno-Hatta)', location: 'Bandung, Jawa Barat', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-02', name: 'Mitra10 Pasir Kaliki', location: 'Bandung, Jawa Barat', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-03', name: 'Mitra10 Sunan Gunung Jati', location: 'Cirebon, Jawa Barat', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-04', name: 'Mitra10 Garut', location: 'Garut, Jawa Barat', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-05', name: 'Mitra10 Tasikmalaya', location: 'Tasikmalaya, Jawa Barat', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-06', name: 'Mitra10 Purwokerto', location: 'Banyumas, Jawa Tengah', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-07', name: 'Mitra10 Semarang', location: 'Semarang, Jawa Tengah', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-08', name: 'Mitra10 Solo Baru', location: 'Sukoharjo, Jawa Tengah', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-09', name: 'Mitra10 Tegal', location: 'Tegal, Jawa Tengah', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-10', name: 'Mitra10 Yogyakarta', location: 'Sleman, DI Yogyakarta', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-11', name: 'Mitra10 Ahmad Yani', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-12', name: 'Mitra10 MERR', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-13', name: 'Mitra10 Kedungdoro', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-14', name: 'Mitra10 Wiyung', location: 'Surabaya, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-15', name: 'Mitra10 Jenggolo', location: 'Sidoarjo, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-16', name: 'Mitra10 Kebon Sari', location: 'Malang, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-17', name: 'Mitra10 Madiun', location: 'Madiun, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-18', name: 'Mitra10 Antasari', location: 'Bandar Lampung, Lampung', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-19', name: 'Mitra10 Rajabasa', location: 'Bandar Lampung, Lampung', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-20', name: 'Mitra10 Batam', location: 'Batam, Kepulauan Riau', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-21', name: 'Mitra10 Jakabaring', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-22', name: 'Mitra10 Tanjung Api-Api', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-23', name: 'Mitra10 JBC Jambi', location: 'Kota Jambi, Jambi', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-24', name: 'Mitra10 Medan', location: 'Medan, Sumatera Utara', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-25', name: 'Mitra10 Pekanbaru', location: 'Pekanbaru, Riau', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-26', name: 'Mitra10 Bypass Ngurah Rai', location: 'Denpasar, Bali', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-27', name: 'Mitra10 Imam Bonjol', location: 'Denpasar, Bali', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-28', name: 'Mitra10 Gatot Subroto', location: 'Denpasar, Bali', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-29', name: 'Mitra10 Mataram', location: 'Mataram, Nusa Tenggara Barat', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-30', name: 'Mitra10 Balikpapan Baru', location: 'Balikpapan, Kalimantan Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-31', name: 'Mitra10 Pal88', location: 'Banjarmasin, Kalimantan Selatan', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-32', name: 'Mitra10 Samarinda', location: 'Samarinda, Kalimantan Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-33', name: 'Mitra10 Pengayoman', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-34', name: 'Mitra10 Tallasa City', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-35', name: 'Mitra10 Perintis', location: 'Makassar, Sulawesi Selatan', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-36', name: 'Mitra10 Kendari', location: 'Kendari, Sulawesi Tenggara', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-37', name: 'UNION KAWATUNA', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-38', name: 'UNION PUSAT', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-39', name: 'MITRA BANGUNAN WIJAYA BOJONEGORO', location: 'Bojonegoro, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-40', name: 'IZZIE HOME', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-41', name: 'LANGGENG HOME', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-42', name: 'MAKMUR UTAMA JEMBER MELENIUM', location: 'Jember, Jawa Timur', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-43', name: 'MAKMUR UTAMA TERNATE', location: 'Ternate, Maluku Utara', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-44', name: 'MAKMUR UTAMA TOBELO', location: 'Tobelo, Maluku Utara', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-45', name: 'MISI DEPO BANGUNAN', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-46', name: 'MITRA BANGUNAN JAMBI 1', location: 'Jambi', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-47', name: 'MITRA BANGUNAN JAMBI 2', location: 'Jambi', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-48', name: 'MITRA BANGUNAN KERTAPATI', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-49', name: 'MITRA BANGUNAN LUBUK LINGGAU', location: 'Lubuk Linggau, Sumatera Selatan', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-50', name: 'MITRA BANGUNAN PALEMBANG', location: 'Palembang, Sumatera Selatan', area: 'LUAR_KOTA', spvArea: 'Gio'},
+      { id: 'LK-51', name: 'MITRA BANGUNAN SEMARANG', location: 'Semarang, Jawa Tengah', area: 'LUAR_KOTA', spvArea: 'Agung'},
+      { id: 'LK-52', name: 'PONDASI', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-53', name: 'DEPO WIJAYA PERKASA', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'},
+      { id: 'LK-54', name: 'DEPO RAJAWALI', location: 'Luar kota', area: 'LUAR_KOTA', spvArea: 'Arift'}
     ];
 
     function storeNameToUsername(storeName) {
@@ -2079,10 +2106,10 @@ function jsonResponse(obj) {
         { username: 'kepala_gudang', pin: '123456', fullName: 'Kepala Gudang Iman (Super Admin)', role: 'SUPERADMIN', storeId: 'ALL', areaScope: 'ALL' },
         { username: 'valen', pin: '123456', fullName: 'Admin Valen (Dalam Kota • 28 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'DALAM_KOTA' },
         { username: 'sholeh', pin: '123456', fullName: 'Admin Sholeh (Luar Kota • 54 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'LUAR_KOTA' },
-        { username: 'gale', pin: '123456', fullName: 'Supervisor Gale', role: 'SPV', storeId: 'ALL', areaScope: 'ALL' },
-        { username: 'gio', pin: '123456', fullName: 'Supervisor Gio', role: 'SPV', storeId: 'ALL', areaScope: 'ALL' },
-        { username: 'agung', pin: '123456', fullName: 'Supervisor Agung', role: 'SPV', storeId: 'ALL', areaScope: 'ALL' },
-        { username: 'arift', pin: '123456', fullName: 'Supervisor Arift', role: 'SPV', storeId: 'ALL', areaScope: 'ALL' }
+        { username: 'gale', pin: '123456', fullName: 'Supervisor Gale', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', spvArea: 'Gale' },
+        { username: 'gio', pin: '123456', fullName: 'Supervisor Gio', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', spvArea: 'Gio' },
+        { username: 'agung', pin: '123456', fullName: 'Supervisor Agung', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', spvArea: 'Agung' },
+        { username: 'arift', pin: '123456', fullName: 'Supervisor Arift', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', spvArea: 'Arift' }
       ];
 
       // Tidak membuat akun SPG fiktif otomatis untuk setiap toko.
@@ -2872,11 +2899,30 @@ function jsonResponse(obj) {
     }
 
     function normalizeLoadedState(parsed) {
+      const safeParsed = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
       const merged = {
         ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
-        ...parsed
+        ...safeParsed
       };
+      // Pulihkan struktur data wajib agar data lama/hasil sinkronisasi parsial
+      // tidak membuat menu gagal dirender karena properti null atau bukan array.
+      ['stores', 'products', 'users', 'sales', 'requests', 'transfers', 'pullouts', 'stockOpnames'].forEach(key => {
+        if (!Array.isArray(merged[key])) merged[key] = JSON.parse(JSON.stringify(DEFAULT_STATE[key] || []));
+      });
+      if (!merged.stocks || typeof merged.stocks !== 'object' || Array.isArray(merged.stocks)) merged.stocks = {};
+      if (!merged.rbac || typeof merged.rbac !== 'object' || Array.isArray(merged.rbac)) merged.rbac = JSON.parse(JSON.stringify(DEFAULT_STATE.rbac));
+      if (!merged.userRbacOverrides || typeof merged.userRbacOverrides !== 'object' || Array.isArray(merged.userRbacOverrides)) merged.userRbacOverrides = {};
       if (!Array.isArray(merged.transfers)) merged.transfers = [];
+      const defaultSpvByStore = new Map(PRESET_STORES.map(st => [String(st.id), String(st.spvArea || '')]));
+      merged.stores = (Array.isArray(merged.stores) ? merged.stores : []).map(st => ({
+        ...st,
+        spvArea: String(st.spvArea || defaultSpvByStore.get(String(st.id)) || '').trim()
+      }));
+      const defaultSpvByUsername = { gale: 'Gale', gio: 'Gio', agung: 'Agung', arift: 'Arift' };
+      merged.users = (Array.isArray(merged.users) ? merged.users : []).map(u => ({
+        ...u,
+        spvArea: String(u.spvArea || (String(u.role || '').toUpperCase() === 'SPV' ? (defaultSpvByUsername[String(u.username || '').toLowerCase()] || '') : '')).trim()
+      }));
       if (!Array.isArray(merged.regions) || !merged.regions.length) {
         merged.regions = JSON.parse(JSON.stringify(PRESET_REGIONS));
       }
@@ -2916,12 +2962,54 @@ function jsonResponse(obj) {
       return user.areaScope || 'ALL';
     }
 
+    // Hak akses C.O berdasarkan penugasan SPV Area pada master toko.
+    function getStoreSpvArea(storeId) {
+      const st = getStoreMap().get(String(storeId));
+      return String(st?.spvArea || '').trim().toLowerCase();
+    }
+
+    // Hak akses Stok Inventory: SPV hanya melihat toko yang menjadi tanggung jawabnya.
+    // SPG tetap hanya melihat toko sendiri; Admin mengikuti cakupan area; Super Admin melihat semua.
+    function isInventoryStoreAllowed(storeId, user = currentUser) {
+      if (!user || String(storeId) === 'WH-PUSAT') return false;
+      if (isSuperAdminUser(user)) return true;
+      if (String(user.role || '').toUpperCase() === 'SPV') {
+        const assignedArea = String(user.spvArea || '').trim().toLowerCase();
+        return Boolean(assignedArea) && getStoreSpvArea(storeId) === assignedArea;
+      }
+      return isStoreAllowedForUser(storeId, user);
+    }
+
+    function isCoRequestVisibleForUser(req, user = currentUser) {
+      if (!req || !user) return false;
+      if (isSuperAdminUser(user)) return true;
+      if (String(user.role || '').toUpperCase() === 'SPV') {
+        const assignedArea = String(user.spvArea || '').trim().toLowerCase();
+        const requestArea = String(req.spvArea || getStoreSpvArea(req.storeId) || '').trim().toLowerCase();
+        return Boolean(assignedArea) && requestArea === assignedArea;
+      }
+      return isStoreAllowedForUser(req.storeId, user);
+    }
+
+    function canSpvActOnCoRequest(req, user = currentUser) {
+      if (!req || !user) return false;
+      if (String(user.role || '').toUpperCase() !== 'SPV') return isSuperAdminUser(user) || isStoreAllowedForUser(req.storeId, user);
+      return isCoRequestVisibleForUser(req, user);
+    }
+
     function isStoreAllowedForUser(storeId, user = currentUser) {
       if (!user) return false;
-      if (storeId === 'WH-PUSAT') return true;
-      if (user.role === 'SPG' && user.storeId && user.storeId !== 'ALL') {
+      const role = String(user.role || '').toUpperCase();
+      if (String(storeId) === 'WH-PUSAT') return role !== 'SPV' || isSuperAdminUser(user);
+      if (role === 'SPG' && user.storeId && user.storeId !== 'ALL') {
         return String(storeId) === String(user.storeId);
       }
+      // SPV dibatasi berdasarkan penugasan SPV pada master toko, bukan areaScope.
+      if (role === 'SPV') {
+        const assignedArea = String(user.spvArea || '').trim().toLowerCase();
+        return Boolean(assignedArea) && getStoreSpvArea(storeId) === assignedArea;
+      }
+      if (isSuperAdminUser(user)) return true;
       const areaScope = getUserAreaScope(user);
       if (areaScope === 'ALL') return true;
       const st = getStoreMap().get(String(storeId));
@@ -2937,8 +3025,15 @@ function jsonResponse(obj) {
     function getAccessibleStores(user = currentUser) {
       if (!user) return [];
       const retailStores = (state.stores || []).filter(s => s.id !== 'WH-PUSAT');
-      if (user.role === 'SPG' && user.storeId && user.storeId !== 'ALL') {
-        return retailStores.filter(s => s.id === user.storeId);
+      const role = String(user.role || '').toUpperCase();
+      if (role === 'SPG' && user.storeId && user.storeId !== 'ALL') {
+        return retailStores.filter(s => String(s.id) === String(user.storeId));
+      }
+      if (role === 'SPV') {
+        const assignedArea = String(user.spvArea || '').trim().toLowerCase();
+        return assignedArea
+          ? retailStores.filter(s => String(s.spvArea || '').trim().toLowerCase() === assignedArea)
+          : [];
       }
       const areaScope = getUserAreaScope(user);
       if (areaScope === 'DALAM_KOTA' || areaScope === 'LUAR_KOTA') {
@@ -2953,7 +3048,7 @@ function jsonResponse(obj) {
     function isSuperAdminUser(user = currentUser) {
       if (!user) return false;
       const uname = String(user.username || '').toLowerCase();
-      return user.role === 'SUPERADMIN' || uname === 'iman' || uname === 'kepala_gudang';
+      return String(user.role || '').toUpperCase() === 'SUPERADMIN';
     }
 
     function getEffectivePermissions(user = currentUser) {
@@ -2974,7 +3069,7 @@ function jsonResponse(obj) {
     }
 
     function hasMenuAccess(menuId, user = currentUser) {
-      if (menuId === 'master' && !isSuperAdminUser(user)) return false;
+      if (menuId === 'master') return isSuperAdminUser(user);
       const perms = getEffectivePermissions(user);
       return perms.menus.includes(menuId);
     }
@@ -3363,7 +3458,7 @@ function jsonResponse(obj) {
         btn.classList.toggle('hidden', !allowed);
       });
 
-      const masterAllowed = hasMenuAccess('master');
+      const masterAllowed = isSuperAdminUser(currentUser);
       const adminHeader = document.getElementById('sidebarAdminHeader');
       if (adminHeader) adminHeader.classList.toggle('hidden', !masterAllowed);
     }
@@ -3564,10 +3659,15 @@ function jsonResponse(obj) {
       fillSelect('reportStoreFilter', accessibleStores, true);
       fillSelect('shipmentStoreFilter', accessibleStores, true);
 
-      const invStoreList = canSeeWarehouse
-        ? (state.stores || []).filter(s => s.id === 'WH-PUSAT' || isStoreAllowedForUser(s.id))
-        : accessibleStores;
+      const invStoreList = (state.stores || []).filter(s => {
+        if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV';
+        return isInventoryStoreAllowed(s.id);
+      });
       fillSelect('inventoryStoreFilter', invStoreList, invStoreList.length > 1);
+      const invAllOption = document.querySelector('#inventoryStoreFilter option[value="ALL"]');
+      if (invAllOption && String(currentUser?.role || '').toUpperCase() === 'SPV') {
+        invAllOption.textContent = `Semua Toko Area ${currentUser.spvArea || 'SPV'} (${invStoreList.length})`;
+      }
 
       const masterUserStoreSel = document.getElementById('masterUserStoreId');
       if (masterUserStoreSel) {
@@ -3941,9 +4041,10 @@ function jsonResponse(obj) {
       const canSeeWarehouse = hasFeatureAccess('inventory.warehouse');
       const accessibleStores = getAccessibleStores();
 
-      let invStoreList = canSeeWarehouse
-        ? (state.stores || []).filter(s => s.id === 'WH-PUSAT' || isStoreAllowedForUser(s.id))
-        : accessibleStores;
+      let invStoreList = (state.stores || []).filter(s => {
+        if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV';
+        return isInventoryStoreAllowed(s.id);
+      });
 
       if (regId !== 'ALL') {
         const reg = getRegionsList().find(r => r.id === regId);
@@ -3958,6 +4059,10 @@ function jsonResponse(obj) {
         }
         opts += invStoreList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
         storeSel.innerHTML = opts;
+        const invAllOption = storeSel.querySelector('option[value="ALL"]');
+        if (invAllOption && String(currentUser?.role || '').toUpperCase() === 'SPV') {
+          invAllOption.textContent = `Semua Toko Area ${currentUser.spvArea || 'SPV'} (${invStoreList.length})`;
+        }
       }
       renderInventoryTab();
     }
@@ -3974,15 +4079,15 @@ function jsonResponse(obj) {
       let targetStores = [];
       if (storeFilter === 'ALL') {
         targetStores = (state.stores || []).filter(s => {
-          if (s.id === 'WH-PUSAT') return canSeeWarehouse && regFilter === 'ALL';
-          if (!isStoreAllowedForUser(s.id)) return false;
+          if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV' && regFilter === 'ALL';
+          if (!isInventoryStoreAllowed(s.id)) return false;
           if (regStoreSet && !regStoreSet.has(String(s.id))) return false;
           return true;
         });
-      } else if (storeFilter === 'WH-PUSAT' && !canSeeWarehouse) {
-        targetStores = getAccessibleStores();
+      } else if (storeFilter === 'WH-PUSAT' && (!canSeeWarehouse || String(currentUser?.role || '').toUpperCase() === 'SPV')) {
+        targetStores = [];
       } else {
-        targetStores = (state.stores || []).filter(s => s.id === storeFilter && isStoreAllowedForUser(s.id));
+        targetStores = (state.stores || []).filter(s => s.id === storeFilter && isInventoryStoreAllowed(s.id));
       }
 
       let totalUnitsAll = 0;
@@ -4956,6 +5061,11 @@ function jsonResponse(obj) {
         return;
       }
       const storeId = document.getElementById('coStore').value;
+      const assignedSpvArea = String(getStoreMap().get(String(storeId))?.spvArea || '').trim();
+      if (!assignedSpvArea) {
+        showToast('Toko ini belum memiliki penanggung jawab SPV. Hubungi Super Admin untuk menetapkan area SPV.', 'error');
+        return;
+      }
       const lockedToday = todayISO();
       document.getElementById('coDate').value = lockedToday;
       const notes = document.getElementById('coNotes').value.trim();
@@ -4970,6 +5080,7 @@ function jsonResponse(obj) {
       const newReq = {
         id: `CO-${String(Math.floor(100000 + Math.random() * 900000))}`,
         storeId,
+        spvArea: assignedSpvArea,
         date: lockedToday,
         createdBy: `${currentUser.fullName} (@${currentUser.username})`,
         createdAt: formatStampTimestamp(new Date()),
@@ -4994,12 +5105,13 @@ function jsonResponse(obj) {
       const canWa = hasFeatureAccess('requests.whatsapp');
 
       const filtered = (state.requests || []).filter(r => {
-        if (!isStoreAllowedForUser(r.storeId)) return false;
+        if (!isCoRequestVisibleForUser(r)) return false;
         if (filter !== 'ALL' && r.status !== filter) return false;
         return true;
       });
 
       const list = document.getElementById('coRequestsList');
+      if (!list) return;
       if (!filtered.length) {
         list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada dokumen C.O pada filter ini.</p>`;
         return;
@@ -5030,6 +5142,7 @@ function jsonResponse(obj) {
                 <span class="text-xs font-extrabold font-mono text-slate-900">${escapeHtml(r.id)}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${statusText}</span>
                 ${renderRegionBadgeHtml(r.storeId, true)}
+                <span class="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-[10px] font-extrabold">SPV: ${escapeHtml(r.spvArea || getStoreMap().get(String(r.storeId))?.spvArea || 'Belum ditentukan')}</span>
               </div>
               <span class="text-[11px] font-bold text-slate-500">${escapeHtml(r.date)}</span>
             </div>
@@ -5112,6 +5225,8 @@ function jsonResponse(obj) {
       if (!guardFeature('requests.approve')) return;
       const req = (state.requests || []).find(r => r.id === reqId);
       if (!req) return;
+      if (req.status !== 'PENDING') { showToast('Pengajuan ini sudah diproses dan tidak dapat disetujui ulang.', 'warn'); return; }
+      if (!canSpvActOnCoRequest(req)) { showToast('Akses ditolak. Pengajuan C.O ini bukan untuk SPV Area Anda.', 'error'); return; }
       activeSpvRequestId = reqId;
       document.getElementById('spvModalDocId').textContent = `${req.id} • ${getLocationLabel(req.storeId)}`;
       document.getElementById('spvApproveNote').value = '';
@@ -5166,23 +5281,34 @@ function jsonResponse(obj) {
       if (!guardFeature('requests.approve')) return;
       const req = (state.requests || []).find(r => r.id === activeSpvRequestId);
       if (!req) return;
+      if (req.status !== 'PENDING') { showToast('Pengajuan ini sudah diproses. Stok tidak diubah kembali.', 'warn'); closeSpvApproveModal(); return; }
+      if (!['APPROVED', 'REJECTED'].includes(decision)) { showToast('Keputusan SPV tidak valid.', 'error'); return; }
+      if (!canSpvActOnCoRequest(req)) { showToast('Akses ditolak. Anda tidak ditugaskan untuk SPV Area toko ini.', 'error'); closeSpvApproveModal(); return; }
       const note = document.getElementById('spvApproveNote').value.trim();
 
       if (decision === 'APPROVED') {
-        for (let idx = 0; idx < (req.items || []).length; idx++) {
-          const item = req.items[idx];
-          const appQty = Math.max(0, parseInt(document.getElementById(`spvQtyInput_${idx}`)?.value, 10) || 0);
-          const whAvail = getStockQty('WH-PUSAT', item.productId);
-          if (appQty > whAvail) {
-            showToast(`Stok Gudang Pusat untuk ${item.name} kurang (${whAvail} pcs).`, 'error');
+        // Validasi seluruh qty lebih dulu, termasuk jika satu SKU muncul lebih dari sekali.
+        // Stok baru dipotong setelah semua item lolos validasi.
+        const approvedItems = (req.items || []).map((item, idx) => ({
+          item,
+          qty: Math.max(0, parseInt(document.getElementById(`spvQtyInput_${idx}`)?.value, 10) || 0)
+        }));
+        const totalsByProduct = new Map();
+        approvedItems.forEach(({ item, qty }) => {
+          const key = String(item.productId);
+          totalsByProduct.set(key, (totalsByProduct.get(key) || 0) + qty);
+        });
+        for (const [productId, totalQty] of totalsByProduct.entries()) {
+          const whAvail = getStockQty('WH-PUSAT', productId);
+          if (totalQty > whAvail) {
+            const productName = getProductMap().get(productId)?.name || productId;
+            showToast(`Stok Gudang Pusat untuk ${productName} kurang. Tersedia ${whAvail} pcs, diminta ACC ${totalQty} pcs.`, 'error');
             return;
           }
-          item.approvedQty = appQty;
         }
-        (req.items || []).forEach(item => {
-          if (item.approvedQty > 0) {
-            adjustStockQty('WH-PUSAT', item.productId, -item.approvedQty);
-          }
+        approvedItems.forEach(({ item, qty }) => { item.approvedQty = qty; });
+        totalsByProduct.forEach((qty, productId) => {
+          if (qty > 0) adjustStockQty('WH-PUSAT', productId, -qty);
         });
       }
 
@@ -6781,9 +6907,133 @@ function jsonResponse(obj) {
     }
 
     // ==========================================
+    // IMPORT STOK & ADMINISTRASI HISTORY (SUPER ADMIN)
+    // ==========================================
+    let stockImportRows = [];
+    function requireSuperAdminAction() {
+      if (!isSuperAdminUser(currentUser)) { showToast('Fitur ini khusus Super Admin.', 'error'); return false; }
+      return true;
+    }
+    function populateStockImportStoreOptions() {
+      const el = document.getElementById('stockImportStore'); if (!el) return;
+      const prev = el.value;
+      el.innerHTML = (state.stores || []).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)} (${escapeHtml(x.id)})</option>`).join('');
+      if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
+      updateStockImportStoreVisibility();
+    }
+    function updateStockImportStoreVisibility() {
+      const scope = document.getElementById('stockImportScope')?.value || 'ONE';
+      const all = ['ALL','ALL_WITH_WAREHOUSE','WAREHOUSE'].includes(scope);
+      document.getElementById('stockImportStoreWrap')?.classList.toggle('hidden', all);
+    }
+    function downloadStockImportTemplate() {
+      if (!requireSuperAdminAction()) return;
+      const csv = 'Kode Toko,Nama Toko,Kode Produk,Nama Produk,Qty\n' + (state.stores || []).slice(0,2).map(st => `${st.id},"${st.name}",, ,0`).join('\n');
+      const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8;'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'template_import_stok_akio.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+    function normalizeImportHeader(v) { return String(v || '').toLowerCase().replace(/[ _-]+/g,'').replace(/[^a-z0-9]/g,''); }
+    function previewStockImport(event) {
+      if (!requireSuperAdminAction()) { event.target.value=''; return; }
+      const file = event.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          let rows;
+          if (/\.xlsx?$/i.test(file.name)) {
+            if (!window.XLSX) throw new Error('Library Excel belum termuat. Gunakan CSV atau muat ulang halaman.');
+            const wb = XLSX.read(e.target.result, {type:'array'}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+          } else {
+            const text = String(e.target.result || '').replace(/^\ufeff/,'');
+            const lines = text.split(/\r?\n/).filter(x => x.trim());
+            const parseLine = line => { const out=[]; let v='', q=false; for(let i=0;i<line.length;i++){const c=line[i]; if(c==='"' && line[i+1]==='"' && q){v+='"';i++;} else if(c==='"') q=!q; else if((c===',' || c===';')&&!q){out.push(v.trim());v='';} else v+=c;} out.push(v.trim()); return out; };
+            const heads=parseLine(lines.shift()||''); rows=lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[heads[i],v])));
+          }
+          stockImportRows = rows.map(row => { const o={}; Object.keys(row).forEach(k=>o[normalizeImportHeader(k)]=row[k]); return {storeId:String(o.kodetoko||o.storeid||o.storecode||'').trim(),storeName:String(o.namatoko||o.storename||'').trim(),productId:String(o.kodeproduk||o.productid||o.productcode||o.sku||'').trim(),productName:String(o.namaproduk||o.productname||'').trim(),qty:Number(String(o.qty??o.stok??o.stock??'').replace(',','.'))}; });
+          const scope=document.getElementById('stockImportScope').value, one=document.getElementById('stockImportStore').value;
+          if (!stockImportRows.length || stockImportRows.some(r => (['ALL','ALL_WITH_WAREHOUSE'].includes(scope) && !r.storeId && !r.storeName) || (!r.productId && !r.productName) || !Number.isFinite(r.qty) || r.qty < 0)) throw new Error('Format tidak valid. Mode semua toko wajib memiliki kolom toko; semua mode wajib memiliki produk dan Qty angka ≥ 0.');
+          if (scope==='ONE' && stockImportRows.some(r=>r.storeId && r.storeId!==one)) throw new Error('File berisi kode toko lain. Untuk mode satu toko, semua baris harus sesuai toko terpilih.');
+          document.getElementById('stockImportPreview').innerHTML=`<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800"><b>${stockImportRows.length} baris siap diimpor.</b> ${new Set(stockImportRows.map(r=>r.storeId||r.storeName)).size} toko, ${new Set(stockImportRows.map(r=>r.productId||r.productName)).size} produk. Saldo pada toko target akan diganti penuh.</div>`;
+        } catch(err) { stockImportRows=[]; document.getElementById('stockImportPreview').innerHTML=`<p class="text-rose-600 font-bold">${escapeHtml(err.message)}</p>`; }
+      };
+      if (/\.xlsx?$/i.test(file.name)) reader.readAsArrayBuffer(file); else reader.readAsText(file);
+    }
+    function applyStockImport() {
+      if (!requireSuperAdminAction()) return;
+      if (!stockImportRows.length) { showToast('Pilih file import yang valid terlebih dahulu.', 'error'); return; }
+      const scope=document.getElementById('stockImportScope').value, selected=document.getElementById('stockImportStore').value;
+      const stores=state.stores||[], products=state.products||[];
+      const normKey=v=>String(v??'').trim().toLowerCase().replace(/[\s._-]+/g,'');
+      const findStore=r=>stores.find(x=>(r.storeId && normKey(x.id)===normKey(r.storeId)) || (r.storeName && normKey(x.name)===normKey(r.storeName)));
+      // Kode Produk pada file import dapat berupa ID internal, barcode, atau nama produk.
+      const findProduct=r=>products.find(x=>
+        (r.productId && [x.id,x.barcode,x.code,x.sku].some(v=>v!=null && normKey(v)===normKey(r.productId))) ||
+        (r.productName && normKey(x.name)===normKey(r.productName))
+      );
+      const prepared=[]; const errors=[];
+      stockImportRows.forEach((r,i)=>{const st=scope==='ONE'?stores.find(x=>x.id===selected):scope==='WAREHOUSE'?stores.find(x=>x.id==='WH-PUSAT'):findStore(r); const pr=findProduct(r); if(!st) errors.push(`Baris ${i+2}: toko/gudang tidak dikenal`); else if(scope==='WAREHOUSE' && st.id!=='WH-PUSAT') errors.push(`Baris ${i+2}: tujuan harus Gudang Pusat`); else if(!pr) errors.push(`Baris ${i+2}: produk tidak dikenal`); else prepared.push({storeId:st.id,productId:pr.id,qty:r.qty});});
+      if(errors.length){showToast(errors.slice(0,3).join('; ')+(errors.length>3?` dan ${errors.length-3} kesalahan lain`:''),'error');return;}
+      const pairKeys=prepared.map(x=>`${x.storeId}::${x.productId}`); if(new Set(pairKeys).size!==pairKeys.length){showToast('Ada kode produk yang tercatat lebih dari satu kali pada toko/gudang yang sama. Periksa file import.','error');return;}
+      const retailStores=stores.filter(x=>x.id!=='WH-PUSAT');
+      const warehouse=stores.find(x=>x.id==='WH-PUSAT');
+      const targetStores=scope==='ONE'?[selected]:scope==='WAREHOUSE'?[warehouse?.id].filter(Boolean):scope==='ALL'?retailStores.map(x=>x.id):stores.map(x=>x.id);
+      if(['ALL','ALL_WITH_WAREHOUSE'].includes(scope)) { const included=new Set(prepared.map(x=>x.storeId)); const missing=targetStores.filter(id=>!included.has(id)).map(id=>stores.find(x=>x.id===id)).filter(Boolean); if(missing.length){showToast(`Import wajib memuat seluruh lokasi target. Belum ada data untuk: ${missing.slice(0,4).map(x=>x.name).join(', ')}${missing.length>4?' dan lainnya':''}.`,'error');return;} }
+      if(scope==='WAREHOUSE' && prepared.some(x=>x.storeId!=='WH-PUSAT')) {showToast('Mode Gudang Pusat saja hanya menerima data WH-PUSAT.','error');return;}
+      if(!targetStores.length){showToast('Data Gudang Pusat tidak ditemukan pada master toko/gudang.','error');return;}
+      if(!window.confirm(`Saldo stok untuk ${targetStores.length} lokasi (termasuk Gudang Pusat bila dipilih) akan DIGANTIKAN. Produk yang tidak ada pada file untuk lokasi target akan menjadi 0. Lanjutkan?`)) return;
+      if (!state.stocks || typeof state.stocks !== 'object' || Array.isArray(state.stocks)) state.stocks = {};
+      targetStores.forEach(id=>{state.stocks[id]={};});
+      prepared.forEach(x=>{state.stocks[x.storeId][x.productId]=x.qty;});
+      // Pastikan filter lokasi Inventory ikut diperbarui dan langsung diarahkan ke lokasi hasil import.
+      saveState();
+      populateStoreDropdowns();
+      const invRegion = document.getElementById('inventoryRegionFilter');
+      if (invRegion) invRegion.value = 'ALL';
+      const invStore = document.getElementById('inventoryStoreFilter');
+      if (invStore) {
+        const desired = scope === 'ONE' ? selected : 'ALL';
+        if ([...invStore.options].some(o => o.value === desired)) invStore.value = desired;
+        else if ([...invStore.options].some(o => o.value === 'ALL')) invStore.value = 'ALL';
+      }
+      refreshAllViews();
+      // Paksa render setelah dropdown selesai dibangun ulang.
+      renderInventoryTab();
+      stockImportRows=[];
+      document.getElementById('stockImportFile').value=''; document.getElementById('stockImportPreview').innerHTML='<p class="text-emerald-700 font-bold">Import selesai. Saldo lama telah digantikan.</p>';
+      showToast(`Import stok berhasil: ${targetStores.length} toko, ${prepared.length} baris.`);
+    }
+    const HISTORY_COLLECTIONS = {sales:'Penjualan',requests:'Pengajuan C.O / SPB',transfers:'Transfer Antar Cabang',pullouts:'Tarik Barang / Retur',stockOpnames:'Stock Opname'};
+    function renderHistoryManager() {
+      if (!requireSuperAdminAction()) return;
+      const type=document.getElementById('historyManageType')?.value, sel=document.getElementById('historyManageRecord'); if(!type||!sel)return;
+      const arr=state[type]||[]; const previous=sel.value;
+      sel.innerHTML=arr.map((x,i)=>`<option value="${i}">${escapeHtml(x.id||x.date||`Data ${i+1}`)} • ${escapeHtml(x.storeId||x.fromStoreId||'')}</option>`).join('') || '<option value="">Tidak ada riwayat</option>';
+      if(previous && Number(previous)<arr.length) sel.value=previous;
+      loadHistoryRecordEditor();
+    }
+    function loadHistoryRecordEditor() {
+      if (!requireSuperAdminAction()) return;
+      const type=document.getElementById('historyManageType')?.value, idx=Number(document.getElementById('historyManageRecord')?.value), box=document.getElementById('historyManageJson');
+      const rec=(state[type]||[])[idx]; if(box) box.value=rec?JSON.stringify(rec,null,2):'';
+    }
+    function saveHistoryRecordEdit() {
+      if (!requireSuperAdminAction()) return;
+      const type=document.getElementById('historyManageType').value, idx=Number(document.getElementById('historyManageRecord').value);
+      try { const edited=JSON.parse(document.getElementById('historyManageJson').value); if(!edited||typeof edited!=='object'||Array.isArray(edited)) throw new Error('Data harus berupa objek JSON.'); if(!(state[type]||[])[idx]) throw new Error('Riwayat tidak ditemukan.'); state[type][idx]=edited; saveState(); refreshAllViews(); renderHistoryManager(); showToast('Riwayat berhasil diperbarui.'); }
+      catch(e){showToast(`Gagal menyimpan: ${e.message}`,'error');}
+    }
+    function deleteHistoryRecord() {
+      if (!requireSuperAdminAction()) return;
+      const type=document.getElementById('historyManageType').value, idx=Number(document.getElementById('historyManageRecord').value), rec=(state[type]||[])[idx]; if(!rec)return;
+      if(!window.confirm(`Hapus permanen riwayat ${rec.id||''}?`))return;
+      state[type].splice(idx,1); saveState(); refreshAllViews(); renderHistoryManager(); showToast('Riwayat berhasil dihapus.');
+    }
+
+    // ==========================================
     // 7. MASTER DATA, REGION JALUR SUPIR & RBAC
     // ==========================================
     function switchMasterSubTab(sub) {
+      if (!isSuperAdminUser(currentUser)) { showToast('Menu Master hanya dapat diakses Super Admin.', 'error'); switchTab('sales'); return; }
       document.querySelectorAll('.master-sub-btn').forEach(btn => {
         const active = btn.getAttribute('data-subtab') === sub;
         btn.className = active
@@ -6797,18 +7047,23 @@ function jsonResponse(obj) {
       if (sub === 'regions') renderMasterRegionsTab();
       if (sub === 'rbac') renderRbacEditor();
       if (sub === 'stores') renderMasterStores();
+      if (sub === 'spvgroups') renderSpvStoreGroups();
       if (sub === 'products') renderMasterProducts();
       if (sub === 'users') renderMasterUsers();
       safeRenderIcons();
     }
 
     function renderMasterTab() {
+      if (!isSuperAdminUser(currentUser)) { showToast('Menu Master hanya dapat diakses Super Admin.', 'error'); switchTab('sales'); return; }
       updateSyncStatusUI('IDLE');
       renderMasterRegionsTab();
       renderRbacEditor();
       renderMasterStores();
+      renderSpvStoreGroups();
       renderMasterProducts();
       renderMasterUsers();
+      populateStockImportStoreOptions();
+      renderHistoryManager();
     }
 
     // --- KELOLA REGION & JALUR KIRIMAN SUPIR BERDASARKAN TOKO ---
@@ -7292,6 +7547,69 @@ function jsonResponse(obj) {
       }).join('');
     }
 
+    function renderSpvStoreGroups() {
+      if (!requireSuperAdminAction()) return;
+      const box = document.getElementById('spvStoreGroupsList'); if (!box) return;
+      const search = (document.getElementById('spvGroupSearch')?.value || '').toLowerCase().trim();
+      const stores = (state.stores || []).filter(st => st.id !== 'WH-PUSAT');
+      const groups = new Map();
+      stores.forEach(st => { const name = String(st.spvArea || '').trim() || 'Belum Ditentukan'; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(st); });
+      const dl = document.getElementById('spvAreaGroupSuggestions');
+      if (dl) dl.innerHTML = [...groups.keys()].filter(x => x !== 'Belum Ditentukan').sort().map(x => `<option value="${escapeHtml(x)}"></option>`).join('');
+      const entries = [...groups.entries()].filter(([name,list]) => !search || name.toLowerCase().includes(search) || list.some(st => String(st.name).toLowerCase().includes(search)));
+      entries.sort((a,b) => a[0].localeCompare(b[0]));
+      box.innerHTML = entries.map(([name,list]) => `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2"><div class="flex items-center justify-between gap-2"><h5 class="text-xs font-extrabold text-slate-900">${escapeHtml(name)}</h5><span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-[10px] font-extrabold">${list.length} toko</span></div><div class="space-y-1">${list.sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<div class="flex items-center justify-between gap-2 text-[11px] border-t border-slate-200 pt-1.5"><span class="font-semibold text-slate-700">${escapeHtml(st.name)}</span><span class="text-slate-400 font-mono">${escapeHtml(st.id)}</span></div>`).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-500">Belum ada toko yang sesuai pencarian.</p>';
+    }
+
+    // Isi otomatis Wilayah/Kota berdasarkan master toko atau petunjuk nama lokasi.
+    function inferStoreLocationFromName(rawName) {
+      const name = String(rawName || '').trim();
+      if (!name) return '';
+      const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const exact = (state.stores || []).find(st => norm(st.name) === norm(name) && st.location);
+      if (exact) return exact.location;
+      const preset = (PRESET_STORES || []).find(st => norm(st.name) === norm(name) && st.location);
+      if (preset) return preset.location;
+      const key = norm(name);
+      const cityHints = [
+        [/\b(jakarta barat|daan mogot|pesanggrahan|cengkareng|kalideres)\b/i, 'Jakarta Barat'],
+        [/\b(jakarta selatan|fatmawati|cinere|pondok indah|kemang)\b/i, 'Jakarta Selatan'],
+        [/\b(jakarta utara|pik|pantai indah kapuk|kelapa gading|sunterm)\b/i, 'Jakarta Utara'],
+        [/\b(jakarta pusat|percetakan negara|senen|cempaka putih)\b/i, 'Jakarta Pusat'],
+        [/\b(jakarta timur|pondok bambu|jatinegara|cakung)\b/i, 'Jakarta Timur'],
+        [/\b(tangerang selatan|bintaro|bsd|serpong|ciputat|pamulang|sawangan|shila)\b/i, 'Tangerang Selatan'],
+        [/\b(kabupaten tangerang|bitung|gading serpong|q big|qbig|cikupa|tigaraksa|pasar kemis)\b/i, 'Kabupaten Tangerang'],
+        [/\b(kota tangerang|karawaci|ciledug|cipondoh|pasar baru)\b/i, 'Kota Tangerang'],
+        [/\b(bogor|iskandar|cibinong|sentul)\b/i, 'Bogor'],
+        [/\b(dep[o]?k|margonda)\b/i, 'Depok'],
+        [/\b(karawang|telukjambe)\b/i, 'Karawang'],
+        [/\b(serang|cilegon)\b/i, 'Serang'],
+        [/\b(bandung)\b/i, 'Bandung'], [/\b(bekasi)\b/i, 'Bekasi'],
+        [/\b(cirebon)\b/i, 'Cirebon'], [/\b(semarang)\b/i, 'Semarang'],
+        [/\b(surabaya)\b/i, 'Surabaya'], [/\b(yogyakarta|jogja)\b/i, 'Yogyakarta'],
+        [/\b(jambi)\b/i, 'Jambi'], [/\b(palembang)\b/i, 'Palembang'],
+        [/\b(makassar)\b/i, 'Makassar'], [/\b(jember)\b/i, 'Jember'],
+        [/\b(ternate)\b/i, 'Ternate'], [/\b(tobelo)\b/i, 'Tobelo'],
+        [/\b(bo jonegoro|bojonegoro)\b/i, 'Bojonegoro'], [/\b(lubuk linggau)\b/i, 'Lubuklinggau']
+      ];
+      const hit = cityHints.find(([rx]) => rx.test(key));
+      return hit ? hit[1] : '';
+    }
+    function autoFillStoreLocation() {
+      const nameEl = document.getElementById('masterStoreName');
+      const locationEl = document.getElementById('masterStoreLocation');
+      if (!nameEl || !locationEl) return;
+      const inferred = inferStoreLocationFromName(nameEl.value);
+      if (inferred) locationEl.value = inferred;
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const nameEl = document.getElementById('masterStoreName');
+      if (nameEl) {
+        nameEl.addEventListener('input', autoFillStoreLocation);
+        nameEl.addEventListener('change', autoFillStoreLocation);
+      }
+    });
+
     function editMasterStore(id) {
       if (!guardFeature('master.stores.manage')) return;
       const st = getStoreMap().get(String(id));
@@ -7300,6 +7618,7 @@ function jsonResponse(obj) {
       document.getElementById('masterStoreCode').value = st.id;
       document.getElementById('masterStoreName').value = st.name;
       document.getElementById('masterStoreLocation').value = st.location || '';
+      document.getElementById('masterStoreSpvArea').value = st.spvArea || '';
       document.getElementById('masterStoreArea').value = st.area || 'DALAM_KOTA';
       const reg = getStoreRegion(st.id);
       const regSel = document.getElementById('masterStoreRegion');
@@ -7312,6 +7631,7 @@ function jsonResponse(obj) {
       const code = document.getElementById('masterStoreCode').value.trim().toUpperCase();
       const name = document.getElementById('masterStoreName').value.trim();
       const location = document.getElementById('masterStoreLocation').value.trim();
+      const spvArea = document.getElementById('masterStoreSpvArea')?.value.trim() || '';
       const area = document.getElementById('masterStoreArea').value || 'DALAM_KOTA';
       const selectedRegId = document.getElementById('masterStoreRegion')?.value || '';
 
@@ -7327,13 +7647,14 @@ function jsonResponse(obj) {
           ex.name = name;
           ex.location = location;
           ex.area = area;
+          ex.spvArea = spvArea;
         }
       } else {
         if (getStoreMap().has(code)) {
           showToast('Kode toko sudah digunakan.', 'error');
           return;
         }
-        state.stores.push({ id: code, name, location, area });
+        state.stores.push({ id: code, name, location, area, spvArea });
         state.stocks[code] = {};
       }
 
@@ -7355,6 +7676,7 @@ function jsonResponse(obj) {
       document.getElementById('masterStoreCode').value = '';
       document.getElementById('masterStoreName').value = '';
       document.getElementById('masterStoreLocation').value = '';
+      if (document.getElementById('masterStoreSpvArea')) document.getElementById('masterStoreSpvArea').value = '';
       if (document.getElementById('masterStoreRegion')) document.getElementById('masterStoreRegion').value = '';
       saveState();
       refreshAllViews();
@@ -7444,10 +7766,20 @@ function jsonResponse(obj) {
       });
     }
 
+    function populateMasterUserSpvAreas(selected = '') {
+      const sel = document.getElementById('masterUserSpvArea');
+      if (!sel) return;
+      const names = [...new Set((state.stores || []).filter(st => st.id !== 'WH-PUSAT').map(st => String(st.spvArea || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      sel.innerHTML = '<option value="">-- Pilih area SPV --</option>' + names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      sel.value = selected;
+    }
+
     function toggleUserStoreSelect() {
       const role = document.getElementById('masterUserRole').value;
       document.getElementById('masterUserStoreGroup').classList.toggle('hidden', role !== 'SPG');
       document.getElementById('masterUserAreaGroup').classList.toggle('hidden', role === 'SPG' || role === 'SUPERADMIN');
+      document.getElementById('masterUserSpvGroup')?.classList.toggle('hidden', role !== 'SPV');
+      populateMasterUserSpvAreas(document.getElementById('masterUserSpvArea')?.value || '');
     }
 
     function renderMasterUsers() {
@@ -7473,7 +7805,7 @@ function jsonResponse(obj) {
                 <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(u.fullName)}</p>
                 ${hasCustom ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">Custom RBAC</span>` : ''}
               </div>
-              <p class="text-[11px] text-slate-500 font-mono truncate">@${escapeHtml(u.username)} &bull; Role: <strong>${escapeHtml(u.role)}</strong> &bull; ${escapeHtml(u.role === 'SPG' ? getLocationLabel(u.storeId, u) : areaText)}</p>
+              <p class="text-[11px] text-slate-500 font-mono truncate">@${escapeHtml(u.username)} &bull; Role: <strong>${escapeHtml(u.role)}</strong> &bull; ${escapeHtml(u.role === 'SPG' ? getLocationLabel(u.storeId, u) : u.role === 'SPV' ? `SPV Area: ${u.spvArea || 'Belum ditugaskan'}` : areaText)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="editMasterUser('${escapeHtml(u.username)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">Edit</button>
@@ -7496,6 +7828,7 @@ function jsonResponse(obj) {
       document.getElementById('masterUserAreaScope').value = u.areaScope || 'ALL';
       toggleUserStoreSelect();
       if (u.role === 'SPG') document.getElementById('masterUserStoreId').value = u.storeId;
+      if (u.role === 'SPV') populateMasterUserSpvAreas(u.spvArea || '');
     }
 
     async function handleSaveUser() {
@@ -7507,9 +7840,15 @@ function jsonResponse(obj) {
       const role = document.getElementById('masterUserRole').value;
       const areaScope = role === 'SUPERADMIN' ? 'ALL' : document.getElementById('masterUserAreaScope').value;
       const storeId = role === 'SPG' ? document.getElementById('masterUserStoreId').value : 'ALL';
+      const spvArea = role === 'SPV' ? document.getElementById('masterUserSpvArea').value.trim() : '';
 
       if (!fullName || !username) {
         showToast('Nama dan username wajib diisi.', 'error');
+        return;
+      }
+
+      if (role === 'SPV' && !spvArea) {
+        showToast('Pilih penugasan SPV Area terlebih dahulu.', 'error');
         return;
       }
 
@@ -7552,13 +7891,14 @@ function jsonResponse(obj) {
           ex.role = role;
           ex.storeId = storeId;
           ex.areaScope = areaScope;
+          ex.spvArea = spvArea;
         }
       } else {
         if ((state.users || []).some(x => x.username === username)) {
           showToast('Username sudah dipakai.', 'error');
           return;
         }
-        state.users.push({ username, pin: pinInput || '123456', fullName, role, storeId, areaScope });
+        state.users.push({ username, pin: pinInput || '123456', fullName, role, storeId, areaScope, spvArea });
       }
 
       document.getElementById('masterUserEditUsername').value = '';
