@@ -2971,9 +2971,15 @@ function jsonResponse(obj) {
     // Hak akses Stok Inventory: SPV hanya melihat toko yang menjadi tanggung jawabnya.
     // SPG tetap hanya melihat toko sendiri; Admin mengikuti cakupan area; Super Admin melihat semua.
     function isInventoryStoreAllowed(storeId, user = currentUser) {
-      if (!user || String(storeId) === 'WH-PUSAT') return false;
+      if (!user) return false;
+      const role = String(user.role || '').toUpperCase();
+      // Gudang Pusat hanya terlihat oleh Super Admin dan akun non-SPV
+      // yang memiliki izin inventory.warehouse.
+      if (String(storeId) === 'WH-PUSAT') {
+        return role !== 'SPV' && (isSuperAdminUser(user) || hasFeatureAccess('inventory.warehouse'));
+      }
       if (isSuperAdminUser(user)) return true;
-      if (String(user.role || '').toUpperCase() === 'SPV') {
+      if (role === 'SPV') {
         const assignedArea = String(user.spvArea || '').trim().toLowerCase();
         return Boolean(assignedArea) && getStoreSpvArea(storeId) === assignedArea;
       }
@@ -3659,10 +3665,7 @@ function jsonResponse(obj) {
       fillSelect('reportStoreFilter', accessibleStores, true);
       fillSelect('shipmentStoreFilter', accessibleStores, true);
 
-      const invStoreList = (state.stores || []).filter(s => {
-        if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV';
-        return isInventoryStoreAllowed(s.id);
-      });
+      const invStoreList = (state.stores || []).filter(s => isInventoryStoreAllowed(s.id));
       fillSelect('inventoryStoreFilter', invStoreList, invStoreList.length > 1);
       const invAllOption = document.querySelector('#inventoryStoreFilter option[value="ALL"]');
       if (invAllOption && String(currentUser?.role || '').toUpperCase() === 'SPV') {
@@ -4079,15 +4082,14 @@ function jsonResponse(obj) {
       let targetStores = [];
       if (storeFilter === 'ALL') {
         targetStores = (state.stores || []).filter(s => {
-          if (s.id === 'WH-PUSAT') return canSeeWarehouse && String(currentUser?.role || '').toUpperCase() !== 'SPV' && regFilter === 'ALL';
           if (!isInventoryStoreAllowed(s.id)) return false;
+          // Gudang Pusat tidak terikat pada filter region toko.
+          if (s.id === 'WH-PUSAT') return regFilter === 'ALL';
           if (regStoreSet && !regStoreSet.has(String(s.id))) return false;
           return true;
         });
-      } else if (storeFilter === 'WH-PUSAT' && (!canSeeWarehouse || String(currentUser?.role || '').toUpperCase() === 'SPV')) {
-        targetStores = [];
       } else {
-        targetStores = (state.stores || []).filter(s => s.id === storeFilter && isInventoryStoreAllowed(s.id));
+        targetStores = (state.stores || []).filter(s => String(s.id) === String(storeFilter) && isInventoryStoreAllowed(s.id));
       }
 
       let totalUnitsAll = 0;
