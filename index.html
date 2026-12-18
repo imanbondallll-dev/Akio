@@ -431,8 +431,20 @@
               <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Saldo <span class="italic text-indigo-800">Stok Inventory</span></h3>
               <p class="text-xs text-slate-500 mt-0.5">Pantau saldo stok sesuai toko dan wilayah tanggung jawab akun. SPV hanya melihat toko pada area SPV masing-masing.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
+            <div class="flex flex-wrap items-end gap-2">
+              <div class="space-y-1">
+                <label for="inventoryStoreFilter" class="block text-[10px] font-bold text-slate-500">Pilih Toko</label>
+                <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
+              </div>
+              <div class="space-y-1">
+                <label for="inventoryStockStartDate" class="block text-[10px] font-bold text-slate-500">Dari Tanggal</label>
+                <input type="date" id="inventoryStockStartDate" onchange="renderInventoryTab()" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+              </div>
+              <div class="space-y-1">
+                <label for="inventoryStockEndDate" class="block text-[10px] font-bold text-slate-500">Sampai Tanggal (Saldo per)</label>
+                <input type="date" id="inventoryStockEndDate" onchange="renderInventoryTab()" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+              </div>
+              <button type="button" onclick="resetInventoryStockDateFilter()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Reset Tanggal</button>
             </div>
           </div>
 
@@ -2474,24 +2486,61 @@ function jsonResponse(obj) { return ContentService.createTextOutput(JSON.stringi
       document.querySelectorAll('.inv-cond-btn').forEach(b => b.className = b.getAttribute('data-invcond') === cond ? 'inv-cond-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold transition' : 'inv-cond-btn px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition');
       renderInventoryTab();
     }
+    function resetInventoryStockDateFilter() {
+      const a = document.getElementById('inventoryStockStartDate');
+      const b = document.getElementById('inventoryStockEndDate');
+      if (a) a.value = '';
+      if (b) b.value = '';
+      renderInventoryTab();
+    }
     function renderInventoryTab() {
-      const sf = document.getElementById('inventoryStoreFilter')?.value || 'ALL', q = (document.getElementById('inventorySearchInput')?.value || '').toLowerCase();
-      const targetStores = sf === 'ALL' ? (state.stores || []).filter(s => s.id !== 'WH-PUSAT' && isInventoryStoreAllowed(s.id)) : (state.stores || []).filter(s => String(s.id) === String(sf) && isInventoryStoreAllowed(s.id));
+      const sf = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
+      const q = (document.getElementById('inventorySearchInput')?.value || '').toLowerCase();
+      const startD = document.getElementById('inventoryStockStartDate')?.value || '';
+      const endD = document.getElementById('inventoryStockEndDate')?.value || '';
+      const targetStores = sf === 'ALL'
+        ? (state.stores || []).filter(s => s.id !== 'WH-PUSAT' && isInventoryStoreAllowed(s.id))
+        : (state.stores || []).filter(s => String(s.id) === String(sf) && isInventoryStoreAllowed(s.id));
+      const dateInvalid = startD && endD && startD > endD;
+      const asOfDate = endD || '';
+      const allMutations = asOfDate ? buildStockMutationsList(sf) : [];
       let tUnits = 0, tVal = 0, low = 0, out = 0;
       const items = (state.products || []).map(p => {
-        const qty = targetStores.reduce((a, st) => a + getStockQty(st.id, p.id), 0);
+        let qty = targetStores.reduce((a, st) => a + getStockQty(st.id, p.id), 0);
+        // Rekonstruksi saldo pada akhir tanggal terpilih dari saldo terkini dikurangi mutasi setelah tanggal tersebut.
+        if (asOfDate) {
+          const laterDelta = allMutations
+            .filter(m => String(m.productName || '').trim().toLowerCase() === String(p.name || '').trim().toLowerCase()
+              && targetStores.some(st => String(st.id) === String(m.storeId))
+              && String(m.date || '').slice(0, 10) > asOfDate)
+            .reduce((sum, m) => sum + Number(m.delta || 0), 0);
+          qty = Math.max(0, qty - laterDelta);
+        }
         tUnits += qty; tVal += qty * Number(p.price || 0);
         if (qty === 0) out++; else if (qty <= 5) low++;
         return { ...p, qty };
-      }).filter(p => (p.name.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q)) && (inventoryConditionFilter === 'ALL' || (inventoryConditionFilter === 'AVAILABLE' && p.qty > 5) || (inventoryConditionFilter === 'LOW' && p.qty > 0 && p.qty <= 5) || (inventoryConditionFilter === 'EMPTY' && p.qty === 0)));
+      }).filter(p =>
+        (p.name.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q)) &&
+        (inventoryConditionFilter === 'ALL' || (inventoryConditionFilter === 'AVAILABLE' && p.qty > 5) ||
+          (inventoryConditionFilter === 'LOW' && p.qty > 0 && p.qty <= 5) ||
+          (inventoryConditionFilter === 'EMPTY' && p.qty === 0))
+      );
+      const dateLabel = asOfDate ? `Saldo per ${asOfDate}` : 'Saldo stok terkini';
       document.getElementById('invKpiTotalUnits').textContent = `${tUnits.toLocaleString('id-ID')} pcs`;
       document.getElementById('invKpiTotalValuation').textContent = formatRupiah(tVal);
       document.getElementById('invKpiLowStock').textContent = `${low} SKU`;
       document.getElementById('invKpiOutStock').textContent = `${out} SKU`;
+      const storeCount = document.getElementById('invKpiStoreCount');
+      if (storeCount) storeCount.textContent = `${dateLabel} • ${targetStores.length} lokasi`;
       const grid = document.getElementById('inventoryStockGrid');
-      grid.innerHTML = items.length ? items.map(p => `<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2"><div><span class="text-[10px] font-mono text-slate-400">${escapeHtml(p.barcode || p.id)}</span><p class="text-xs font-extrabold text-slate-900 mt-0.5">${escapeHtml(p.name)}</p></div><div class="flex items-center justify-between pt-2 border-t border-slate-200/70"><span class="text-[11px] text-slate-500">${formatRupiah(p.price)}</span><span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${p.qty===0?'bg-rose-100 text-rose-800':p.qty<=5?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-800'}">${p.qty} pcs</span></div></div>`).join('') : `<div class="col-span-full py-8 text-center text-xs text-slate-400">Tidak ada produk yang cocok.</div>`;
+      if (dateInvalid) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs font-bold text-rose-600">Tanggal awal tidak boleh melewati tanggal akhir.</div>`;
+      } else {
+        grid.innerHTML = items.length ? items.map(p => `<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2"><div><span class="text-[10px] font-mono text-slate-400">${escapeHtml(p.barcode || p.id)}</span><p class="text-xs font-extrabold text-slate-900 mt-0.5">${escapeHtml(p.name)}</p></div><div class="flex items-center justify-between pt-2 border-t border-slate-200/70"><span class="text-[11px] text-slate-500">${formatRupiah(p.price)}</span><span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${p.qty===0?'bg-rose-100 text-rose-800':p.qty<=5?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-800'}">${p.qty} pcs</span></div></div>`).join('') : `<div class="col-span-full py-8 text-center text-xs text-slate-400">Tidak ada produk yang cocok.</div>`;
+      }
       renderInventoryMutations();
     }
+
     function buildStockMutationsList(storeFilter = 'ALL') {
       const muts = [];
       const matchStore = sid => isInventoryStoreAllowed(sid) && (storeFilter === 'ALL' || String(sid) === String(storeFilter));
@@ -3392,6 +3441,15 @@ function jsonResponse(obj) { return ContentService.createTextOutput(JSON.stringi
       const totalApp = (items || []).reduce((a, i) => a + Number(i.approvedQty ?? i.requestedQty ?? 0), 0);
       const totalRcv = (items || []).reduce((a, i) => a + Number(i.receivedQty || 0), 0);
       const hasRcv = (items || []).some(i => i.receivedQty !== undefined && i.receivedQty !== null);
+      const autoReceiveNote = hasRcv
+        ? (items || []).map(i => {
+            const received = Number(i.receivedQty || 0);
+            const approved = Number(i.approvedQty ?? i.requestedQty ?? 0);
+            const diff = received - approved;
+            const diffText = diff === 0 ? 'sesuai jumlah disetujui' : (diff < 0 ? `kurang ${Math.abs(diff)}` : `lebih ${diff}`);
+            return `${escapeHtml(i.name)}: diterima ${received} ${escapeHtml(i.unit || 'pcs')} (${diffText} dari ${approved}).`;
+          }).join('<br>')
+        : 'Jumlah penerimaan fisik belum dikonfirmasi. Silakan isi konfirmasi penerimaan pada aplikasi agar catatan mengikuti jumlah barang yang benar-benar diterima.';
       let grandTotalHarga = 0;
       const rowsHtml = (items || []).map((i, idx) => {
         const prod = prodMap.get(String(i.productId));
@@ -3478,10 +3536,14 @@ function jsonResponse(obj) { return ContentService.createTextOutput(JSON.stringi
             </tfoot>
           </table>
 
-          ${(notes || receiveNote) ? `<div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] space-y-0.5">
+          <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] space-y-2">
             ${notes ? `<p><b>Catatan Pengajuan:</b> ${escapeHtml(notes)}</p>` : ''}
-            ${receiveNote ? `<p><b>Catatan Penerimaan:</b> ${escapeHtml(receiveNote)}</p>` : ''}
-          </div>` : ''}
+            <div class="pt-1">
+              <p class="font-bold">Catatan Penerimaan Fisik (otomatis berdasarkan jumlah yang diterima):</p>
+              <p class="mt-1 leading-relaxed">${autoReceiveNote}</p>
+              ${receiveNote ? `<p class="mt-2 whitespace-pre-wrap border-t border-amber-200 pt-2"><b>Catatan tambahan:</b> ${escapeHtml(receiveNote)}</p>` : ''}
+            </div>
+          </div>
 
           ${photo ? `<div class="pt-1"><p class="text-[11px] font-bold mb-1">Foto Bukti Kondisi Fisik:</p><img src="${photo}" class="max-h-44 rounded-xl border border-slate-200" /></div>` : ''}
 
@@ -3508,6 +3570,9 @@ function jsonResponse(obj) { return ContentService.createTextOutput(JSON.stringi
               </div>
               <p class="border-t border-slate-300 pt-1 text-[10px] text-slate-500">SPG</p>
             </div>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-300 text-center text-[9.5px] text-slate-500">
+            Dokumen ini disahkan secara elektronik melalui Sistem Akio Suite (tanpa tanda tangan basah).
           </div>
         </div>`;
     }
