@@ -7872,11 +7872,16 @@ document.getElementById('appsScriptCodeBox').value='// Gunakan file Code.gs vers
       dotClass = 'w-2 h-2 rounded-full bg-slate-400';
       btnClass = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition';
       title = 'Belum terhubung ke Google Spreadsheet.';
-    } else if (typeof token !== 'undefined' && !token && state !== 'SUCCESS') {
+    } else if (typeof currentUser !== 'undefined' && currentUser && typeof token !== 'undefined' && !token && state !== 'SUCCESS') {
+      text = 'LOGIN OK • TOKEN SYNC KOSONG';
+      dotClass = 'w-2 h-2 rounded-full bg-amber-500';
+      btnClass = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Akun aplikasi sudah login, tetapi server tidak memberikan token sesi sinkronisasi. Periksa fungsi LOGIN pada Code.gs versi 2.';
+    } else if ((typeof currentUser === 'undefined' || !currentUser) && typeof token !== 'undefined' && !token && state !== 'SUCCESS') {
       text = 'MENUNGGU LOGIN';
       dotClass = 'w-2 h-2 rounded-full bg-slate-400';
       btnClass = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition';
-      title = 'Spreadsheet sudah dikonfigurasi. Login diperlukan sebelum sinkronisasi berjalan.';
+      title = 'Login aplikasi diperlukan sebelum sinkronisasi berjalan.';
     } else if (state === 'ERROR') {
       text = 'SYNC GAGAL';
       dotClass = 'w-2 h-2 rounded-full bg-rose-500';
@@ -7931,6 +7936,11 @@ document.getElementById('appsScriptCodeBox').value='// Gunakan file Code.gs vers
       paintAutoSyncStatus('IDLE');
       return originalSyncWithGoogleSheets.apply(this, arguments);
     }
+    if (typeof currentUser !== 'undefined' && currentUser && typeof token !== 'undefined' && !token) {
+      paintAutoSyncStatus('IDLE');
+      if (!silent && typeof showToast === 'function') showToast('Login berhasil, tetapi token sinkronisasi tidak diterima dari Code.gs. Perlu perbaikan backend LOGIN.', 'warn');
+      return false;
+    }
     paintAutoSyncStatus('SYNCING');
     let ok = false;
     try {
@@ -7942,6 +7952,16 @@ document.getElementById('appsScriptCodeBox').value='// Gunakan file Code.gs vers
       throw err;
     }
   };
+
+  // Sinkronkan status header setelah proses login PIN selesai.
+  if (typeof pinVerify === 'function') {
+    const originalPinVerify = pinVerify;
+    pinVerify = async function () {
+      const result = await originalPinVerify.apply(this, arguments);
+      setTimeout(() => paintAutoSyncStatus('IDLE'), 350);
+      return result;
+    };
+  }
 
   // Tampilkan indikator pada header; tombol tetap dapat diklik untuk sync manual.
   const style = document.createElement('style');
