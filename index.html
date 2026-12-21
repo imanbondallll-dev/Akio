@@ -65,6 +65,40 @@
     @keyframes pinshake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(9px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
     .pin-shake { animation:pinshake .45s; }
 
+
+    /* Pengiriman: penanda visual kuat per tanggal dan jenis dokumen */
+    #incomingShipmentsList .shipment-date-group {
+      border:2px solid #f59e0b !important;
+      background:linear-gradient(135deg,#fff7d6 0%,#fff 48%,#eff6ff 100%) !important;
+      box-shadow:0 10px 26px -16px rgba(180,83,9,.45), inset 0 1px 0 #fff;
+    }
+    #incomingShipmentsList .shipment-date-heading {
+      background:linear-gradient(100deg,#1e293b 0%,#312e81 62%,#0f766e 100%);
+      color:#fff; border-radius:16px; padding:12px 14px;
+      box-shadow:0 7px 18px -12px rgba(15,23,42,.65);
+    }
+    #incomingShipmentsList .shipment-date-heading h5 { color:#fff !important; }
+    #incomingShipmentsList .shipment-date-heading p { color:#dbeafe !important; }
+    #incomingShipmentsList .shipment-route-group {
+      border:1px solid #c7d2fe !important;
+      background:rgba(255,255,255,.92) !important;
+      box-shadow:0 3px 12px -10px rgba(49,46,129,.5);
+    }
+    #incomingShipmentsList .shipment-doc-card {
+      border-left-width:6px !important;
+      box-shadow:0 5px 16px -13px rgba(15,23,42,.5);
+    }
+    #incomingShipmentsList .shipment-doc-card.shipment-co { border-left-color:#4f46e5 !important; background:linear-gradient(90deg,#eef2ff 0%,#fff 24%) !important; }
+    #incomingShipmentsList .shipment-doc-card.shipment-transfer { border-left-color:#0284c7 !important; background:linear-gradient(90deg,#e0f2fe 0%,#fff 24%) !important; }
+    #incomingShipmentsList .shipment-doc-card.shipment-pullout { border-left-color:#e11d48 !important; background:linear-gradient(90deg,#fff1f2 0%,#fff 24%) !important; }
+    #incomingShipmentsList .shipment-type-column { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border-radius:9px; font-size:10px; font-weight:900; letter-spacing:.04em; }
+    #incomingShipmentsList .shipment-date-chip { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+    @media(max-width:640px) {
+      #incomingShipmentsList .shipment-date-group { padding:10px !important; border-radius:20px !important; }
+      #incomingShipmentsList .shipment-date-heading { padding:10px !important; }
+      #incomingShipmentsList .shipment-doc-card { padding:12px !important; }
+    }
+
     @page { size:A4 portrait; margin:12mm 14mm; }
     @media print {
       html, body { background:#fff !important; background-image:none !important; margin:0 !important; padding:0 !important; width:100% !important; height:auto !important; overflow:visible !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
@@ -422,6 +456,27 @@
             </div>
           </div>
 
+          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+              <div class="space-y-1">
+                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
+                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+              </div>
+              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Jika kolom Toko tidak ada, pilih satu toko pada filter di atas sebelum import.</p>
+          </div>
+
           <!-- 4 Kartu Ringkasan KPI Stok -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div class="soft-card rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-white via-white to-indigo-50/70 relative overflow-hidden">
@@ -545,7 +600,7 @@
                 </span>
                 <div>
                   <h4 class="text-sm font-extrabold text-slate-900">Barang Dikirim, Transfer Cabang &amp; Retur (Perlu Cek Fisik)</h4>
-                  <p class="text-[11px] text-slate-500">Dikelompokkan berdasarkan Toko &amp; Jalur Rute Supir agar penjadwalan armada lebih teratur</p>
+                  <p class="text-[11px] text-slate-500">Dikelompokkan berdasarkan tanggal kirim, dengan warna khusus untuk C.O, transfer cabang, dan retur agar mudah dipantau</p>
                 </div>
               </div>
               <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-900 cursor-pointer select-none shrink-0 shadow-2xs">
@@ -1105,54 +1160,6 @@
               <i data-lucide="download" class="w-4 h-4"></i><span>Backup Semua Data (JSON)</span>
             </button>
             <p class="text-[10px] text-slate-500">Simpan file backup di lokasi aman. PIN dan kredensial pengguna tidak disertakan dalam file backup.</p>
-          </div>
-
-          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="downloadInventoryImportTemplate()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="file-down" class="w-4 h-4"></i><span>Download Template Import Stock</span>
-              </button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-              <div class="space-y-1">
-                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
-                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
-              </div>
-              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
-                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
-              </button>
-            </div>
-            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Kolom Toko wajib diisi menggunakan nama toko atau ID toko agar saldo masuk ke lokasi yang benar.</p>
-          </div>
-
-
-          <!-- RESTORE DATA APLIKASI -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-200/80">
-            <div class="flex items-start gap-3">
-              <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="database-restore" class="w-5 h-5"></i></span>
-              <div class="min-w-0 flex-1">
-                <h4 class="text-sm font-extrabold text-slate-900">Restore Data Akio Consignment</h4>
-                <p class="text-xs text-slate-600 mt-1">Pulihkan database aplikasi dari file backup JSON yang sebelumnya diunduh melalui menu Backup. Data aplikasi saat ini akan diganti sesuai isi backup.</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-              <div class="space-y-1">
-                <label for="restoreBackupFile" class="text-[11px] font-bold text-slate-600">Pilih file backup (.json)</label>
-                <input type="file" id="restoreBackupFile" accept=".json,application/json" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
-              </div>
-              <button type="button" onclick="restoreFullDataBackup()" class="py-2.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2">
-                <i data-lucide="database-restore" class="w-4 h-4"></i><span>Restore Data</span>
-              </button>
-            </div>
-            <p class="text-[10.5px] text-amber-800">Khusus Super Admin. Pastikan membuat backup terbaru sebelum restore. PIN/kredensial akun yang sedang tersimpan akan dipertahankan.</p>
           </div>
 
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR (BERDASARKAN TOKO) -->
@@ -4083,83 +4090,6 @@
       }
     }
 
-    function downloadInventoryImportTemplate() {
-      if (!currentUser || !['SUPERADMIN', 'ADMIN'].includes(currentUser.role)) {
-        showToast('Download template import stock hanya dapat dilakukan oleh Admin.', 'error');
-        return;
-      }
-      const csv = '\uFEFFNama Barang,Qty,Toko\r\nCONTOH PRODUK,10,NAMA TOKO / ID TOKO\r\n';
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `template-import-stock-${todayISO()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Template import stock berhasil diunduh.');
-    }
-
-    async function restoreFullDataBackup() {
-      if (!isSuperAdminUser(currentUser)) {
-        showToast('Restore database hanya dapat dilakukan oleh Super Admin.', 'error');
-        return;
-      }
-      const input = document.getElementById('restoreBackupFile');
-      const file = input?.files?.[0];
-      if (!file) {
-        showToast('Pilih file backup JSON terlebih dahulu.', 'warn');
-        return;
-      }
-      try {
-        const raw = await file.text();
-        const payload = JSON.parse(raw);
-        if (!payload || payload.app !== 'Akio Consignment' || !payload.state || typeof payload.state !== 'object') {
-          throw new Error('Format backup tidak dikenali. Gunakan file Backup Semua Data dari Akio Consignment.');
-        }
-        if (!Array.isArray(payload.state.products) || !Array.isArray(payload.state.stores)) {
-          throw new Error('File backup tidak memiliki struktur master produk/toko yang valid.');
-        }
-        const confirmed = window.confirm(
-          `RESTORE AKAN MENGGANTI DATA APLIKASI SAAT INI.\\n\\nFile: ${file.name}\\nTanggal backup: ${payload.createdAt || '-'}\\n\\nLanjutkan restore?`
-        );
-        if (!confirmed) return;
-
-        const restored = JSON.parse(JSON.stringify(payload.state));
-        const existingUsers = Array.isArray(state.users) ? state.users : [];
-        const credentialMap = new Map(existingUsers.map(u => [String(u.username), u]));
-        const restoredUsers = Array.isArray(restored.users) ? restored.users : [];
-        restored.users = restoredUsers.map(u => {
-          const old = credentialMap.get(String(u.username));
-          if (!old) return u;
-          return {
-            ...u,
-            pin: old.pin,
-            password: old.password,
-            pinHash: old.pinHash
-          };
-        });
-        // Jangan menghilangkan akun aktif yang tidak ada di backup; ini juga menjaga kredensial login.
-        const restoredNames = new Set(restored.users.map(u => String(u.username)));
-        existingUsers.forEach(u => {
-          if (!restoredNames.has(String(u.username))) restored.users.push(u);
-        });
-
-        state = normalizeLoadedState(restored);
-        const activeUsername = currentUser?.username;
-        currentUser = (state.users || []).find(u => String(u.username) === String(activeUsername)) || currentUser;
-        saveState();
-        if (input) input.value = '';
-        populateStoreDropdowns();
-        refreshAllViews();
-        renderMasterTab();
-        showToast('Restore berhasil. Data aplikasi telah dipulihkan dari backup.');
-      } catch (err) {
-        showToast(`Restore gagal: ${err.message || 'File backup tidak valid.'}`, 'error');
-      }
-    }
-
     function downloadFullDataBackup() {
       if (!isSuperAdminUser(currentUser)) {
         showToast('Backup database hanya dapat dilakukan oleh Super Admin.', 'error');
@@ -4306,10 +4236,10 @@
         const driverInList = allDrivers.includes(r.driverName);
 
         const typeBadge = isTransfer
-          ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold uppercase">Transfer Cabang</span>`
+          ? `<span class="shipment-type-column bg-sky-100 text-sky-900">● TRANSFER CABANG</span>`
           : isPullout
-          ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-extrabold uppercase">Tarik Retur (SJT)</span>`
-          : `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9.5px] font-extrabold uppercase">C.O Pusat</span>`;
+          ? `<span class="shipment-type-column bg-rose-100 text-rose-900">● RETUR / SJT</span>`
+          : `<span class="shipment-type-column bg-indigo-100 text-indigo-900">● BARANG DIKIRIM / C.O</span>`;
 
         const routeTitle = isTransfer
           ? `${escapeHtml(getLocationLabel(r.fromStoreId))} &rarr; ${escapeHtml(getLocationLabel(r.toStoreId))}`
@@ -4334,7 +4264,7 @@
           : 'Cek &amp; Terima Barang';
 
         return `
-          <div class="p-4 rounded-2xl bg-white border ${isTransfer ? 'border-sky-200' : isPullout ? 'border-rose-200' : 'border-indigo-200'} shadow-xs space-y-3">
+          <div class="shipment-doc-card ${isTransfer ? 'shipment-transfer' : isPullout ? 'shipment-pullout' : 'shipment-co'} p-4 rounded-2xl bg-white border ${isTransfer ? 'border-sky-200' : isPullout ? 'border-rose-200' : 'border-indigo-200'} shadow-xs space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="space-y-1">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -4510,8 +4440,8 @@
             (doc.items || []).reduce((s, it) => s + Number(it.approvedQty ?? it.requestedQty ?? it.qty ?? 0), 0), 0);
 
           return `
-            <section class="rounded-3xl border-2 border-amber-200 bg-amber-50/35 p-3.5 sm:p-4 space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-amber-200">
+            <section class="shipment-date-group rounded-3xl border-2 border-amber-200 bg-amber-50/35 p-3.5 sm:p-4 space-y-3">
+              <div class="shipment-date-heading flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-amber-200">
                 <div class="flex items-center gap-2.5">
                   <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center">
                     <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -4539,7 +4469,7 @@
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border ${getRegionBadgeClasses(grp.region.color)} text-[10px] font-extrabold"><i data-lucide="route" class="w-3 h-3"></i><span>${escapeHtml(grp.region.name)}</span>${grp.region.driverName ? `<span>• Supir: ${escapeHtml(grp.region.driverName)}</span>` : ''}</span>`
                     : `<span class="px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 text-[10px] font-bold">${groupByStore ? 'Belum Masuk Jalur' : 'Semua Jalur'}</span>`;
                   return `
-                    <div class="rounded-2xl border border-indigo-200/80 bg-white p-3 space-y-2.5">
+                    <div class="shipment-route-group rounded-2xl border border-indigo-200/80 bg-white p-3 space-y-2.5">
                       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="min-w-0">
                           <p class="text-xs font-extrabold text-slate-900">${escapeHtml(routeTitle)}</p>
