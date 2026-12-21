@@ -7839,5 +7839,126 @@ button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 </style>`);
 document.getElementById('appsScriptCodeBox').value='// Gunakan file Code.gs versi 2';
 </script>
+\n<script>
+// ===== AKIO AUTO-SYNC VISUAL STATUS (UI ONLY; memakai mekanisme sync yang sudah ada) =====
+(function () {
+  'use strict';
+  const originalUpdateSyncStatusUI = updateSyncStatusUI;
+  const originalSyncWithGoogleSheets = syncWithGoogleSheets;
+
+  function paintAutoSyncStatus(state) {
+    // Pertahankan pembaruan status panel pengaturan dan status login bawaan.
+    try { originalUpdateSyncStatusUI(state === 'SUCCESS' || state === 'ERROR' ? 'IDLE' : state); } catch (e) {}
+
+    const btn = document.getElementById('headerSyncBtn');
+    const dot = document.getElementById('headerSyncDot');
+    const icon = document.getElementById('headerSyncIcon');
+    const label = document.getElementById('headerSyncText');
+    if (!btn || !dot || !label) return;
+
+    let last = (syncConfig && syncConfig.lastSyncAt) ? String(syncConfig.lastSyncAt) : '';
+    let text = 'AUTO SYNC AKTIF';
+    let dotClass = 'w-2 h-2 rounded-full bg-emerald-500';
+    let btnClass = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition';
+    let title = 'Auto-Sync aktif. Klik untuk sinkronisasi sekarang.';
+
+    if (state === 'SYNCING') {
+      text = 'MENYINKRONKAN...';
+      dotClass = 'w-2 h-2 rounded-full bg-amber-500 animate-ping';
+      btnClass = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Sedang menyinkronkan data dengan Google Spreadsheet...';
+    } else if (!syncConfig.webhookUrl || !String(syncConfig.webhookUrl).startsWith('http')) {
+      text = 'OFFLINE LOKAL';
+      dotClass = 'w-2 h-2 rounded-full bg-slate-400';
+      btnClass = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Belum terhubung ke Google Spreadsheet.';
+    } else if (typeof token !== 'undefined' && !token && state !== 'SUCCESS') {
+      text = 'MENUNGGU LOGIN';
+      dotClass = 'w-2 h-2 rounded-full bg-slate-400';
+      btnClass = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Spreadsheet sudah dikonfigurasi. Login diperlukan sebelum sinkronisasi berjalan.';
+    } else if (state === 'ERROR') {
+      text = 'SYNC GAGAL';
+      dotClass = 'w-2 h-2 rounded-full bg-rose-500';
+      btnClass = 'px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Sinkronisasi gagal. Data lokal tetap tersimpan; klik untuk mencoba lagi.';
+    } else if (!syncConfig.autoSync && state !== 'SUCCESS') {
+      text = 'AUTO SYNC NONAKTIF';
+      dotClass = 'w-2 h-2 rounded-full bg-amber-500';
+      btnClass = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition';
+      title = 'Auto-Sync dinonaktifkan pada pengaturan Master Data & Sync.';
+    } else if (state === 'SUCCESS' || last) {
+      text = 'TERSINKRON';
+      dotClass = 'w-2 h-2 rounded-full bg-emerald-500';
+      title = 'Sinkronisasi terakhir berhasil' + (last ? ': ' + last : '.') + ' Klik untuk sinkronisasi sekarang.';
+    } else {
+      text = 'AUTO SYNC AKTIF';
+      title = 'Terhubung. Menunggu perubahan data untuk sinkronisasi otomatis.';
+    }
+
+    btn.className = btnClass;
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+    dot.className = dotClass;
+    label.textContent = text;
+    if (icon) {
+      icon.classList.toggle('animate-spin', state === 'SYNCING');
+      icon.setAttribute('data-lucide', state === 'ERROR' ? 'cloud-alert' : state === 'SUCCESS' ? 'cloud-check' : 'refresh-cw');
+    }
+
+    let lastEl = document.getElementById('headerSyncLast');
+    if (!lastEl) {
+      lastEl = document.createElement('span');
+      lastEl.id = 'headerSyncLast';
+      lastEl.className = 'hidden sm:inline text-[9px] font-semibold opacity-75 max-w-[108px] truncate';
+      label.insertAdjacentElement('afterend', lastEl);
+    }
+    lastEl.textContent = last ? ' • ' + last : '';
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      try { window.lucide.createIcons({ attrs: { 'stroke-width': 2 } }); } catch (e) {}
+    }
+  }
+
+  // Semua pemanggilan status lama tetap diteruskan, lalu indikator header diperbarui.
+  updateSyncStatusUI = function (state) {
+    paintAutoSyncStatus(state || 'IDLE');
+  };
+
+  // Bungkus fungsi sync yang sudah ada: status sukses hanya muncul bila fungsi mengembalikan true.
+  syncWithGoogleSheets = async function (mode, silent) {
+    const hasUrl = Boolean(syncConfig && syncConfig.webhookUrl && String(syncConfig.webhookUrl).startsWith('http'));
+    if (!hasUrl) {
+      paintAutoSyncStatus('IDLE');
+      return originalSyncWithGoogleSheets.apply(this, arguments);
+    }
+    paintAutoSyncStatus('SYNCING');
+    let ok = false;
+    try {
+      ok = await originalSyncWithGoogleSheets.apply(this, arguments);
+      paintAutoSyncStatus(ok ? 'SUCCESS' : (token ? 'ERROR' : 'IDLE'));
+      return ok;
+    } catch (err) {
+      paintAutoSyncStatus('ERROR');
+      throw err;
+    }
+  };
+
+  // Tampilkan indikator pada header; tombol tetap dapat diklik untuk sync manual.
+  const style = document.createElement('style');
+  style.textContent = `
+    #headerSyncBtn { display:inline-flex !important; white-space:nowrap; max-width:min(52vw,360px); }
+    #headerSyncBtn #headerSyncText { letter-spacing:.025em; }
+    #headerSyncLast { font-variant-numeric:tabular-nums; }
+    @media(max-width:639px){ #headerSyncBtn { padding:.55rem .65rem !important; } }
+  `;
+  document.head.appendChild(style);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => paintAutoSyncStatus('IDLE'), { once: true });
+  } else {
+    paintAutoSyncStatus('IDLE');
+  }
+})();
+</script>
 </body>
 </html>
