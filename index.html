@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Akio — Aplikasi Penjualan &amp; Stok Konsinyasi (Cloud Sync)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1056,7 +1056,7 @@
               <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside bg-amber-50/80 border border-amber-200/80 p-3 rounded-2xl">
                 <li>Buka <strong>Google Spreadsheet</strong> Anda, lalu klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
                 <li>Hapus kode lama, lalu <strong>Tempel (Paste)</strong> seluruh kode di bawah ini &amp; klik ikon <strong>Simpan (Save)</strong>.</li>
-                <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Deployment baru (New deployment)</strong>.</li>
+                <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Kelola deployment, Edit, Versi baru (New version)</strong>.</li>
                 <li>Pilih jenis: <strong>Aplikasi Web (Web app)</strong>, Jalankan sebagai: <strong>Saya (Me)</strong>, Yang memiliki akses: <strong>Siapa saja (Anyone)</strong>.</li>
                 <li>Klik <strong>Terapkan</strong>, izinkan akses, lalu salin <strong>URL Aplikasi Web</strong> ke kolom di sebelah kiri.</li>
                 <li>Di editor Apps Script, pilih fungsi <strong>initDefaultPins</strong> lalu klik <strong>Jalankan</strong> sekali untuk memberi PIN awal <strong>123456</strong>.</li>
@@ -1752,230 +1752,7 @@
     // =========================================================================
     // GOOGLE APPS SCRIPT CODE (UNTUK DITEMPEL DI GOOGLE SPREADSHEET) — VERSI PIN
     // =========================================================================
-    const GOOGLE_APPS_SCRIPT_TEMPLATE = `// KODE SINKRONISASI GOOGLE SPREADSHEET - AKIO CONSIGNMENT (LOGIN PIN + BAPAC + REGION)
-var PIN_SALT = 'GANTI_DENGAN_KALIMAT_RAHASIA_ANDA';
-var MAX_TRY = 5;
-var LOCK_MIN = 10;
-
-function doGet(e) {
-  return handleRequest(e);
-}
-
-function doPost(e) {
-  return handleRequest(e);
-}
-
-function handleRequest(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var payload = {};
-  try {
-    if (e && e.postData && e.postData.contents) {
-      payload = JSON.parse(e.postData.contents);
-    } else if (e && e.parameter) {
-      payload = e.parameter;
-    }
-  } catch (err) {}
-
-  var action = payload.action || 'PULL';
-
-  if (action === 'LOGIN') return doLogin(ss, payload);
-  if (action === 'SET_PIN') return doSetPin(ss, payload);
-
-  // Penghapusan riwayat transaksi sekaligus reset seluruh saldo stok; data master dan akun tetap dipertahankan.
-  if (action === 'CLEAR_TRANSACTIONS') {
-    var clearState = readState(ss);
-    var clearAdmin = findUser(clearState, payload.adminUser);
-    if (!clearAdmin || clearAdmin.role !== 'SUPERADMIN' || clearAdmin.pinHash !== sha(String(payload.adminPin || ''))) {
-      return jsonResponse({ status: 'denied', message: 'Otorisasi Super Admin tidak valid.' });
-    }
-    if (!clearState) return jsonResponse({ status: 'empty', message: 'Database belum memiliki state.' });
-    clearState.sales = [];
-    clearState.requests = [];
-    clearState.transfers = [];
-    clearState.pullouts = [];
-    clearState.stockOpnames = [];
-    clearState.stocks = {};
-    saveStateToSheets(ss, clearState);
-    return jsonResponse({ status: 'ok', message: 'History input dihapus dan seluruh saldo stok direset menjadi 0. Data master tetap dipertahankan.' });
-  }
-
-  if (action === 'PUSH' && payload.state) {
-    var old = readState(ss);
-    var pins = {};
-    ((old && old.users) || []).forEach(function(u) { if (u.pinHash) pins[u.username] = u.pinHash; });
-    (payload.state.users || []).forEach(function(u) {
-      delete u.password;
-      delete u.pin;
-      if (pins[u.username]) u.pinHash = pins[u.username];
-    });
-    saveStateToSheets(ss, payload.state);
-    return jsonResponse({ status: 'ok', message: 'Data berhasil disinkronkan ke Spreadsheet', updatedAt: new Date().toISOString() });
-  }
-
-  var st = readState(ss);
-  if (!st) {
-    return jsonResponse({ status: 'empty', message: 'Belum ada data tersimpan di Spreadsheet' });
-  }
-  (st.users || []).forEach(function(u) { delete u.pinHash; delete u.password; delete u.pin; });
-  var dbSheet = ss.getSheetByName('_AKIO_DB_STATE');
-  return jsonResponse({ status: 'ok', state: st, updatedAt: dbSheet.getRange('B1').getValue() });
-}
-
-function sha(s) {
-  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, PIN_SALT + s));
-}
-
-function readState(ss) {
-  var sh = ss.getSheetByName('_AKIO_DB_STATE');
-  if (!sh) return null;
-  var lastRow = sh.getLastRow();
-  if (lastRow < 1) return null;
-  var t = sh.getRange(1, 1, lastRow, 1).getValues().map(function(r) { return r[0]; }).join('');
-  return t ? JSON.parse(t) : null;
-}
-
-function writeState(ss, st) {
-  var sh = getOrCreateSheet(ss, '_AKIO_DB_STATE');
-  sh.clear();
-  var j = JSON.stringify(st);
-  var n = 45000;
-  for (var i = 0; i < Math.ceil(j.length / n); i++) {
-    sh.getRange(i + 1, 1).setValue(j.substring(i * n, (i + 1) * n));
-  }
-  sh.getRange('B1').setValue(new Date().toISOString());
-}
-
-function findUser(st, uname) {
-  var l = String(uname || '').toLowerCase();
-  return ((st && st.users) || []).filter(function(u) { return String(u.username).toLowerCase() === l; })[0];
-}
-
-function doLogin(ss, p) {
-  var cache = CacheService.getScriptCache();
-  var key = 'fail_' + String(p.username).toLowerCase();
-  var fails = Number(cache.get(key) || 0);
-  if (fails >= MAX_TRY) return jsonResponse({ status: 'locked', minutes: LOCK_MIN });
-  var u = findUser(readState(ss), p.username);
-  if (!u || !u.pinHash || u.pinHash !== sha(String(p.pin))) {
-    cache.put(key, String(fails + 1), LOCK_MIN * 60);
-    return jsonResponse({ status: 'denied', left: Math.max(0, MAX_TRY - fails - 1) });
-  }
-  cache.remove(key);
-  return jsonResponse({ status: 'ok', user: { username: u.username, fullName: u.fullName, role: u.role, storeId: u.storeId, areaScope: u.areaScope } });
-}
-
-function doSetPin(ss, p) {
-  var st = readState(ss);
-  var admin = findUser(st, p.adminUser);
-  if (!admin || admin.role !== 'SUPERADMIN' || admin.pinHash !== sha(String(p.adminPin))) {
-    return jsonResponse({ status: 'denied' });
-  }
-  var target = findUser(st, p.username);
-  if (!target || !/^[0-9]{6}$/.test(String(p.pin))) return jsonResponse({ status: 'invalid' });
-  target.pinHash = sha(String(p.pin));
-  writeState(ss, st);
-  return jsonResponse({ status: 'ok' });
-}
-
-function initDefaultPins() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var st = readState(ss);
-  (st.users || []).forEach(function(u) {
-    if (!u.pinHash) u.pinHash = sha('123456');
-    delete u.password;
-    delete u.pin;
-  });
-  writeState(ss, st);
-}
-
-// Jalankan SATU KALI dari editor Apps Script untuk menghapus semua riwayat transaksi lama.
-function clearAkioTransactionHistory() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var st = readState(ss);
-  if (!st) throw new Error('Database _AKIO_DB_STATE belum berisi data.');
-  st.sales = [];
-  st.requests = [];
-  st.transfers = [];
-  st.pullouts = [];
-  st.stockOpnames = [];
-  st.stocks = {};
-  saveStateToSheets(ss, st);
-  Logger.log('History input dihapus dan saldo seluruh toko/gudang direset ke 0. Data master dan pengguna tetap dipertahankan.');
-}
-
-function saveStateToSheets(ss, state) {
-  writeState(ss, state);
-
-  var shSales = getOrCreateSheet(ss, 'Penjualan');
-  shSales.clear();
-  shSales.appendRow(['No Nota', 'Tanggal', 'Kode Store', 'SPG / Petugas', 'Daftar Produk', 'Total Omzet (Rp)']);
-  (state.sales || []).forEach(function(s) {
-    var itemsStr = (s.items || []).map(function(i){ return i.name + ' (' + i.qty + ' pcs)'; }).join(', ');
-    shSales.appendRow([s.id, s.date, s.storeId, s.createdBy, itemsStr, s.total]);
-  });
-
-  var shCo = getOrCreateSheet(ss, 'Pengajuan_CO');
-  shCo.clear();
-  shCo.appendRow(['No C.O', 'Tanggal', 'Kode Store', 'Status', 'Pemohon', 'Tgl Kirim', 'Supir', 'Rincian Barang', 'Catatan']);
-  (state.requests || []).forEach(function(r) {
-    var itemsStr = (r.items || []).map(function(i){
-      return i.name + ' [Stok:' + (i.stockOnHand !== undefined ? i.stockOnHand : '-') + ', Rata2:' + (i.avgSales !== undefined ? i.avgSales + '/mgg' : '-') + ', Minta:' + i.requestedQty + ', Setuju:' + (i.approvedQty !== null ? i.approvedQty : '-') + ', Terima:' + (i.receivedQty !== undefined ? i.receivedQty : '-') + ']';
-    }).join('; ');
-    shCo.appendRow([r.id, r.date, r.storeId, r.status, r.createdBy, r.shippingDate || '-', r.driverName || '-', itemsStr, r.notes || '']);
-  });
-
-  var shTrf = getOrCreateSheet(ss, 'Transfer_Cabang');
-  shTrf.clear();
-  shTrf.appendRow(['No BAPAC', 'Tanggal', 'Cabang Asal', 'Cabang Tujuan', 'Status', 'Alasan', 'Tgl Kirim', 'Supir', 'Pemohon', 'Rincian Barang', 'Catatan']);
-  (state.transfers || []).forEach(function(tr) {
-    var itemsStr = (tr.items || []).map(function(i){
-      return i.name + ' [Ajuan:' + i.requestedQty + ', Setuju:' + (i.approvedQty !== null && i.approvedQty !== undefined ? i.approvedQty : '-') + ', Terima:' + (i.receivedQty !== undefined ? i.receivedQty : '-') + ']';
-    }).join('; ');
-    shTrf.appendRow([tr.id, tr.date, tr.fromStoreId, tr.toStoreId, tr.status, tr.reason || '-', tr.shippingDate || '-', tr.driverName || '-', tr.createdBy, itemsStr, tr.notes || '']);
-  });
-
-  var shStock = getOrCreateSheet(ss, 'Saldo_Stok');
-  shStock.clear();
-  shStock.appendRow(['Kode Store', 'Nama Store', 'Kode Produk', 'Nama Produk', 'Stok On-Hand (Pcs)']);
-  var prodMap = {};
-  (state.products || []).forEach(function(p){ prodMap[p.id] = p.name; });
-  (state.stores || []).forEach(function(st) {
-    var stObj = (state.stocks && state.stocks[st.id]) || {};
-    Object.keys(stObj).forEach(function(pid) {
-      shStock.appendRow([st.id, st.name, pid, prodMap[pid] || pid, stObj[pid]]);
-    });
-  });
-
-  var shRetur = getOrCreateSheet(ss, 'Tarik_Barang');
-  shRetur.clear();
-  shRetur.appendRow(['No SJT', 'Tanggal', 'Store Asal', 'Status', 'Alasan', 'Tujuan', 'Tgl Tarik', 'Supir', 'Petugas', 'Rincian Barang']);
-  (state.pullouts || []).forEach(function(po) {
-    var itemsStr = (po.items || []).map(function(i){
-      var reqQ = i.requestedQty !== undefined ? i.requestedQty : i.qty;
-      var appQ = (i.approvedQty !== null && i.approvedQty !== undefined) ? i.approvedQty : '-';
-      var recQ = (i.receivedQty !== null && i.receivedQty !== undefined) ? i.receivedQty : '-';
-      return i.name + ' [Ajuan:' + reqQ + ', Setuju:' + appQ + ', Terima:' + recQ + ']';
-    }).join('; ');
-    shRetur.appendRow([po.id, po.date, po.storeId, po.status || 'COMPLETED', po.reason, po.destination, po.shippingDate || '-', po.driverName || '-', po.createdBy, itemsStr]);
-  });
-
-  var shSo = getOrCreateSheet(ss, 'Stock_Opname');
-  shSo.clear();
-  shSo.appendRow(['No Opname', 'Periode', 'Tanggal', 'Kode Store', 'Petugas', 'Catatan Umum']);
-  (state.stockOpnames || []).forEach(function(so) {
-    shSo.appendRow([so.id, so.month, so.date, so.storeId, so.createdBy, so.generalNotes || '']);
-  });
-}
-
-function getOrCreateSheet(ss, name) {
-  var sheet = ss.getSheetByName(name);
-  if (!sheet) sheet = ss.insertSheet(name);
-  return sheet;
-}
-
-function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
+    const GOOGLE_APPS_SCRIPT_TEMPLATE = `// Gunakan file Code.gs versi 2.`;
 
     // =========================================================================
     // MASTER 82 CABANG / PELANGGAN
@@ -7641,5 +7418,97 @@ function jsonResponse(obj) {
       }
     });
   </script>
+<script>
+// ===== Sync v2: kirim perubahan saja, digabung di server =====
+const V2='akio_v2_';
+const get=k=>JSON.parse(localStorage.getItem(V2+k)||'null'), put=(k,v)=>v==null?localStorage.removeItem(V2+k):localStorage.setItem(V2+k,JSON.stringify(v));
+const KEYS={sales:'id',requests:'id',transfers:'id',pullouts:'id',stockOpnames:'id',users:'username',stores:'id',products:'id',regions:'id'};
+let token=sessionStorage.getItem(V2+'token')||'', needRender=false;
+function light(s){return JSON.parse(JSON.stringify(s,(k,v)=>k==='photoData'&&v&&v.length>20000?'[Foto Tersimpan di Perangkat]':(k==='password'||k==='pinHash'||k==='pin')?undefined:v));}
+function makeBatch(base){
+  const cur=light(state), b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),lists:{},stocks:[]}; let n=0;
+  for(const [k,id] of Object.entries(KEYS)){
+    const old=new Map((base[k]||[]).map(x=>[x[id],x])), ids=new Set((cur[k]||[]).map(x=>x[id]));
+    const upsert=(cur[k]||[]).filter(x=>JSON.stringify(x)!==JSON.stringify(old.get(x[id]))).map(doc=>({doc,was:old.get(doc[id])?.status}));
+    const remove=[...old.keys()].filter(i=>!ids.has(i));
+    if(upsert.length||remove.length){b.lists[k]={upsert,remove};n++;}
+  }
+  const stores=new Set([...Object.keys(cur.stocks||{}),...Object.keys(base.stocks||{})]);
+  stores.forEach(s=>{const a=cur.stocks?.[s]||{},o=base.stocks?.[s]||{};new Set([...Object.keys(a),...Object.keys(o)]).forEach(p=>{const d=(a[p]||0)-(o[p]||0);if(d){b.stocks.push([s,p,d]);n++;}});});
+  for(const [f,t] of [['rbac','rbac'],['userRbacOverrides','overrides']]) if(JSON.stringify(cur[f])!==JSON.stringify(base[f])){b[t]=cur[f];n++;}
+  return n?b:null;
+}
+async function api(body){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),30000);
+  try{return await (await fetch(syncConfig.webhookUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token}),signal:c.signal})).json();}
+  finally{clearTimeout(t);}
+}
+function render(){
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)){needRender=true;return;}
+  needRender=false; if(currentUser) refreshAllViews();
+}
+syncWithGoogleSheets=async function(mode='BOTH',silent=false){
+  if(!token||!syncConfig.webhookUrl||isSyncingNow) return false;
+  isSyncingNow=true; updateSyncStatusUI('SYNCING'); let again=false;
+  try{
+    const base=get('base'); let batch=get('pending');
+    if(!batch&&base){batch=makeBatch(base); if(batch){put('pending',batch);put('sent',light(state));}}
+    const r=await api({action:'SYNC',rev:base?get('rev'):-1,batch});
+    if(r.status==='auth'){token='';handleLogout();showToast('Sesi habis, masukkan PIN lagi.','warn');return false;}
+    if(r.status!=='ok'&&r.status!=='conflict') throw new Error(r.message||r.status);
+    if(r.state){
+      // perubahan yang dibuat saat permintaan berjalan tidak boleh hilang
+      const later=r.status==='ok'&&batch?makeBatch(get('sent')):null;
+      if(r.status==='conflict'){put('rejected',batch);showToast(r.message+' Perubahan Anda dibatalkan, silakan ulangi.','error');}
+      state=normalizeLoadedState(r.state); const clean=light(state);
+      if(later){
+        for(const [k,c] of Object.entries(later.lists)){const id=KEYS[k];c.upsert.forEach(u=>{const i=state[k].findIndex(x=>x[id]===u.doc[id]);i<0?state[k].unshift(u.doc):state[k][i]=u.doc;});state[k]=state[k].filter(x=>!c.remove.includes(x[id]));}
+        later.stocks.forEach(([s,p,d])=>adjustStockQty(s,p,d)); again=true;
+      }
+      put('base',clean); put('rev',r.rev); localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); render();
+    }
+    put('pending',null); put('sent',null);
+    syncConfig.lastSyncAt=formatStampTimestamp(new Date()); saveSyncConfig();
+    if(!silent) showToast('Data sudah sinkron.');
+    return true;
+  }catch(e){ if(!silent) showToast('Belum tersambung. Data disimpan dan akan dikirim ulang.','warn'); return false; }
+  finally{isSyncingNow=false;updateSyncStatusUI('IDLE'); if(again) scheduleAutoSync();}
+};
+scheduleAutoSync=function(){clearTimeout(autoSyncTimer);autoSyncTimer=setTimeout(()=>isSyncingNow?scheduleAutoSync():syncWithGoogleSheets('BOTH',true),300);};
+startCentralCloudRefresh=function(){
+  clearTimeout(cloudRefreshTimer);
+  cloudRefreshTimer=setTimeout(async()=>{if(document.visibilityState==='visible'){await syncWithGoogleSheets('BOTH',true);if(needRender)render();}startCentralCloudRefresh();},40000+Math.random()*20000);
+};
+const nativeFetch=window.fetch.bind(window);
+window.fetch=async(u,o)=>{
+  if(u===syncConfig.webhookUrl?.trim()&&o?.body){const b=JSON.parse(o.body);if(b.action!=='LOGIN'){b.token=token;o={...o,body:JSON.stringify(b)};}
+    const res=await nativeFetch(u,o); if(b.action==='CLEAR_TRANSACTIONS'&&(await res.clone().json()).status==='ok'){put('base',null);put('pending',null);} if(b.action==='LOGIN'){const d=await res.clone().json();if(d.token){token=d.token;sessionStorage.setItem(V2+'token',token);}} return res;}
+  return nativeFetch(u,o);
+};
+const oldLogout=handleLogout;
+handleLogout=function(){token='';sessionStorage.removeItem(V2+'token');oldLogout();};
+startCentralCloudRefresh();
+// Nomor dokumen unik (cegah bentrok antar 300 pengguna)
+const oldSave=saveState;
+saveState=function(){
+  const base=get('base');
+  if(base) ['sales','requests','transfers','pullouts','stockOpnames','products'].forEach(k=>{
+    const known=new Set((base[k]||[]).map(x=>x.id));
+    (state[k]||[]).forEach(d=>{if(!known.has(d.id)&&!d.id.includes('~'))d.id+='~'+Math.random().toString(36).slice(2,6).toUpperCase();});
+  });
+  oldSave();
+};
+const oldReceive=submitReceiveVerification;
+submitReceiveVerification=function(){document.querySelectorAll('[id^=recItemQty_]').forEach(i=>{if(i.value==='')i.value=0;});oldReceive();};
+// Penyegaran tampilan
+document.head.insertAdjacentHTML('beforeend',`<style>
+.glass-header{border-top:3px solid #4f46e5}
+main button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+#saleCartGrandTotal{font-size:2.25rem;color:#3730a3;font-variant-numeric:tabular-nums}
+@media(max-width:1023px){input,select,textarea{font-size:16px!important}.bottom-nav-btn{min-height:48px}}
+</style>`);
+document.getElementById('appsScriptCodeBox').value='// Gunakan file Code.gs versi 2';
+</script>
 </body>
 </html>
