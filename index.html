@@ -422,27 +422,6 @@
             </div>
           </div>
 
-          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-              <div class="space-y-1">
-                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
-                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
-              </div>
-              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
-                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
-              </button>
-            </div>
-            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Jika kolom Toko tidak ada, pilih satu toko pada filter di atas sebelum import.</p>
-          </div>
-
           <!-- 4 Kartu Ringkasan KPI Stok -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div class="soft-card rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-white via-white to-indigo-50/70 relative overflow-hidden">
@@ -1126,6 +1105,54 @@
               <i data-lucide="download" class="w-4 h-4"></i><span>Backup Semua Data (JSON)</span>
             </button>
             <p class="text-[10px] text-slate-500">Simpan file backup di lokasi aman. PIN dan kredensial pengguna tidak disertakan dalam file backup.</p>
+          </div>
+
+          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="downloadInventoryImportTemplate()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="file-down" class="w-4 h-4"></i><span>Download Template Import Stock</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+              <div class="space-y-1">
+                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
+                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+              </div>
+              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Kolom Toko wajib diisi menggunakan nama toko atau ID toko agar saldo masuk ke lokasi yang benar.</p>
+          </div>
+
+
+          <!-- RESTORE DATA APLIKASI -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-200/80">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="database-restore" class="w-5 h-5"></i></span>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-extrabold text-slate-900">Restore Data Akio Consignment</h4>
+                <p class="text-xs text-slate-600 mt-1">Pulihkan database aplikasi dari file backup JSON yang sebelumnya diunduh melalui menu Backup. Data aplikasi saat ini akan diganti sesuai isi backup.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+              <div class="space-y-1">
+                <label for="restoreBackupFile" class="text-[11px] font-bold text-slate-600">Pilih file backup (.json)</label>
+                <input type="file" id="restoreBackupFile" accept=".json,application/json" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+              </div>
+              <button type="button" onclick="restoreFullDataBackup()" class="py-2.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i data-lucide="database-restore" class="w-4 h-4"></i><span>Restore Data</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] text-amber-800">Khusus Super Admin. Pastikan membuat backup terbaru sebelum restore. PIN/kredensial akun yang sedang tersimpan akan dipertahankan.</p>
           </div>
 
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR (BERDASARKAN TOKO) -->
@@ -4053,6 +4080,83 @@
         if (errors.length) showToast(`${errors.length} baris dilewati. Periksa format nama produk, toko, dan Qty.`, 'warn');
       } catch (err) {
         showToast(`Import gagal: ${err.message || 'Periksa format file.'}`, 'error');
+      }
+    }
+
+    function downloadInventoryImportTemplate() {
+      if (!currentUser || !['SUPERADMIN', 'ADMIN'].includes(currentUser.role)) {
+        showToast('Download template import stock hanya dapat dilakukan oleh Admin.', 'error');
+        return;
+      }
+      const csv = '\uFEFFNama Barang,Qty,Toko\r\nCONTOH PRODUK,10,NAMA TOKO / ID TOKO\r\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `template-import-stock-${todayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Template import stock berhasil diunduh.');
+    }
+
+    async function restoreFullDataBackup() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Restore database hanya dapat dilakukan oleh Super Admin.', 'error');
+        return;
+      }
+      const input = document.getElementById('restoreBackupFile');
+      const file = input?.files?.[0];
+      if (!file) {
+        showToast('Pilih file backup JSON terlebih dahulu.', 'warn');
+        return;
+      }
+      try {
+        const raw = await file.text();
+        const payload = JSON.parse(raw);
+        if (!payload || payload.app !== 'Akio Consignment' || !payload.state || typeof payload.state !== 'object') {
+          throw new Error('Format backup tidak dikenali. Gunakan file Backup Semua Data dari Akio Consignment.');
+        }
+        if (!Array.isArray(payload.state.products) || !Array.isArray(payload.state.stores)) {
+          throw new Error('File backup tidak memiliki struktur master produk/toko yang valid.');
+        }
+        const confirmed = window.confirm(
+          `RESTORE AKAN MENGGANTI DATA APLIKASI SAAT INI.\\n\\nFile: ${file.name}\\nTanggal backup: ${payload.createdAt || '-'}\\n\\nLanjutkan restore?`
+        );
+        if (!confirmed) return;
+
+        const restored = JSON.parse(JSON.stringify(payload.state));
+        const existingUsers = Array.isArray(state.users) ? state.users : [];
+        const credentialMap = new Map(existingUsers.map(u => [String(u.username), u]));
+        const restoredUsers = Array.isArray(restored.users) ? restored.users : [];
+        restored.users = restoredUsers.map(u => {
+          const old = credentialMap.get(String(u.username));
+          if (!old) return u;
+          return {
+            ...u,
+            pin: old.pin,
+            password: old.password,
+            pinHash: old.pinHash
+          };
+        });
+        // Jangan menghilangkan akun aktif yang tidak ada di backup; ini juga menjaga kredensial login.
+        const restoredNames = new Set(restored.users.map(u => String(u.username)));
+        existingUsers.forEach(u => {
+          if (!restoredNames.has(String(u.username))) restored.users.push(u);
+        });
+
+        state = normalizeLoadedState(restored);
+        const activeUsername = currentUser?.username;
+        currentUser = (state.users || []).find(u => String(u.username) === String(activeUsername)) || currentUser;
+        saveState();
+        if (input) input.value = '';
+        populateStoreDropdowns();
+        refreshAllViews();
+        renderMasterTab();
+        showToast('Restore berhasil. Data aplikasi telah dipulihkan dari backup.');
+      } catch (err) {
+        showToast(`Restore gagal: ${err.message || 'File backup tidak valid.'}`, 'error');
       }
     }
 
