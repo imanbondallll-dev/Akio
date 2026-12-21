@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Akio — Aplikasi Penjualan &amp; Stok Konsinyasi (Cloud Sync)</title>
+  <title>Akio Consignment — Sistem Penjualan &amp; Stok Konsinyasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -51,6 +52,10 @@
     #loginScreen #loginCloudSetupBox {
       display: none !important;
     }
+
+    /* Sinkronisasi Spreadsheet hanya ditampilkan di menu Master Data */
+    #appShell > aside button[onclick*="syncWithGoogleSheets"],
+    #headerSyncBtn { display:none !important; }
 
     /* PIN LOGIN */
     .pin-dot { width:14px; height:14px; border-radius:99px; background:#cbd5e1; transition:all .18s; }
@@ -165,7 +170,7 @@
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 text-white flex items-center justify-center font-editorial italic text-2xl shadow-lg shadow-indigo-500/30 ring-1 ring-white/25 shrink-0">A</div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-white text-base tracking-tight truncate flex items-center gap-1.5">
-            <span>Akio Suite</span>
+            <span>Akio Consignment</span>
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
           </h1>
           <p class="text-[11px] text-slate-400 font-medium truncate">Retail &amp; Consignment ERP</p>
@@ -410,14 +415,32 @@
             <div>
               <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-indigo-600 mb-0.5">Live Warehouse &amp; Store Stock</p>
               <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Saldo <span class="italic text-indigo-800">Stok Inventory</span></h3>
-              <p class="text-xs text-slate-500 mt-0.5">Pantau sisa stok on-hand per lokasi toko, region jalur kirim, dan total valuasi aset</p>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau saldo stok on-hand per lokasi toko dan total valuasi aset</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="inventoryRegionFilter" onchange="onInventoryRegionChange()" class="px-3 py-2.5 bg-indigo-50/80 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 shadow-2xs max-w-[240px]">
-                <option value="ALL">Semua Region / Jalur Kirim</option>
-              </select>
               <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
             </div>
+          </div>
+
+          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+              <div class="space-y-1">
+                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
+                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+              </div>
+              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Jika kolom Toko tidak ada, pilih satu toko pada filter di atas sebelum import.</p>
           </div>
 
           <!-- 4 Kartu Ringkasan KPI Stok -->
@@ -474,6 +497,14 @@
               </div>
             </div>
             <div id="inventoryStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-slate-900">Riwayat Import Stock Inventory</h4>
+              <span class="text-[10px] text-slate-400">Aktivitas terbaru</span>
+            </div>
+            <div id="inventoryImportHistoryList" class="space-y-2.5"></div>
           </div>
         </section>
 
@@ -1080,6 +1111,21 @@
               <i data-lucide="trash-2" class="w-4 h-4"></i><span>Bersihkan Semua History Input</span>
             </button>
             <p class="text-[10px] text-slate-500">Aksi ini permanen. Pastikan laporan lama sudah diunduh bila masih diperlukan.</p>
+          </div>
+
+          <!-- BACKUP DATA APLIKASI -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="database-backup" class="w-5 h-5"></i></span>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-extrabold text-slate-900">Backup Data Akio Consignment</h4>
+                <p class="text-xs text-slate-600 mt-1">Unduh salinan lengkap database aplikasi dalam format JSON, termasuk master toko, produk, pengguna, hak akses, saldo stok, transaksi, dan riwayat import.</p>
+              </div>
+            </div>
+            <button type="button" onclick="downloadFullDataBackup()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i><span>Backup Semua Data (JSON)</span>
+            </button>
+            <p class="text-[10px] text-slate-500">Simpan file backup di lokasi aman. PIN dan kredensial pengguna tidak disertakan dalam file backup.</p>
           </div>
 
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR (BERDASARKAN TOKO) -->
@@ -2160,7 +2206,8 @@
       requests: [],
       transfers: [],
       pullouts: [],
-      stockOpnames: []
+      stockOpnames: [],
+      inventoryImports: []
     };
 
     let state = loadState();
@@ -2654,6 +2701,7 @@
         ...parsed
       };
       if (!Array.isArray(merged.transfers)) merged.transfers = [];
+      if (!Array.isArray(merged.inventoryImports)) merged.inventoryImports = [];
       if (!Array.isArray(merged.regions) || !merged.regions.length) {
         merged.regions = JSON.parse(JSON.stringify(PRESET_REGIONS));
       }
@@ -2888,7 +2936,7 @@
     function getDocumentApprovalFooterNote() {
       return `
         <div class="pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-500 flex flex-wrap justify-between gap-1">
-          <span>Dokumen ini disahkan secara elektronik melalui Sistem Akio Suite (tanpa tanda tangan basah).</span>
+          <span>Dokumen ini disahkan secara elektronik melalui Sistem Akio Consignment (tanpa tanda tangan basah).</span>
           <span>Lembar 1: Pusat | Lembar 2: Arsip Toko</span>
         </div>
       `;
@@ -3648,7 +3696,7 @@
             <p class="text-xs text-slate-600">Periode: ${escapeHtml(document.getElementById('reportStartDate').value)} s/d ${escapeHtml(document.getElementById('reportEndDate').value)}</p>
           </div>
           <div class="text-right text-xs">
-            <p class="font-bold">AKIO SUITE</p>
+            <p class="font-bold">AKIO CONSIGNMENT</p>
             <p class="text-slate-500">Dicetak: ${escapeHtml(todayISO())}</p>
           </div>
         </div>
@@ -3740,7 +3788,7 @@
     }
 
     function renderInventoryTab() {
-      const regFilter = document.getElementById('inventoryRegionFilter')?.value || 'ALL';
+      const regFilter = 'ALL';
       const storeFilter = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const q = (document.getElementById('inventorySearchInput')?.value || '').toLowerCase().trim();
       const canSeeWarehouse = hasFeatureAccess('inventory.warehouse');
@@ -3809,6 +3857,7 @@
       const grid = document.getElementById('inventoryStockGrid');
       if (!filteredProds.length) {
         grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">Tidak ada produk yang cocok dengan filter stok saat ini.</div>`;
+        renderInventoryImportHistory();
         return;
       }
 
@@ -3863,6 +3912,182 @@
           </div>
         `;
       }).join('');
+      renderInventoryImportHistory();
+    }
+
+    function renderInventoryImportHistory() {
+      const box = document.getElementById('inventoryImportHistoryList');
+      if (!box) return;
+      const rows = (state.inventoryImports || []).slice(0, 20);
+      if (!rows.length) {
+        box.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada riwayat import stock inventory.</p>';
+        return;
+      }
+      box.innerHTML = rows.map(item => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div>
+            <p class="text-xs font-bold text-slate-800">${escapeHtml(item.fileName || 'Import Stock Inventory')}</p>
+            <p class="text-[10px] text-slate-500">${escapeHtml(item.dateLabel || item.date || '-')} • ${escapeHtml(item.by || 'Pengguna')}</p>
+          </div>
+          <div class="flex items-center gap-3 text-[10px] font-bold text-slate-600">
+            <span>${Number(item.rows || 0).toLocaleString('id-ID')} baris</span>
+            <span>${Number(item.stores || 0)} toko</span>
+            <span class="text-emerald-700">Stok diganti</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function normalizeImportHeader(value) {
+      return String(value || '').toLowerCase().replace(/[\s_.\-\/()]/g, '');
+    }
+
+    async function importInventorySnapshot() {
+      if (!currentUser || !['SUPERADMIN', 'ADMIN'].includes(currentUser.role)) {
+        showToast('Import stock inventory hanya dapat dilakukan oleh Super Admin atau Admin.', 'error');
+        return;
+      }
+      if (!guardFeature('inventory.view')) return;
+      const input = document.getElementById('inventoryImportFile');
+      const file = input?.files?.[0];
+      if (!file) {
+        showToast('Pilih file Excel atau CSV terlebih dahulu.', 'warn');
+        return;
+      }
+      if (!window.XLSX) {
+        showToast('Modul pembaca Excel belum termuat. Muat ulang halaman lalu coba lagi.', 'error');
+        return;
+      }
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+        if (!rows.length) throw new Error('File tidak memiliki baris data.');
+
+        const headers = Object.keys(rows[0]);
+        const findHeader = aliases => headers.find(h => aliases.map(normalizeImportHeader).includes(normalizeImportHeader(h)));
+        const productHeader = findHeader(['namabarang','namaproduk','produk','barang','barcode','kodeproduk','kodebarang','sku','product']);
+        const qtyHeader = findHeader(['qty','stok','stock','quantity','saldo','onhand','qtyonhand','jumlah']);
+        const storeHeader = findHeader(['toko','store','namatoko','lokasi','storeid','kode toko','kodetoko']);
+        if (!productHeader || !qtyHeader) {
+          throw new Error('Kolom produk dan Qty/Stok wajib tersedia. Gunakan header Nama Barang/Barcode dan Qty/Stok.');
+        }
+
+        const selectedStoreId = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
+        const productIndex = new Map();
+        (state.products || []).forEach(p => {
+          [p.id, p.barcode, p.name].filter(Boolean).forEach(v => productIndex.set(String(v).trim().toLowerCase(), p));
+        });
+        const storeIndex = new Map();
+        (state.stores || []).forEach(st => {
+          [st.id, st.name].filter(Boolean).forEach(v => storeIndex.set(String(v).trim().toLowerCase(), st));
+        });
+
+        const replacementStocks = {};
+        let importedRows = 0;
+        const importedStoreIds = new Set();
+        const errors = [];
+        rows.forEach((row, index) => {
+          const productKey = String(row[productHeader] || '').trim().toLowerCase();
+          const product = productIndex.get(productKey);
+          const qtyRaw = String(row[qtyHeader] ?? '').trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+          const qty = Number(qtyRaw);
+          if (!product) {
+            if (productKey) errors.push(`Baris ${index + 2}: produk "${row[productHeader]}" tidak ditemukan`);
+            return;
+          }
+          if (!Number.isFinite(qty) || qty < 0) {
+            errors.push(`Baris ${index + 2}: Qty tidak valid`);
+            return;
+          }
+          let store = null;
+          if (storeHeader) {
+            const storeKey = String(row[storeHeader] || '').trim().toLowerCase();
+            store = storeIndex.get(storeKey);
+          } else if (selectedStoreId !== 'ALL') {
+            store = (state.stores || []).find(st => String(st.id) === String(selectedStoreId));
+          }
+          if (!store) {
+            errors.push(`Baris ${index + 2}: toko tidak ditemukan / kolom Toko wajib diisi`);
+            return;
+          }
+          if (!isStoreAllowedForUser(store.id)) {
+            errors.push(`Baris ${index + 2}: tidak memiliki akses ke ${store.name}`);
+            return;
+          }
+          if (!replacementStocks[store.id]) replacementStocks[store.id] = {};
+          replacementStocks[store.id][product.id] = qty;
+          importedStoreIds.add(String(store.id));
+          importedRows++;
+        });
+
+        if (!importedRows) throw new Error(errors[0] || 'Tidak ada baris valid untuk diimport.');
+        if (errors.length && errors.length === rows.length) throw new Error(errors[0]);
+        const confirmed = window.confirm(
+          `Import akan MENGGANTIKAN seluruh saldo stock inventory saat ini.\\n\\n` +
+          `File: ${file.name}\\nBaris valid: ${importedRows}\\nLokasi: ${importedStoreIds.size}\\n` +
+          `Baris bermasalah: ${errors.length}\\n\\nLanjutkan?`
+        );
+        if (!confirmed) return;
+
+        // Snapshot replacement: semua saldo lama dihapus lalu diisi sesuai file terbaru.
+        state.stocks = replacementStocks;
+        state.inventoryImports = Array.isArray(state.inventoryImports) ? state.inventoryImports : [];
+        state.inventoryImports.unshift({
+          id: `INVIMP-${Date.now()}`,
+          fileName: file.name,
+          date: new Date().toISOString(),
+          dateLabel: new Date().toLocaleString('id-ID'),
+          by: currentUser ? `${currentUser.fullName} (@${currentUser.username})` : 'Pengguna',
+          rows: importedRows,
+          stores: importedStoreIds.size,
+          errors: errors.length
+        });
+        state.inventoryImports = state.inventoryImports.slice(0, 100);
+        saveState();
+        if (input) input.value = '';
+        populateStoreDropdowns();
+        refreshAllViews();
+        showToast(`Import berhasil. ${importedRows} baris dari ${importedStoreIds.size} lokasi menggantikan saldo stok sebelumnya.`);
+        if (errors.length) showToast(`${errors.length} baris dilewati. Periksa format nama produk, toko, dan Qty.`, 'warn');
+      } catch (err) {
+        showToast(`Import gagal: ${err.message || 'Periksa format file.'}`, 'error');
+      }
+    }
+
+    function downloadFullDataBackup() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Backup database hanya dapat dilakukan oleh Super Admin.', 'error');
+        return;
+      }
+      try {
+        const backup = JSON.parse(JSON.stringify(state));
+        (backup.users || []).forEach(user => {
+          delete user.pin;
+          delete user.password;
+          delete user.pinHash;
+        });
+        const payload = {
+          app: 'Akio Consignment',
+          backupVersion: 1,
+          createdAt: new Date().toISOString(),
+          createdBy: currentUser ? currentUser.username : '',
+          state: backup
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup-akio-consignment-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup data berhasil diunduh.');
+      } catch (err) {
+        showToast('Gagal membuat backup: ' + (err.message || 'Kesalahan tidak diketahui.'), 'error');
+      }
     }
 
     function resetShipmentDateFilter() {
