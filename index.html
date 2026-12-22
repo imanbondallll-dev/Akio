@@ -478,13 +478,6 @@
             <div id="inventoryStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
           </div>
 
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="text-sm font-extrabold text-slate-900">Riwayat Import Stock Inventory</h4>
-              <span class="text-[10px] text-slate-400">Aktivitas terbaru</span>
-            </div>
-            <div id="inventoryImportHistoryList" class="space-y-2.5"></div>
-          </div>
         </section>
 
         <!-- 3B. TAB PENGIRIMAN & PENERIMAAN BARANG -->
@@ -493,7 +486,7 @@
             <div>
               <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-indigo-600 mb-0.5">Logistics &amp; Inbound QA</p>
               <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Pengiriman &amp; <span class="italic text-indigo-800">Terima Barang</span></h3>
-              <p class="text-xs text-slate-500 mt-0.5">Kelompokkan pengiriman berdasarkan Toko, Region / Jalur Rute Supir, atur armada, dan verifikasi fisik barang</p>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau jadwal pengiriman, verifikasi fisik barang, dan riwayat penerimaan berdasarkan tanggal</p>
             </div>
             <span id="shipmentsPendingBadge" class="self-start sm:self-auto px-4 py-2 rounded-2xl bg-indigo-950 text-amber-300 text-xs font-extrabold shadow-xs">
               0 Pengiriman Menunggu Cek
@@ -562,7 +555,25 @@
 
           <!-- Riwayat Barang Sudah Diterima & Diverifikasi -->
           <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h4 class="text-sm font-extrabold text-slate-900">Riwayat Berita Acara Penerimaan (BAPB, BAPAC &amp; SJT)</h4>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-slate-900">Riwayat Berita Acara Penerimaan (BAPB, BAPAC &amp; SJT)</h4>
+              <span class="text-[10px] text-slate-400">Filter berdasarkan tanggal diterima</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-5 space-y-1">
+                <label class="text-[11px] font-bold text-slate-600">Dari Tanggal</label>
+                <input type="date" id="bapbStartDate" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+              </div>
+              <div class="sm:col-span-5 space-y-1">
+                <label class="text-[11px] font-bold text-slate-600">Sampai Tanggal</label>
+                <input type="date" id="bapbEndDate" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" onclick="resetBapbDateFilter()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset</span>
+                </button>
+              </div>
+            </div>
             <div id="receivedShipmentsHistoryList" class="space-y-2.5"></div>
           </div>
         </section>
@@ -3884,7 +3895,6 @@
       const grid = document.getElementById('inventoryStockGrid');
       if (!filteredProds.length) {
         grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">Tidak ada produk yang cocok dengan filter stok saat ini.</div>`;
-        renderInventoryImportHistory();
         return;
       }
 
@@ -3939,30 +3949,6 @@
           </div>
         `;
       }).join('');
-      renderInventoryImportHistory();
-    }
-
-    function renderInventoryImportHistory() {
-      const box = document.getElementById('inventoryImportHistoryList');
-      if (!box) return;
-      const rows = (state.inventoryImports || []).slice(0, 20);
-      if (!rows.length) {
-        box.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada riwayat import stock inventory.</p>';
-        return;
-      }
-      box.innerHTML = rows.map(item => `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div>
-            <p class="text-xs font-bold text-slate-800">${escapeHtml(item.fileName || 'Import Stock Inventory')}</p>
-            <p class="text-[10px] text-slate-500">${escapeHtml(item.dateLabel || item.date || '-')} • ${escapeHtml(item.by || 'Pengguna')}</p>
-          </div>
-          <div class="flex items-center gap-3 text-[10px] font-bold text-slate-600">
-            <span>${Number(item.rows || 0).toLocaleString('id-ID')} baris</span>
-            <span>${Number(item.stores || 0)} toko</span>
-            <span class="text-emerald-700">Stok diganti</span>
-          </div>
-        </div>
-      `).join('');
     }
 
     function normalizeImportHeader(value) {
@@ -4192,6 +4178,14 @@
       } catch (err) {
         showToast('Gagal membuat backup: ' + (err.message || 'Kesalahan tidak diketahui.'), 'error');
       }
+    }
+
+    function resetBapbDateFilter() {
+      const startInp = document.getElementById('bapbStartDate');
+      const endInp = document.getElementById('bapbEndDate');
+      if (startInp) startInp.value = '';
+      if (endInp) endInp.value = '';
+      renderShipmentsTab();
     }
 
     function resetShipmentDateFilter() {
@@ -4585,24 +4579,44 @@
         incList.innerHTML = combinedIncoming.map(r => renderShipmentCardHtml(r)).join('');
       }
 
-      const receivedCoList = (state.requests || []).filter(r => r.status === 'RECEIVED' && matchStoreAndDate(r, r.storeId))
-        .map(r => ({ ...r, _docType: 'CO' }));
+      // Riwayat berita acara memakai tanggal penerimaan, bukan tanggal pengiriman.
+      // Filter Region/Jalur sengaja tidak diterapkan pada bagian riwayat ini.
+      const bapbStartDate = document.getElementById('bapbStartDate')?.value || '';
+      const bapbEndDate = document.getElementById('bapbEndDate')?.value || '';
+      const getReceivedDate = doc => {
+        const raw = String(doc.receivedAt || doc.completedAt || doc.date || '');
+        const match = raw.match(/\\d{4}-\\d{2}-\\d{2}/);
+        return match ? match[0] : '';
+      };
+      const matchReceivedStoreAndDate = (doc, storeId) => {
+        if (!isStoreAllowedForUser(storeId)) return false;
+        if (storeFilter !== 'ALL' && String(storeId) !== String(storeFilter)) return false;
+        const receivedDate = getReceivedDate(doc);
+        if (bapbStartDate && (!receivedDate || receivedDate < bapbStartDate)) return false;
+        if (bapbEndDate && (!receivedDate || receivedDate > bapbEndDate)) return false;
+        return true;
+      };
+
+      const receivedCoList = (state.requests || []).filter(r =>
+        r.status === 'RECEIVED' && matchReceivedStoreAndDate(r, r.storeId)
+      ).map(r => ({ ...r, _docType: 'CO' }));
+
       const receivedTransferList = (state.transfers || []).filter(tr => {
         if (tr.status !== 'RECEIVED') return false;
         if (!isTransferVisibleForUser(tr)) return false;
         if (storeFilter !== 'ALL' && String(tr.toStoreId) !== String(storeFilter) && String(tr.fromStoreId) !== String(storeFilter)) return false;
-        if (regStoreSet && !regStoreSet.has(String(tr.toStoreId)) && !regStoreSet.has(String(tr.fromStoreId))) return false;
-        const filterDate = tr.shippingDate || tr.date || '';
-        if (startDate && filterDate < startDate) return false;
-        if (endDate && filterDate > endDate) return false;
+        const receivedDate = getReceivedDate(tr);
+        if (bapbStartDate && (!receivedDate || receivedDate < bapbStartDate)) return false;
+        if (bapbEndDate && (!receivedDate || receivedDate > bapbEndDate)) return false;
         return true;
       }).map(tr => ({ ...tr, _docType: 'TRANSFER' }));
 
-      const receivedPulloutList = (state.pullouts || []).filter(po => po.status === 'COMPLETED' && matchStoreAndDate(po, po.storeId))
-        .map(po => ({ ...po, _docType: 'PULLOUT' }));
+      const receivedPulloutList = (state.pullouts || []).filter(po =>
+        po.status === 'COMPLETED' && matchReceivedStoreAndDate(po, po.storeId)
+      ).map(po => ({ ...po, _docType: 'PULLOUT' }));
 
       const combinedReceived = [...receivedCoList, ...receivedTransferList, ...receivedPulloutList].sort((a, b) =>
-        String(b.receivedAt || b.date || '').localeCompare(String(a.receivedAt || a.date || ''))
+        String(b.receivedAt || b.completedAt || b.date || '').localeCompare(String(a.receivedAt || a.completedAt || a.date || ''))
       );
 
       const histList = document.getElementById('receivedShipmentsHistoryList');
@@ -4631,13 +4645,11 @@
                   <span class="px-2 py-0.5 rounded ${isTransfer ? 'bg-sky-100 text-sky-800' : isPullout ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800'} text-[9.5px] font-extrabold uppercase">${isTransfer ? 'Transfer Cabang' : isPullout ? 'Retur SJT' : 'C.O Pusat'}</span>
                   <span class="text-xs font-extrabold font-mono text-slate-900">${escapeHtml(r.id)}</span>
                   <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${isPullout ? 'Selesai Ditarik &amp; Dicek' : 'Diterima &amp; Dicek'} (${totalRec} pcs)</span>
-                  ${renderRegionBadgeHtml(isTransfer ? r.toStoreId : r.storeId, true)}
                 </div>
                 <p class="text-xs font-bold text-slate-700">${routeLabel}</p>
                 <p class="text-[11px] text-slate-500">
                   Diterima: <strong>${escapeHtml(r.receivedAt || r.date)}</strong> oleh <strong>${escapeHtml(r.receivedBy || '-')}</strong>
                   ${r.shippingDate ? ` &bull; Tgl ${isPullout ? 'Tarik' : 'Kirim'}: <strong>${escapeHtml(r.shippingDate)}</strong>` : ''}
-                  ${r.driverName ? ` &bull; Supir: <strong>${escapeHtml(r.driverName)}</strong>` : ''}
                 </p>
               </div>
               ${canBapbThis ? `
