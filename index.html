@@ -419,8 +419,19 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
+              <label class="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+                <span class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Dari</span>
+                <input type="date" id="inventoryDateFrom" onchange="renderInventoryTab()" class="min-w-0 text-xs font-bold text-slate-800 bg-transparent outline-none" aria-label="Tanggal awal saldo stok" />
+              </label>
+              <label class="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+                <span class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Sampai</span>
+                <input type="date" id="inventoryDateTo" onchange="renderInventoryTab()" class="min-w-0 text-xs font-bold text-slate-800 bg-transparent outline-none" aria-label="Tanggal akhir saldo stok" />
+              </label>
+              <button type="button" onclick="resetInventoryDateFilter()" class="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Hari ini</button>
             </div>
           </div>
+
+          <div id="inventoryHistoryNotice" class="mb-3 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700"></div>
 
           <!-- 4 Kartu Ringkasan KPI Stok -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -2710,6 +2721,10 @@
       state.transfers = mergeById(state.transfers, remote.transfers || [], 'id');
       state.pullouts = mergeById(state.pullouts, remote.pullouts || [], 'id');
       state.stockOpnames = mergeById(state.stockOpnames, remote.stockOpnames || [], 'id');
+      (state.stockOpnames || []).filter(x => x && x.__stockLedger).forEach(row => {
+        if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+        if (!state.stockMovements.some(m => m.id === row.id)) state.stockMovements.push({ ...row });
+      });
     }
 
     function normalizeRolePermEntry(entry, fallbackRole) {
@@ -2740,6 +2755,24 @@
       };
       if (!Array.isArray(merged.transfers)) merged.transfers = [];
       if (!Array.isArray(merged.inventoryImports)) merged.inventoryImports = [];
+      if (!Array.isArray(merged.stockMovements)) merged.stockMovements = [];
+      // Ledger dititipkan pada daftar Stock Opname agar ikut protokol sinkronisasi cloud v2 yang sudah tersedia.
+      const ledgerRows = (merged.stockOpnames || []).filter(x => x && x.__stockLedger);
+      ledgerRows.forEach(row => {
+        if (!merged.stockMovements.some(m => m.id === row.id)) merged.stockMovements.push({ ...row });
+      });
+      const baselineRow = (merged.stockOpnames || []).find(x => x && x.__stockLedgerBaseline);
+      if ((!merged.stockHistoryBaseline || !merged.stockHistoryBaseline.date || !merged.stockHistoryBaseline.stocks) && baselineRow) {
+        merged.stockHistoryBaseline = { date: baselineRow.date, stocks: baselineRow.stocks || {}, createdAt: baselineRow.createdAt || '' };
+      }
+      if (!merged.stockHistoryBaseline || !merged.stockHistoryBaseline.date || !merged.stockHistoryBaseline.stocks) {
+        const now = new Date();
+        const localDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        merged.stockHistoryBaseline = { date: localDate, stocks: JSON.parse(JSON.stringify(merged.stocks || {})), createdAt: now.toISOString() };
+      }
+      if (!(merged.stockOpnames || []).some(x => x && x.__stockLedgerBaseline)) {
+        merged.stockOpnames.push({ id: 'STOCK-HISTORY-BASELINE~META', __stockLedgerBaseline: true, date: merged.stockHistoryBaseline.date, stocks: JSON.parse(JSON.stringify(merged.stockHistoryBaseline.stocks)), createdAt: merged.stockHistoryBaseline.createdAt || '' });
+      }
       if (!Array.isArray(merged.regions) || !merged.regions.length) {
         merged.regions = JSON.parse(JSON.stringify(PRESET_REGIONS));
       }
@@ -2755,7 +2788,7 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        if (!raw) return normalizeLoadedState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
         return normalizeLoadedState(JSON.parse(raw));
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -2950,10 +2983,62 @@
       return Number(state.stocks?.[storeId]?.[productId] || 0);
     }
 
-    function adjustStockQty(storeId, productId, delta) {
+    function recordStockMovement(storeId, productId, delta, meta = {}) {
+      const qtyDelta = Number(delta || 0);
+      if (!qtyDelta) return;
+      if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+      const movementDate = String(meta.date || todayISO()).slice(0, 10);
+      const baselineDate = state.stockHistoryBaseline?.date;
+      // Pergerakan sebelum tanggal baseline tidak dapat direkonstruksi secara akurat.
+      if (baselineDate && movementDate < baselineDate) return;
+      const movementTimestamp = new Date().toISOString();
+      const movement = {
+        id: `STM-${Date.now()}-${Math.random().toString(36).slice(2,8)}~LEDGER`,
+        __stockLedger: true,
+        date: movementDate,
+        timestamp: movementTimestamp,
+        storeId: String(storeId),
+        productId: String(productId),
+        delta: qtyDelta,
+        type: meta.type || 'ADJUSTMENT',
+        reference: meta.reference || '',
+        by: currentUser ? `${currentUser.fullName} (@${currentUser.username})` : 'Sistem'
+      };
+      state.stockMovements.push(movement);
+      if (!Array.isArray(state.stockOpnames)) state.stockOpnames = [];
+      state.stockOpnames.push({ ...movement });
+      // Batasi ukuran state agar sinkronisasi dan penyimpanan browser tetap ringan.
+      if (state.stockMovements.length > 30000) state.stockMovements.splice(0, state.stockMovements.length - 30000);
+    }
+
+    function getHistoricalStockQty(storeId, productId, endDate) {
+      const baseline = state.stockHistoryBaseline;
+      if (!baseline?.date || !baseline?.stocks || endDate < baseline.date) return null;
+      let qty = Number(baseline.stocks?.[storeId]?.[productId] || 0);
+      (state.stockMovements || []).forEach(m => {
+        if (String(m.storeId) === String(storeId) && String(m.productId) === String(productId) &&
+            (String(m.date) > baseline.date || (String(m.date) === baseline.date && (!baseline.createdAt || String(m.timestamp || '') > String(baseline.createdAt)))) && String(m.date) <= endDate) {
+          qty += Number(m.delta || 0);
+        }
+      });
+      return Math.max(0, qty);
+    }
+
+    function resetInventoryDateFilter() {
+      const today = todayISO();
+      const from = document.getElementById('inventoryDateFrom');
+      const to = document.getElementById('inventoryDateTo');
+      if (from) from.value = today;
+      if (to) to.value = today;
+      renderInventoryTab();
+    }
+
+    function adjustStockQty(storeId, productId, delta, meta = {}) {
       if (!state.stocks[storeId]) state.stocks[storeId] = {};
       const curr = Number(state.stocks[storeId][productId] || 0);
-      state.stocks[storeId][productId] = Math.max(0, curr + Number(delta || 0));
+      const next = Math.max(0, curr + Number(delta || 0));
+      state.stocks[storeId][productId] = next;
+      recordStockMovement(storeId, productId, next - curr, meta);
     }
 
     function getWeeklyAvgSales(storeId, productId) {
@@ -3547,7 +3632,7 @@
       let total = 0;
       saleCart.forEach(item => {
         total += item.qty * item.price;
-        adjustStockQty(storeId, item.productId, -item.qty);
+        adjustStockQty(storeId, item.productId, -item.qty, { date, type: 'SALE' });
       });
 
       const newSale = {
@@ -3830,6 +3915,16 @@
       const storeFilter = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const q = (document.getElementById('inventorySearchInput')?.value || '').toLowerCase().trim();
       const canSeeWarehouse = hasFeatureAccess('inventory.warehouse');
+      const dateFromEl = document.getElementById('inventoryDateFrom');
+      const dateToEl = document.getElementById('inventoryDateTo');
+      const today = todayISO();
+      if (dateFromEl && !dateFromEl.value) dateFromEl.value = today;
+      if (dateToEl && !dateToEl.value) dateToEl.value = today;
+      const dateFrom = dateFromEl?.value || today;
+      const dateTo = dateToEl?.value || today;
+      const baselineDate = state.stockHistoryBaseline?.date || today;
+      const invalidDateRange = dateFrom > dateTo;
+      const historyUnavailable = dateTo < baselineDate;
 
       const regObj = regFilter !== 'ALL' ? getRegionsList().find(r => r.id === regFilter) : null;
       const regStoreSet = regObj ? new Set(regObj.storeIds || []) : null;
@@ -3848,6 +3943,20 @@
         targetStores = (state.stores || []).filter(s => s.id === storeFilter && isStoreAllowedForUser(s.id));
       }
 
+      const historyNotice = document.getElementById('inventoryHistoryNotice');
+      if (historyNotice) {
+        historyNotice.classList.remove('hidden');
+        if (invalidDateRange) {
+          historyNotice.className = 'mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700';
+          historyNotice.textContent = 'Rentang tanggal tidak valid. Tanggal Dari harus sama dengan atau lebih awal dari Sampai.';
+        } else if (historyUnavailable) {
+          historyNotice.className = 'mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800';
+          historyNotice.textContent = `Riwayat saldo belum tersedia sebelum ${baselineDate}. Data historis mulai tercatat sejak tanggal aktivasi fitur.`;
+        } else {
+          historyNotice.className = 'mb-3 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700';
+          historyNotice.textContent = `Menampilkan saldo stok per ${dateTo} (periode ${dateFrom} s.d. ${dateTo}). Riwayat akurat tersedia mulai ${baselineDate}.`;
+        }
+      }
       let totalUnitsAll = 0;
       let totalValuationAll = 0;
       let lowStockSkuCount = 0;
@@ -3857,7 +3966,9 @@
         let totalQty = 0;
         const storeBreakdown = [];
         targetStores.forEach(st => {
-          const qty = getStockQty(st.id, p.id);
+          const qty = (invalidDateRange || historyUnavailable)
+            ? 0
+            : Number(getHistoricalStockQty(st.id, p.id, dateTo) ?? 0);
           totalQty += qty;
           if (qty > 0) {
             storeBreakdown.push({ storeName: st.name, qty, isWarehouse: st.id === 'WH-PUSAT' });
@@ -3893,6 +4004,10 @@
       });
 
       const grid = document.getElementById('inventoryStockGrid');
+      if (invalidDateRange || historyUnavailable) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs font-semibold text-slate-500">Saldo historis tidak dapat dihitung untuk rentang tanggal tersebut.</div>`;
+        return;
+      }
       if (!filteredProds.length) {
         grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">Tidak ada produk yang cocok dengan filter stok saat ini.</div>`;
         return;
@@ -4044,7 +4159,19 @@
         );
         if (!confirmed) return;
 
-        // Snapshot replacement: semua saldo lama dihapus lalu diisi sesuai file terbaru.
+        // Catat selisih snapshot import agar saldo historis setelah tanggal baseline tetap dapat dihitung.
+        const importDate = todayISO();
+        const allStoreIds = new Set([...Object.keys(state.stocks || {}), ...Object.keys(replacementStocks || {})]);
+        allStoreIds.forEach(sid => {
+          const beforeMap = state.stocks?.[sid] || {};
+          const afterMap = replacementStocks?.[sid] || {};
+          const allProductIds = new Set([...Object.keys(beforeMap), ...Object.keys(afterMap)]);
+          allProductIds.forEach(pid => {
+            const delta = Number(afterMap[pid] || 0) - Number(beforeMap[pid] || 0);
+            recordStockMovement(sid, pid, delta, { date: importDate, type: 'INVENTORY_IMPORT', reference: file.name });
+          });
+        });
+        // Snapshot replacement: saldo terkini diganti sesuai file terbaru.
         state.stocks = replacementStocks;
         state.inventoryImports = Array.isArray(state.inventoryImports) ? state.inventoryImports : [];
         state.inventoryImports.unshift({
@@ -6592,7 +6719,7 @@
       }
 
       const histList = document.getElementById('stockHistoryList');
-      const visibleOpnames = (state.stockOpnames || []).filter(so => isStoreAllowedForUser(so.storeId));
+      const visibleOpnames = (state.stockOpnames || []).filter(so => !so.__stockLedger && !so.__stockLedgerBaseline && isStoreAllowedForUser(so.storeId));
       if (!visibleOpnames.length) {
         histList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat Stock Opname.</p>`;
       } else {
@@ -6745,7 +6872,10 @@
 
       if (!state.stocks[storeId]) state.stocks[storeId] = {};
       stockDraftItems.forEach(it => {
-        state.stocks[storeId][it.productId] = Number(it.physicalQty || 0);
+        const beforeQty = Number(state.stocks[storeId][it.productId] || 0);
+        const afterQty = Number(it.physicalQty || 0);
+        state.stocks[storeId][it.productId] = afterQty;
+        recordStockMovement(storeId, it.productId, afterQty - beforeQty, { date: todayISO(), type: 'STOCK_OPNAME' });
       });
 
       const newOpname = {
