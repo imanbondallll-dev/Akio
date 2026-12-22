@@ -478,6 +478,16 @@
             <div id="inventoryStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
           </div>
 
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h4 class="text-sm font-extrabold text-slate-900">Riwayat Semua Pergerakan Stok</h4><p class="text-xs text-slate-500 mt-1">Barang masuk, barang keluar, transfer, retur, stock opname, dan import saldo.</p></div><span id="inventoryHistoryCount" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">0 aktivitas</span></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+              <div class="space-y-1"><label for="inventoryHistoryStartDate" class="text-[11px] font-bold text-slate-600">Tanggal Dari</label><input type="date" id="inventoryHistoryStartDate" onchange="renderInventoryHistory()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" /></div>
+              <div class="space-y-1"><label for="inventoryHistoryEndDate" class="text-[11px] font-bold text-slate-600">Tanggal Sampai</label><input type="date" id="inventoryHistoryEndDate" onchange="renderInventoryHistory()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" /></div>
+              <div class="space-y-1"><label for="inventoryHistoryType" class="text-[11px] font-bold text-slate-600">Jenis Aktivitas</label><select id="inventoryHistoryType" onchange="renderInventoryHistory()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"><option value="ALL">Riwayat Semua</option><option value="IN">Barang Masuk</option><option value="OUT">Barang Keluar</option><option value="TRANSFER">Transfer</option><option value="ADJUSTMENT">Penyesuaian / Opname</option><option value="IMPORT">Import Saldo</option></select></div>
+              <button type="button" onclick="resetInventoryHistoryFilters()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">Reset Filter</button>
+            </div><div id="inventoryHistoryList" class="overflow-x-auto"></div>
+          </div>
+
         </section>
 
         <!-- 3B. TAB PENGIRIMAN & PENERIMAAN BARANG -->
@@ -3806,6 +3816,45 @@
       renderInventoryTab();
     }
 
+    function resetInventoryHistoryFilters() {
+      ['inventoryHistoryStartDate','inventoryHistoryEndDate'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+      const type=document.getElementById('inventoryHistoryType'); if(type) type.value='ALL';
+      renderInventoryHistory();
+    }
+
+    function renderInventoryHistory() {
+      const list=document.getElementById('inventoryHistoryList'); if(!list) return;
+      const start=document.getElementById('inventoryHistoryStartDate')?.value||'';
+      const end=document.getElementById('inventoryHistoryEndDate')?.value||'';
+      const type=document.getElementById('inventoryHistoryType')?.value||'ALL';
+      const selectedStore=document.getElementById('inventoryStoreFilter')?.value||'ALL';
+      const canSeeWarehouse=hasFeatureAccess('inventory.warehouse');
+      const events=[];
+      const loc=id=>getLocationLabel(id||'-');
+      const productName=it=>it.name||(state.products||[]).find(p=>String(p.id)===String(it.productId))?.name||it.productId||'-';
+      const pushItems=(rec,kind,date,store,note,actor)=> (rec.items||[]).forEach(it=>events.push({date:String(date||'').slice(0,10),kind,doc:rec.id||'-',product:productName(it),sku:it.barcode||it.sku||'',qty:Number(it.receivedQty??it.approvedQty??it.requestedQty??it.qty??it.physicalQty??0),location:loc(store),actor:actor||rec.createdBy||'-',note}));
+      (state.sales||[]).filter(x=>isStoreAllowedForUser(x.storeId)).forEach(x=>pushItems(x,'OUT',x.date||x.createdAt,x.storeId,'Penjualan / POS',x.createdBy));
+      (state.requests||[]).filter(x=>x.status==='RECEIVED'&&isStoreAllowedForUser(x.storeId)).forEach(x=>pushItems(x,'IN',x.receivedAt||x.date||x.createdAt,x.storeId,'Penerimaan barang',x.receivedBy));
+      (state.transfers||[]).filter(x=>x.status==='RECEIVED'&&(isStoreAllowedForUser(x.fromStoreId)||isStoreAllowedForUser(x.toStoreId))).forEach(t=>(t.items||[]).forEach(it=>{
+        const qty=Number(it.receivedQty??it.approvedQty??it.requestedQty??0), date=String(t.receivedAt||t.date||t.createdAt||'').slice(0,10), product=productName(it), sku=it.barcode||it.sku||'';
+        if(isStoreAllowedForUser(t.fromStoreId)) events.push({date,kind:'TRANSFER',doc:t.id,product,sku,qty,location:loc(t.fromStoreId),actor:t.receivedBy||t.createdBy||'-',note:`Keluar ke ${loc(t.toStoreId)}`});
+        if(isStoreAllowedForUser(t.toStoreId)) events.push({date,kind:'TRANSFER',doc:t.id,product,sku,qty,location:loc(t.toStoreId),actor:t.receivedBy||t.createdBy||'-',note:`Masuk dari ${loc(t.fromStoreId)}`});
+      }));
+      (state.pullouts||[]).filter(x=>x.status==='COMPLETED'&&(isStoreAllowedForUser(x.storeId)||(x.destination==='WAREHOUSE'&&canSeeWarehouse))).forEach(x=>(x.items||[]).forEach(it=>{
+        const qty=Number(it.receivedQty??it.approvedQty??it.requestedQty??it.qty??0),date=String(x.completedAt||x.date||x.createdAt||'').slice(0,10),product=productName(it),sku=it.barcode||it.sku||'';
+        if(isStoreAllowedForUser(x.storeId)) events.push({date,kind:'OUT',doc:x.id,product,sku,qty,location:loc(x.storeId),actor:x.completedBy||x.createdBy||'-',note:'Barang ditarik / retur keluar toko'});
+        if(x.destination==='WAREHOUSE'&&canSeeWarehouse) events.push({date,kind:'IN',doc:x.id,product,sku,qty,location:loc('WH-PUSAT'),actor:x.completedBy||x.createdBy||'-',note:'Retur diterima gudang pusat'});
+      }));
+      (state.stockOpnames||[]).filter(x=>isStoreAllowedForUser(x.storeId)).forEach(x=>pushItems(x,'ADJUSTMENT',x.date||x.month,x.storeId,'Hasil hitung fisik; qty merupakan jumlah fisik, bukan selisih',x.createdBy));
+      (state.inventoryImports||[]).forEach(x=>events.push({date:String(x.date||'').slice(0,10),kind:'IMPORT',doc:x.id||'IMPORT',product:'Import snapshot saldo stok',sku:'-',qty:Number(x.rows||0),location:`${Number(x.stores||0)} lokasi`,actor:x.by||'-',note:`${x.fileName||'File import'}; ${Number(x.errors||0)} baris bermasalah`}));
+      const rows=events.filter(x=>x.date&&(!start||x.date>=start)&&(!end||x.date<=end)&&(type==='ALL'||x.kind===type)&&(selectedStore==='ALL'||x.location===loc(selectedStore))).sort((a,b)=>b.date.localeCompare(a.date)||String(b.doc).localeCompare(String(a.doc)));
+      const count=document.getElementById('inventoryHistoryCount'); if(count) count.textContent=`${rows.length.toLocaleString('id-ID')} aktivitas`;
+      if(!rows.length){list.innerHTML='<div class="py-8 text-center text-xs text-slate-400">Belum ada riwayat stok pada filter yang dipilih.</div>';return;}
+      const labels={IN:'Masuk',OUT:'Keluar',TRANSFER:'Transfer',ADJUSTMENT:'Opname',IMPORT:'Import'};
+      const cls={IN:'bg-emerald-50 text-emerald-700',OUT:'bg-rose-50 text-rose-700',TRANSFER:'bg-indigo-50 text-indigo-700',ADJUSTMENT:'bg-amber-50 text-amber-700',IMPORT:'bg-slate-100 text-slate-700'};
+      list.innerHTML=`<table class="min-w-[850px] w-full text-left text-xs"><thead><tr class="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400"><th class="py-3 pr-3">Tanggal</th><th class="py-3 pr-3">Jenis</th><th class="py-3 pr-3">Dokumen</th><th class="py-3 pr-3">Produk</th><th class="py-3 pr-3 text-right">Qty</th><th class="py-3 pr-3">Lokasi</th><th class="py-3 pr-3">Petugas</th><th class="py-3">Keterangan</th></tr></thead><tbody>${rows.map(x=>`<tr class="border-b border-slate-100"><td class="py-3 pr-3 whitespace-nowrap font-semibold">${escapeHtml(x.date)}</td><td class="py-3 pr-3"><span class="px-2 py-1 rounded-lg font-bold ${cls[x.kind]}">${labels[x.kind]}</span></td><td class="py-3 pr-3 font-bold">${escapeHtml(x.doc)}</td><td class="py-3 pr-3"><div class="font-semibold">${escapeHtml(x.product)}</div><div class="text-[10px] text-slate-400">${escapeHtml(x.sku)}</div></td><td class="py-3 pr-3 text-right font-extrabold">${Number(x.qty||0).toLocaleString('id-ID')}</td><td class="py-3 pr-3">${escapeHtml(x.location)}</td><td class="py-3 pr-3">${escapeHtml(x.actor)}</td><td class="py-3 text-slate-500">${escapeHtml(x.note)}</td></tr>`).join('')}</tbody></table>`;
+    }
+
     function renderInventoryTab() {
       const regFilter = 'ALL';
       const storeFilter = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
@@ -3863,6 +3912,8 @@
       document.getElementById('invKpiTotalValuation').textContent = formatRupiah(totalValuationAll);
       document.getElementById('invKpiLowStock').textContent = `${lowStockSkuCount} SKU`;
       document.getElementById('invKpiOutStock').textContent = `${outStockSkuCount} SKU`;
+
+      renderInventoryHistory();
 
       const filteredProds = enrichedProducts.filter(p => {
         const matchesSearch = p.name.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
