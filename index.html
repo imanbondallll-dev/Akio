@@ -493,7 +493,7 @@
             </span>
           </div>
 
-          <!-- Filter Toko, Region / Jalur Rute Supir & Tanggal Pengiriman -->
+          <!-- Filter Toko & Tanggal Pengiriman -->
           <div class="soft-card rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
             <div class="lg:col-span-3 space-y-1">
               <label class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
@@ -502,15 +502,6 @@
               </label>
               <select id="shipmentStoreFilter" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
                 <option value="ALL">Semua Toko</option>
-              </select>
-            </div>
-            <div class="lg:col-span-3 space-y-1">
-              <label class="text-[11px] font-bold text-indigo-800 flex items-center gap-1">
-                <i data-lucide="route" class="w-3.5 h-3.5"></i>
-                <span>Region / Jalur Rute Supir</span>
-              </label>
-              <select id="shipmentRegionFilter" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-indigo-50/70 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-950">
-                <option value="ALL">Semua Jalur Rute Supir</option>
               </select>
             </div>
             <div class="lg:col-span-2 space-y-1">
@@ -2331,8 +2322,8 @@
         }
       };
 
+      // Filter region Inventory tetap dipertahankan; filter jalur pada Pengiriman dihapus.
       fillRegionSelect('inventoryRegionFilter', 'Semua Region / Jalur Kirim');
-      fillRegionSelect('shipmentRegionFilter', 'Semua Jalur Rute Supir');
 
       const masterStoreRegSel = document.getElementById('masterStoreRegion');
       if (masterStoreRegSel) {
@@ -4178,11 +4169,9 @@
 
     function resetShipmentDateFilter() {
       const storeSel = document.getElementById('shipmentStoreFilter');
-      const regSel = document.getElementById('shipmentRegionFilter');
       const startInp = document.getElementById('shipmentStartDate');
       const endInp = document.getElementById('shipmentEndDate');
       if (storeSel) storeSel.value = 'ALL';
-      if (regSel) regSel.value = 'ALL';
       if (startInp) startInp.value = '';
       if (endInp) endInp.value = '';
       renderShipmentsTab();
@@ -4220,18 +4209,13 @@
 
     function renderShipmentsTab() {
       const storeFilter = document.getElementById('shipmentStoreFilter')?.value || 'ALL';
-      const regionFilter = document.getElementById('shipmentRegionFilter')?.value || 'ALL';
       const startDate = document.getElementById('shipmentStartDate')?.value || '';
       const endDate = document.getElementById('shipmentEndDate')?.value || '';
       const groupByDate = Boolean(document.getElementById('shipmentGroupByDateToggle')?.checked ?? true);
 
-      const regObj = regionFilter !== 'ALL' ? getRegionsList().find(r => r.id === regionFilter) : null;
-      const regStoreSet = regObj ? new Set(regObj.storeIds || []) : null;
-
       const matchStoreAndDate = (doc, storeId) => {
         if (!isStoreAllowedForUser(storeId)) return false;
         if (storeFilter !== 'ALL' && String(storeId) !== String(storeFilter)) return false;
-        if (regStoreSet && !regStoreSet.has(String(storeId))) return false;
         const filterDate = doc.shippingDate || doc.date || '';
         if (startDate && filterDate < startDate) return false;
         if (endDate && filterDate > endDate) return false;
@@ -4244,7 +4228,6 @@
         if (tr.status !== 'APPROVED') return false;
         if (!isTransferVisibleForUser(tr)) return false;
         if (storeFilter !== 'ALL' && String(tr.toStoreId) !== String(storeFilter) && String(tr.fromStoreId) !== String(storeFilter)) return false;
-        if (regStoreSet && !regStoreSet.has(String(tr.toStoreId)) && !regStoreSet.has(String(tr.fromStoreId))) return false;
         const filterDate = tr.shippingDate || tr.date || '';
         if (startDate && filterDate < startDate) return false;
         if (endDate && filterDate > endDate) return false;
