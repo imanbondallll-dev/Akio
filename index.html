@@ -975,7 +975,7 @@
                   <p class="text-[10.5px] text-slate-500">Otomatis kirim &amp; perbarui Spreadsheet setiap ada perubahan data</p>
                 </div>
                 <label class="inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="sheetAutoSyncCheckbox" checked onchange="saveSheetSyncSettings(false)" class="w-4 h-4 rounded text-indigo-600" />
+                  <input type="checkbox" id="sheetAutoSyncCheckbox" onchange="saveSheetSyncSettings(false)" class="w-4 h-4 rounded text-indigo-600" />
                 </label>
               </div>
 
@@ -2095,10 +2095,20 @@
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}') || {}; } catch (e) { saved = {}; }
       const centralUrl = String(CENTRAL_APPS_SCRIPT_URL || '').trim();
-      return { webhookUrl: centralUrl.startsWith('https://') ? centralUrl : String(saved.webhookUrl || '').trim(), autoSync: true, lastSyncAt: saved.lastSyncAt || '' };
+      return {
+        webhookUrl: centralUrl.startsWith('https://') ? centralUrl : String(saved.webhookUrl || '').trim(),
+        autoSync: typeof saved.autoSync === 'boolean' ? saved.autoSync : false,
+        lastSyncAt: saved.lastSyncAt || ''
+      };
     }
     function saveSyncConfig() {
-      try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ webhookUrl: '', autoSync: true, lastSyncAt: syncConfig.lastSyncAt || '' })); } catch (e) {}
+      try {
+        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({
+          webhookUrl: '',
+          autoSync: Boolean(syncConfig.autoSync),
+          lastSyncAt: syncConfig.lastSyncAt || ''
+        }));
+      } catch (e) {}
     }
     function isCentralCloudConfigured() {
       const url = String(CENTRAL_APPS_SCRIPT_URL || '').trim();
@@ -2133,7 +2143,6 @@
     function toggleLoginCloudSetup() { document.getElementById('loginCloudSetupBox')?.classList.toggle('hidden'); safeRenderIcons(); }
     async function saveAndPullFromLogin() {
       syncConfig.webhookUrl = CENTRAL_APPS_SCRIPT_URL;
-      syncConfig.autoSync = true;
       saveSyncConfig();
       await syncWithGoogleSheets('PULL', false);
       document.getElementById('loginCloudSetupBox')?.classList.add('hidden');
@@ -2149,7 +2158,7 @@
       saveSyncConfig();
       updateSyncStatusUI('IDLE');
       if (testConnection) syncWithGoogleSheets('BOTH', false);
-      else showToast('Pengaturan Auto-Sync disimpan.');
+      else showToast(syncConfig.autoSync ? 'Auto-Sync Spreadsheet diaktifkan.' : 'Auto-Sync Spreadsheet dimatikan (tersimpan permanen).');
     }
 
     async function clearTransactionHistory() {
