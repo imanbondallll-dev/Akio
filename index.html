@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6092,8 +6093,26 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    const DEFAULT_USER_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDMdtafrxg_wWW89OdIOXY3UfSQOZaKYoN9U",
+      authDomain: "akioconsigtmen.firebaseapp.com",
+      databaseURL: "https://akioconsigtmen-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "akioconsigtmen",
+      storageBucket: "akioconsigtmen.firebasestorage.app",
+      messagingSenderId: "344486119209",
+      appId: "1:344486119209:web:a1fd160a598c68f0ced938",
+      measurementId: "G-ZY4KL1S374"
+    };
+
+    function withTimeout(promise, ms, errMsg) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(errMsg)), ms))
+      ]);
+    }
+
     async function getFirebaseContext(customConfig) {
-      const cfg = customConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
+      const cfg = customConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : DEFAULT_USER_FIREBASE_CONFIG);
       if (!cfg || !cfg.projectId) {
         throw new Error('Konfigurasi Firebase JSON belum diisi atau tidak valid.');
       }
@@ -6102,11 +6121,20 @@
       const db = getFirestore(app);
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'akio-consignment';
 
-      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-        await signInWithCustomToken(auth, __initial_auth_token);
-      } else {
-        await signInAnonymously(auth);
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 15000, 'Timeout autentikasi token Firebase.');
+        } else {
+          await withTimeout(signInAnonymously(auth), 15000, 'Timeout login Anonymous. Pastikan Authentication → Sign-in method → Anonymous sudah di-Enable di Firebase Console.');
+        }
+      } catch (authErr) {
+        const code = authErr?.code || '';
+        if (code.includes('operation-not-allowed') || code.includes('configuration-not-found')) {
+          throw new Error('Anonymous Sign-in belum aktif! Buka Firebase Console → Build → Authentication → Sign-in method → aktifkan Anonymous.');
+        }
+        throw authErr;
       }
+
       const user = auth.currentUser;
       if (!user) throw new Error('Autentikasi Firebase gagal.');
       return { db, appId, user };
@@ -6120,8 +6148,9 @@
       const cleanState = JSON.parse(JSON.stringify(appState));
       (cleanState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
 
+      logFn('Menulis snapshot utama ke Cloud Firestore...', 'text-amber-300');
       const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
-      await setDoc(metaRef, {
+      await withTimeout(setDoc(metaRef, {
         installedAt: new Date().toISOString(),
         installedBy: user.uid,
         stores: cleanState.stores || [],
@@ -6135,7 +6164,7 @@
         transfers: cleanState.transfers || [],
         pullouts: cleanState.pullouts || [],
         stockOpnames: cleanState.stockOpnames || []
-      });
+      }), 15000, 'Timeout menulis ke Firestore. Pastikan Firestore Database sudah dibuat dan Rules mengizinkan akses tulis.');
       logFn(`Koleksi meta_state/snapshot berhasil dibuat di /artifacts/${appId}/public/data/meta_state`);
 
       const collectionsToSeed = [
@@ -6147,7 +6176,7 @@
         let count = 0;
         for (const item of items) {
           const itemId = String(item.id || item.username || `item_${count}`);
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, itemId), item);
+          await withTimeout(setDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, itemId), item), 15000, `Timeout saat menulis koleksi ${colName}.`);
           count++;
         }
         logFn(`Koleksi ${colName} terinstal (${count} dokumen).`);
@@ -6158,7 +6187,7 @@
     window.pullStateFromFirebase = async function (customConfig, logFn) {
       logFn('Menarik snapshot data dari Firebase Firestore...', 'text-amber-300');
       const { db, appId } = await getFirebaseContext(customConfig);
-      const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot'));
+      const snap = await withTimeout(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot')), 15000, 'Timeout menarik data dari Firestore.');
       if (!snap.exists()) {
         logFn('Dokumen meta_state/snapshot belum ditemukan.', 'text-amber-300');
         return null;
@@ -6169,3 +6198,4 @@
   </script>
 </body>
 </html>
+```
