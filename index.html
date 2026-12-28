@@ -2223,11 +2223,36 @@
 
     let cloudRefreshTimer = null;
     function startCentralCloudRefresh() {
-      if (!syncConfig.webhookUrl || !syncConfig.webhookUrl.startsWith('https://')) return;
-      if (cloudRefreshTimer) clearInterval(cloudRefreshTimer);
-      cloudRefreshTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && !isSyncingNow) syncWithGoogleSheets('PULL', true);
-      }, CLOUD_REFRESH_INTERVAL_MS);
+      // Tahap 1 Optimasi 500 User: Polling otomatis Spreadsheet tiap 15 detik dinonaktifkan
+      // agar Google Apps Script tidak kelebihan beban (timeout). Gunakan sync manual atau Firebase.
+      if (cloudRefreshTimer) { clearInterval(cloudRefreshTimer); cloudRefreshTimer = null; }
+      return;
+    }
+
+    // Helper debounce 250ms agar input pencarian tidak membuat browser lag
+    function debounce(fn, delay = 250) {
+      let timer = null;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    // Helper kompresi foto otomatis (lebar maks 800px, kualitas 0.65)
+    function compressImageDataUrl(dataUrl, maxWidth = 800, quality = 0.65) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
     }
 
     function normalizeRolePermEntry(entry, fallbackRole) {
@@ -2901,7 +2926,12 @@
     function handlePulloutPhotoUpload(e) {
       const file = e.target.files?.[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => { pulloutPhotoBase64 = ev.target.result; document.getElementById('pulloutPhotoPreviewImg').src = pulloutPhotoBase64; document.getElementById('pulloutPhotoPreviewBox')?.classList.remove('hidden'); document.getElementById('pulloutPhotoPreviewBox')?.classList.add('flex'); };
+      reader.onload = async ev => {
+        pulloutPhotoBase64 = await compressImageDataUrl(ev.target.result, 800, 0.65);
+        document.getElementById('pulloutPhotoPreviewImg').src = pulloutPhotoBase64;
+        document.getElementById('pulloutPhotoPreviewBox')?.classList.remove('hidden');
+        document.getElementById('pulloutPhotoPreviewBox')?.classList.add('flex');
+      };
       reader.readAsDataURL(file);
     }
     function clearPulloutPhoto() { pulloutPhotoBase64 = ''; document.getElementById('pulloutPhotoPreviewBox')?.classList.add('hidden'); document.getElementById('pulloutPhotoPreviewBox')?.classList.remove('flex'); }
@@ -2993,9 +3023,14 @@
     function flipDirectCamera() { directCameraFacing = directCameraFacing === 'environment' ? 'user' : 'environment'; closeDirectCamera(); openDirectCamera(directCameraTarget, directCameraStockIdx); }
     function captureDirectCameraPhoto() {
       const video = document.getElementById('directCameraVideo'); if (!video) return;
-      const c = document.createElement('canvas'); c.width = video.videoWidth || 640; c.height = video.videoHeight || 480;
+      const maxW = 800;
+      const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      const scale = vw > maxW ? (maxW / vw) : 1;
+      const c = document.createElement('canvas');
+      c.width = Math.round(vw * scale);
+      c.height = Math.round(vh * scale);
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/jpeg', 0.72);
+      const dataUrl = c.toDataURL('image/jpeg', 0.65);
       if (directCameraTarget === 'pullout') { pulloutPhotoBase64 = dataUrl; document.getElementById('pulloutPhotoPreviewImg').src = dataUrl; document.getElementById('pulloutPhotoPreviewBox')?.classList.remove('hidden'); document.getElementById('pulloutPhotoPreviewBox')?.classList.add('flex'); }
       closeDirectCamera();
     }
@@ -3300,6 +3335,11 @@
     document.addEventListener('DOMContentLoaded', () => {
       try { const last = localStorage.getItem('akio_last_user'); if (last) pinUser = String(last).toLowerCase(); } catch (e) {}
       const fbChk = document.getElementById('fbAutoSyncCheckbox'); if (fbChk) fbChk.checked = localStorage.getItem('akio_fb_autosync') !== '0';
+      // Terapkan debounce 250ms pada pencarian utama
+      const invSearch = document.getElementById('inventorySearchInput');
+      if (invSearch) invSearch.oninput = debounce(() => renderInventoryTab(), 250);
+      const bapbSearch = document.getElementById('bapbHistorySearch');
+      if (bapbSearch) bapbSearch.oninput = debounce(() => renderShipmentsTab(), 250);
       pinBuildPad(); pinRenderUser(); pinRender(); toggleUserStoreSelect(); updateSyncStatusUI('IDLE'); safeRenderIcons();
     });
   </script>
@@ -3307,7 +3347,10 @@
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
+      doc, getDoc, getDocs, setDoc, collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_USER_FIREBASE_CONFIG = {
       apiKey: "AIzaSyAATVqJZJe-cgAQXpfajKD9PTCmK6Y0U1Y",
@@ -3319,6 +3362,8 @@
       measurementId: "G-4FQPQC7FVM"
     };
 
+    let cachedDbInstance = null;
+
     function withTimeout(promise, ms, errMsg) {
       return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(errMsg)), ms))]);
     }
@@ -3327,25 +3372,72 @@
       const cfg = customConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : DEFAULT_USER_FIREBASE_CONFIG);
       if (!cfg || !cfg.projectId) throw new Error('Konfigurasi Firebase JSON belum valid.');
       const app = getApps().length ? getApps()[0] : initializeApp(cfg);
-      const auth = getAuth(app), db = getFirestore(app);
+      const auth = getAuth(app);
+      // Tahap 2: Aktifkan Persistent Local Cache agar pembukaan aplikasi instan di HP SPG
+      if (!cachedDbInstance) {
+        try {
+          cachedDbInstance = initializeFirestore(app, {
+            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+          });
+        } catch (e) {
+          cachedDbInstance = getFirestore(app);
+        }
+      }
+      const db = cachedDbInstance;
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'akio-consignment';
       if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 15000, 'Timeout autentikasi token.');
       else await withTimeout(signInAnonymously(auth), 15000, 'Timeout login Anonymous.');
       return { db, appId, user: auth.currentUser };
     }
 
+    // Simpan entitas transaksi & stok ke koleksi terpisah (bebas limit 1 MB & aman 500 user)
+    async function writeSplitCollections(db, appId, cleanState, logFn) {
+      const base = (col) => collection(db, 'artifacts', appId, 'public', 'data', col);
+
+      // Master metadata ringan (tanpa menumpuk array transaksi besar)
+      await withTimeout(setDoc(doc(base('meta_state'), 'snapshot'), {
+        updatedAt: new Date().toISOString(),
+        stores: cleanState.stores || [],
+        products: cleanState.products || [],
+        regions: cleanState.regions || [],
+        users: cleanState.users || [],
+        rbac: cleanState.rbac || {},
+        userRbacOverrides: cleanState.userRbacOverrides || {},
+        inventoryImports: cleanState.inventoryImports || []
+      }), 15000, 'Timeout menyimpan meta_state.');
+
+      // Koleksi transaksi terpisah (1 dokumen = 1 transaksi)
+      const entityCollections = [
+        ['sales', cleanState.sales || []],
+        ['requests', cleanState.requests || []],
+        ['transfers', cleanState.transfers || []],
+        ['pullouts', cleanState.pullouts || []],
+        ['stockOpnames', cleanState.stockOpnames || []]
+      ];
+      for (const [colName, items] of entityCollections) {
+        if (!items.length) continue;
+        await Promise.all(items.map((item, idx) =>
+          setDoc(doc(base(colName), String(item.id || `${colName}_${idx}`)), item)
+        ));
+        if (typeof logFn === 'function') logFn(`Koleksi ${colName} tersinkron (${items.length} dokumen).`);
+      }
+
+      // Koleksi saldo stok per toko: stocks/{storeId}
+      const stockEntries = Object.entries(cleanState.stocks || {});
+      if (stockEntries.length) {
+        await Promise.all(stockEntries.map(([storeId, storeStockObj]) =>
+          setDoc(doc(base('stocks'), String(storeId)), { storeId, items: storeStockObj || {}, updatedAt: new Date().toISOString() })
+        ));
+        if (typeof logFn === 'function') logFn(`Koleksi stocks tersinkron (${stockEntries.length} toko).`);
+      }
+    }
+
     window.pushStateToFirebase = async function (customConfig, appState, logFn) {
-      const { db, appId, user } = await getFirebaseContext(customConfig);
+      const { db, appId } = await getFirebaseContext(customConfig);
       const cleanState = JSON.parse(JSON.stringify(appState));
       (cleanState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
-      await withTimeout(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot'), {
-        updatedAt: new Date().toISOString(), updatedBy: user.uid,
-        stores: cleanState.stores || [], products: cleanState.products || [], regions: cleanState.regions || [],
-        users: cleanState.users || [], rbac: cleanState.rbac || {}, stocks: cleanState.stocks || {},
-        sales: cleanState.sales || [], requests: cleanState.requests || [], transfers: cleanState.transfers || [],
-        pullouts: cleanState.pullouts || [], stockOpnames: cleanState.stockOpnames || []
-      }), 15000, 'Timeout sinkronisasi otomatis ke Firestore.');
-      if (typeof logFn === 'function') logFn('Auto-sync: snapshot Firebase diperbarui.');
+      await writeSplitCollections(db, appId, cleanState, logFn);
+      if (typeof logFn === 'function') logFn('Auto-sync: koleksi terpisah Firebase diperbarui.');
     };
 
     window.runFirebaseAutoInstall = async function (customConfig, appState, logFn) {
@@ -3354,15 +3446,8 @@
       logFn(`Terautentikasi sebagai UID: ${user.uid}`);
       const cleanState = JSON.parse(JSON.stringify(appState));
       (cleanState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
-      logFn('Menulis snapshot utama ke Cloud Firestore...', 'text-amber-300');
-      await withTimeout(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot'), {
-        installedAt: new Date().toISOString(), installedBy: user.uid,
-        stores: cleanState.stores || [], products: cleanState.products || [], regions: cleanState.regions || [],
-        users: cleanState.users || [], rbac: cleanState.rbac || {}, stocks: cleanState.stocks || {},
-        sales: cleanState.sales || [], requests: cleanState.requests || [], transfers: cleanState.transfers || [],
-        pullouts: cleanState.pullouts || [], stockOpnames: cleanState.stockOpnames || []
-      }), 15000, 'Timeout menulis ke Firestore.');
-      logFn(`Koleksi meta_state/snapshot berhasil dibuat di /artifacts/${appId}/public/data/meta_state`);
+      logFn('Menulis koleksi terpisah ke Cloud Firestore (Skala 500 User)...', 'text-amber-300');
+      await writeSplitCollections(db, appId, cleanState, logFn);
       for (const [colName, items] of [['stores', cleanState.stores || []], ['products', cleanState.products || []], ['regions', cleanState.regions || []]]) {
         let count = 0;
         for (const item of items) {
@@ -3371,16 +3456,37 @@
         }
         logFn(`Koleksi ${colName} terinstal (${count} dokumen).`);
       }
-      logFn('SELESAI! Database Firebase siap digunakan.', 'text-emerald-400 font-bold');
+      logFn('SELESAI! Database Firebase (koleksi terpisah + offline cache) siap digunakan.', 'text-emerald-400 font-bold');
     };
 
     window.pullStateFromFirebase = async function (customConfig, logFn) {
-      logFn('Menarik snapshot data dari Firebase Firestore...', 'text-amber-300');
+      logFn('Menarik data dari koleksi terpisah Firebase Firestore...', 'text-amber-300');
       const { db, appId } = await getFirebaseContext(customConfig);
-      const snap = await withTimeout(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot')), 15000, 'Timeout menarik data.');
-      if (!snap.exists()) { logFn('Dokumen meta_state/snapshot belum ditemukan.', 'text-amber-300'); return null; }
-      logFn('Snapshot berhasil ditarik dari Firebase.', 'text-emerald-400 font-bold');
-      return snap.data();
+      const base = (col) => collection(db, 'artifacts', appId, 'public', 'data', col);
+
+      const metaSnap = await withTimeout(getDoc(doc(base('meta_state'), 'snapshot')), 15000, 'Timeout menarik meta_state.');
+      if (!metaSnap.exists()) { logFn('Dokumen meta_state/snapshot belum ditemukan.', 'text-amber-300'); return null; }
+      const merged = { ...metaSnap.data() };
+
+      // Tarik seluruh koleksi transaksi terpisah
+      for (const colName of ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames']) {
+        const snap = await withTimeout(getDocs(base(colName)), 15000, `Timeout menarik ${colName}.`);
+        if (!snap.empty) merged[colName] = snap.docs.map(d => d.data());
+      }
+
+      // Tarik koleksi saldo stok per toko
+      const stocksSnap = await withTimeout(getDocs(base('stocks')), 15000, 'Timeout menarik stocks.');
+      if (!stocksSnap.empty) {
+        const stocksMap = {};
+        stocksSnap.docs.forEach(d => {
+          const data = d.data();
+          stocksMap[data.storeId || d.id] = data.items || data;
+        });
+        merged.stocks = stocksMap;
+      }
+
+      logFn('Seluruh koleksi terpisah berhasil ditarik dari Firebase.', 'text-emerald-400 font-bold');
+      return merged;
     };
   </script>
 </body>
