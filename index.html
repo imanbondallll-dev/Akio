@@ -60,7 +60,7 @@
     @page { size:A4 portrait; margin:12mm 14mm; }
     @media print {
       html, body { background:#fff !important; background-image:none !important; margin:0 !important; padding:0 !important; width:100% !important; height:auto !important; overflow:visible !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-      #loginScreen, #appShell, #toastContainer, #confirmActionModal, #receiveCheckModal, #spvApproveModal, #spvPulloutApproveModal, #spvTransferApproveModal, #directCameraModal, #imagePreviewModal { display:none !important; }
+      #loginScreen, #appShell, #toastContainer, #confirmActionModal, #recordEditModal, #receiveCheckModal, #spvApproveModal, #spvPulloutApproveModal, #spvTransferApproveModal, #directCameraModal, #imagePreviewModal { display:none !important; }
       #printModal { display:block !important; position:static !important; inset:auto !important; background:#fff !important; backdrop-filter:none !important; padding:0 !important; margin:0 !important; width:100% !important; height:auto !important; overflow:visible !important; }
       #printModal > div { box-shadow:none !important; border:none !important; border-radius:0 !important; max-width:100% !important; width:100% !important; margin:0 !important; padding:0 !important; overflow:visible !important; }
       #printModal .no-print { display:none !important; }
@@ -1515,6 +1515,27 @@
     </div>
   </div>
 
+  <div id="recordEditModal" class="hidden fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto border border-slate-200">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div>
+          <h4 id="recordEditTitle" class="text-base font-extrabold text-slate-900">Edit Data</h4>
+          <p id="recordEditSubtitle" class="text-[11px] font-mono text-indigo-600 mt-0.5">-</p>
+        </div>
+        <button type="button" onclick="closeEditRecordModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="recordEditFormBody" class="space-y-3 text-xs"></div>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeEditRecordModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Batal</button>
+        <button type="button" onclick="saveEditRecordModal()" class="py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan Perubahan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="spvApproveModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto border border-slate-200">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -2195,6 +2216,10 @@
       const uname = String(user.username || '').toLowerCase();
       return user.role === 'SUPERADMIN' || uname === 'iman' || uname === 'kepala_gudang';
     }
+    function isSpvOrSuperAdmin(user = currentUser) {
+      if (!user) return false;
+      return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'SPV';
+    }
     function canUserCreateSubmission(user = currentUser) {
       if (!user) return false;
       return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'SPG';
@@ -2254,6 +2279,342 @@
       confirmCallback = null;
       document.getElementById('confirmActionModal')?.classList.add('hidden');
     }
+    // ==================== AKSI EDIT & HAPUS PER ITEM (REALTIME) ====================
+    let activeEditContext = null;
+
+    const RECORD_TYPE_META = {
+      sale: { arrayKey: 'sales', collection: 'sales', label: 'Nota Penjualan' },
+      request: { arrayKey: 'requests', collection: 'requests', label: 'Pengajuan C.O / SPB' },
+      transfer: { arrayKey: 'transfers', collection: 'transfers', label: 'Transfer Antar Cabang' },
+      pullout: { arrayKey: 'pullouts', collection: 'pullouts', label: 'Tarik Barang / Retur' },
+      stockOpname: { arrayKey: 'stockOpnames', collection: 'stockOpnames', label: 'Stock Opname' },
+      movement: { arrayKey: 'movements', collection: 'movements', label: 'Riwayat Mutasi Stok' }
+    };
+
+    function canManageRecord(rec) {
+      return isSuperAdminUser(currentUser);
+    }
+
+    function refreshAllOperationalViews() {
+      try { renderRecentSales(); } catch (e) {}
+      try { renderReportsTab(); } catch (e) {}
+      try { renderInventoryTab(); } catch (e) {}
+      try { renderInventoryHistory(); } catch (e) {}
+      try { renderShipmentsTab(); } catch (e) {}
+      try { renderRequestsTab(); } catch (e) {}
+      try { renderTransfersTab(); } catch (e) {}
+      try { renderPulloutsTab(); } catch (e) {}
+      try { renderStockHistoryList(); } catch (e) {}
+      try { renderDashboardKPIs?.(); } catch (e) {}
+      try { safeRenderIcons(); } catch (e) {}
+    }
+
+    function deleteRecordById(type, id) {
+      const meta = RECORD_TYPE_META[type];
+      if (!meta) return;
+      const list = state[meta.arrayKey] || [];
+      const rec = list.find(x => String(x.id) === String(id));
+      if (!rec) { showToast('Data tidak ditemukan.', 'warn'); return; }
+      if (!canManageRecord(rec)) { showToast('Fitur hapus per item hanya untuk Super Admin.', 'warn'); return; }
+
+      let extraNote = '';
+      if (type === 'sale') extraNote = ' Stok produk pada nota ini akan dikembalikan otomatis ke toko.';
+      if (type === 'movement') extraNote = ' Penghapusan ini hanya menghapus catatan riwayat log (stok tidak diubah otomatis).';
+
+      openConfirmModal(
+        `Hapus ${meta.label}?`,
+        `Data ${rec.id} akan dihapus permanen di semua perangkat.${extraNote}`,
+        () => {
+          if (type === 'sale') {
+            (rec.items || []).forEach(it => {
+              const q = Number(it.qty || 0);
+              if (q > 0) {
+                adjustStockQty(rec.storeId, it.productId, q);
+                logStockMovement({
+                  type: 'ADJUSTMENT',
+                  docId: rec.id,
+                  storeId: rec.storeId,
+                  productId: it.productId,
+                  productName: it.name,
+                  qtyChange: q,
+                  note: `Stok kembali (Hapus nota ${rec.id})`
+                });
+              }
+            });
+          }
+          state[meta.arrayKey] = (state[meta.arrayKey] || []).filter(x => String(x.id) !== String(id));
+          saveState();
+          if (typeof window.fbDeleteDoc === 'function' && isFirebaseRealtimeEnabled()) {
+            window.fbDeleteDoc(readFirebaseConfigInput(), meta.collection, String(id)).catch(() => {});
+          }
+          refreshAllOperationalViews();
+          showToast(`${meta.label} ${id} berhasil dihapus.`);
+        }
+      );
+    }
+
+    function openEditRecordModal(type, id) {
+      const meta = RECORD_TYPE_META[type];
+      if (!meta) return;
+      const rec = (state[meta.arrayKey] || []).find(x => String(x.id) === String(id));
+      if (!rec) { showToast('Data tidak ditemukan.', 'warn'); return; }
+      if (!canManageRecord(rec)) { showToast('Fitur edit per item hanya untuk Super Admin.', 'warn'); return; }
+
+      activeEditContext = { type, id, meta };
+      document.getElementById('recordEditTitle').textContent = `Edit ${meta.label}`;
+      document.getElementById('recordEditSubtitle').textContent = rec.id;
+
+      const body = document.getElementById('recordEditFormBody');
+      let html = '';
+
+      if (type === 'sale') {
+        html += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Tanggal</span>
+              <input id="editRecDate" type="date" value="${escapeHtml(rec.date || todayISO())}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+            </label>
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Catatan / Keterangan</span>
+              <input id="editRecNotes" type="text" value="${escapeHtml(rec.notes || '')}" placeholder="Opsional" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            </label>
+          </div>
+          <div class="space-y-2 pt-2">
+            <p class="text-[11px] font-extrabold text-slate-700">Rincian Item (stok akan menyesuaikan selisih otomatis)</p>
+            <div id="editRecItemsWrap" class="space-y-2">
+              ${(rec.items || []).map((it, idx) => `
+                <div class="edit-item-row flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200" data-idx="${idx}">
+                  <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold text-slate-900 truncate">${escapeHtml(it.name)}</p>
+                    <p class="text-[10px] text-slate-500">${formatRupiah(it.price)}</p>
+                  </div>
+                  <input type="number" min="0" value="${Number(it.qty || 0)}" class="edit-item-qty w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-right">
+                  <button type="button" onclick="this.closest('.edit-item-row').remove()" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus baris"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (type === 'movement') {
+        const types = ['IN', 'OUT', 'TRANSFER', 'ADJUSTMENT', 'IMPORT'];
+        html += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Tanggal</span>
+              <input id="editRecDate" type="date" value="${escapeHtml(rec.date || todayISO())}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+            </label>
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Jenis Mutasi</span>
+              <select id="editRecType" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                ${types.map(t => `<option value="${t}" ${rec.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <label class="block"><span class="text-[11px] font-bold text-slate-600">Jumlah Perubahan (Qty)</span>
+            <input id="editRecQtyChange" type="number" value="${Number(rec.qtyChange || 0)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+          </label>
+          <label class="block"><span class="text-[11px] font-bold text-slate-600">Catatan</span>
+            <input id="editRecNotes" type="text" value="${escapeHtml(rec.note || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </label>
+          <label class="flex items-center gap-2 text-[11px] text-slate-700 pt-1">
+            <input id="editRecSyncStock" type="checkbox" checked class="rounded border-slate-300">
+            <span>Sesuaikan stok toko otomatis berdasarkan selisih perubahan qty</span>
+          </label>`;
+      } else if (type === 'request' || type === 'transfer' || type === 'pullout') {
+        const statuses = type === 'pullout'
+          ? ['PENDING', 'APPROVED', 'COMPLETED', 'REJECTED']
+          : ['PENDING', 'APPROVED', 'RECEIVED', 'REJECTED'];
+        html += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Tanggal</span>
+              <input id="editRecDate" type="date" value="${escapeHtml(rec.date || todayISO())}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+            </label>
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Status</span>
+              <select id="editRecStatus" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                ${statuses.map(st => `<option value="${st}" ${rec.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          ${type === 'pullout' ? `
+          <label class="block"><span class="text-[11px] font-bold text-slate-600">Tujuan</span>
+            <select id="editRecDest" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+              <option value="WAREHOUSE" ${rec.destination === 'WAREHOUSE' ? 'selected' : ''}>Gudang Pusat</option>
+              <option value="DESTROY" ${rec.destination === 'DESTROY' ? 'selected' : ''}>Pemusnahan</option>
+            </select>
+          </label>` : ''}
+          <label class="block"><span class="text-[11px] font-bold text-slate-600">${type === 'request' ? 'Catatan Pengajuan' : 'Alasan'}</span>
+            <input id="editRecNotes" type="text" value="${escapeHtml(type === 'request' ? (rec.notes || '') : (rec.reason || ''))}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </label>
+          ${type !== 'pullout' ? `
+          <label class="block"><span class="text-[11px] font-bold text-slate-600">Catatan SPV</span>
+            <input id="editRecSpvNote" type="text" value="${escapeHtml(rec.spvNote || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </label>` : ''}
+          <div class="space-y-2 pt-2">
+            <p class="text-[11px] font-extrabold text-slate-700">Rincian Item</p>
+            <div id="editRecItemsWrap" class="space-y-2">
+              ${(rec.items || []).map((it, idx) => `
+                <div class="edit-item-row flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200" data-idx="${idx}">
+                  <p class="flex-1 text-[11px] font-bold text-slate-900 truncate">${escapeHtml(it.name)}</p>
+                  <input type="number" min="0" value="${Number(it.qty || 0)}" class="edit-item-qty w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-right" title="Qty">
+                  ${type === 'request' && it.approvedQty !== undefined ? `<input type="number" min="0" value="${Number(it.approvedQty || 0)}" class="edit-item-approved w-20 px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs font-bold text-right" title="Qty Disetujui">` : ''}
+                  <button type="button" onclick="this.closest('.edit-item-row').remove()" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus baris"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (type === 'stockOpname') {
+        html += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Periode / Bulan</span>
+              <input id="editRecMonth" type="month" value="${escapeHtml(rec.month || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+            </label>
+            <label class="block"><span class="text-[11px] font-bold text-slate-600">Catatan</span>
+              <input id="editRecNotes" type="text" value="${escapeHtml(rec.notes || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            </label>
+          </div>
+          <div class="space-y-2 pt-2">
+            <p class="text-[11px] font-extrabold text-slate-700">Rincian Item (Qty Fisik)</p>
+            <div id="editRecItemsWrap" class="space-y-2">
+              ${(rec.items || []).map((it, idx) => `
+                <div class="edit-item-row flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200" data-idx="${idx}">
+                  <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold text-slate-900 truncate">${escapeHtml(it.name)}</p>
+                    <p class="text-[10px] text-slate-500">Sistem: ${Number(it.systemQty || 0)}</p>
+                  </div>
+                  <input type="number" min="0" value="${Number(it.physicalQty || 0)}" class="edit-item-qty w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-right">
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      body.innerHTML = html;
+      document.getElementById('recordEditModal')?.classList.remove('hidden');
+      safeRenderIcons();
+    }
+
+    function closeEditRecordModal() {
+      activeEditContext = null;
+      document.getElementById('recordEditModal')?.classList.add('hidden');
+    }
+
+    function saveEditRecordModal() {
+      if (!activeEditContext) return;
+      const { type, id, meta } = activeEditContext;
+      const list = state[meta.arrayKey] || [];
+      const rec = list.find(x => String(x.id) === String(id));
+      if (!rec) { closeEditRecordModal(); return; }
+
+      if (type === 'sale') {
+        const oldItems = (rec.items || []).map(x => ({ ...x }));
+        const rows = Array.from(document.querySelectorAll('#editRecItemsWrap .edit-item-row'));
+        const newItems = [];
+        rows.forEach(row => {
+          const idx = Number(row.getAttribute('data-idx'));
+          const qty = Math.max(0, Number(row.querySelector('.edit-item-qty')?.value || 0));
+          if (oldItems[idx] && qty > 0) {
+            newItems.push({ ...oldItems[idx], qty });
+          }
+        });
+        if (!newItems.length) {
+          showToast('Minimal harus ada 1 item dengan qty > 0 (atau gunakan tombol Hapus).', 'warn');
+          return;
+        }
+        // Adjust stock deltas per product
+        const prodDeltas = {};
+        oldItems.forEach(it => { prodDeltas[it.productId] = (prodDeltas[it.productId] || 0) + Number(it.qty || 0); });
+        newItems.forEach(it => { prodDeltas[it.productId] = (prodDeltas[it.productId] || 0) - Number(it.qty || 0); });
+        Object.entries(prodDeltas).forEach(([pid, delta]) => {
+          if (delta !== 0) {
+            adjustStockQty(rec.storeId, pid, delta);
+            const pObj = getProductMap().get(String(pid));
+            logStockMovement({
+              type: 'ADJUSTMENT',
+              docId: rec.id,
+              storeId: rec.storeId,
+              productId: pid,
+              productName: pObj?.name || pid,
+              qtyChange: delta,
+              note: `Edit nota penjualan ${rec.id}`
+            });
+          }
+        });
+        rec.date = document.getElementById('editRecDate')?.value || rec.date;
+        rec.notes = (document.getElementById('editRecNotes')?.value || '').trim();
+        rec.items = newItems;
+        rec.totalQty = newItems.reduce((a, b) => a + Number(b.qty || 0), 0);
+        rec.totalAmount = newItems.reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
+        rec.updatedAt = formatStampTimestamp(new Date());
+        rec.updatedBy = currentUser?.fullName || currentUser?.username || 'User';
+      } else if (type === 'movement') {
+        const oldQty = Number(rec.qtyChange || 0);
+        const newQty = Number(document.getElementById('editRecQtyChange')?.value || 0);
+        const syncStock = Boolean(document.getElementById('editRecSyncStock')?.checked);
+        const diff = newQty - oldQty;
+        if (syncStock && diff !== 0 && rec.storeId && rec.productId && rec.storeId !== '-' && rec.productId !== '-') {
+          adjustStockQty(rec.storeId, rec.productId, diff);
+        }
+        rec.date = document.getElementById('editRecDate')?.value || rec.date;
+        rec.type = document.getElementById('editRecType')?.value || rec.type;
+        rec.qtyChange = newQty;
+        rec.note = (document.getElementById('editRecNotes')?.value || '').trim();
+        rec.updatedAt = formatStampTimestamp(new Date());
+      } else if (type === 'request' || type === 'transfer' || type === 'pullout') {
+        const oldItems = (rec.items || []).map(x => ({ ...x }));
+        const rows = Array.from(document.querySelectorAll('#editRecItemsWrap .edit-item-row'));
+        const newItems = [];
+        rows.forEach(row => {
+          const idx = Number(row.getAttribute('data-idx'));
+          const qty = Math.max(0, Number(row.querySelector('.edit-item-qty')?.value || 0));
+          if (oldItems[idx] && qty > 0) {
+            const copy = { ...oldItems[idx], qty };
+            const appEl = row.querySelector('.edit-item-approved');
+            if (appEl) copy.approvedQty = Math.max(0, Number(appEl.value || 0));
+            newItems.push(copy);
+          }
+        });
+        if (!newItems.length) {
+          showToast('Minimal harus ada 1 item dengan qty > 0 (atau gunakan tombol Hapus).', 'warn');
+          return;
+        }
+        rec.date = document.getElementById('editRecDate')?.value || rec.date;
+        rec.status = document.getElementById('editRecStatus')?.value || rec.status;
+        if (type === 'request') {
+          rec.notes = (document.getElementById('editRecNotes')?.value || '').trim();
+          rec.spvNote = (document.getElementById('editRecSpvNote')?.value || '').trim();
+        } else if (type === 'transfer') {
+          rec.reason = (document.getElementById('editRecNotes')?.value || '').trim();
+          rec.spvNote = (document.getElementById('editRecSpvNote')?.value || '').trim();
+        } else if (type === 'pullout') {
+          rec.reason = (document.getElementById('editRecNotes')?.value || '').trim();
+          rec.destination = document.getElementById('editRecDest')?.value || rec.destination;
+        }
+        rec.items = newItems;
+        rec.updatedAt = formatStampTimestamp(new Date());
+        rec.updatedBy = currentUser?.fullName || currentUser?.username || 'User';
+      } else if (type === 'stockOpname') {
+        const oldItems = (rec.items || []).map(x => ({ ...x }));
+        const rows = Array.from(document.querySelectorAll('#editRecItemsWrap .edit-item-row'));
+        rows.forEach(row => {
+          const idx = Number(row.getAttribute('data-idx'));
+          const phys = Math.max(0, Number(row.querySelector('.edit-item-qty')?.value || 0));
+          if (oldItems[idx]) {
+            oldItems[idx].physicalQty = phys;
+            oldItems[idx].diff = phys - Number(oldItems[idx].systemQty || 0);
+          }
+        });
+        rec.month = document.getElementById('editRecMonth')?.value || rec.month;
+        rec.notes = (document.getElementById('editRecNotes')?.value || '').trim();
+        rec.items = oldItems;
+        rec.totalSystem = oldItems.reduce((a, b) => a + Number(b.systemQty || 0), 0);
+        rec.totalPhysical = oldItems.reduce((a, b) => a + Number(b.physicalQty || 0), 0);
+        rec.totalDiff = rec.totalPhysical - rec.totalSystem;
+        rec.updatedAt = formatStampTimestamp(new Date());
+        rec.updatedBy = currentUser?.fullName || currentUser?.username || 'User';
+      }
+
+      saveState();
+      rtSyncDoc(meta.collection, rec);
+      closeEditRecordModal();
+      refreshAllOperationalViews();
+      showToast(`${meta.label} ${rec.id} berhasil diperbarui & disinkronkan.`);
+    }
+
 
     function renderDigitalStamp(label, name, time, variant = 'approved', username = '') {
       const cls = variant === 'creator' ? 'creator' : variant === 'rejected' ? 'rejected' : '';
@@ -3198,9 +3559,12 @@
             </div>
             <p class="text-xs font-extrabold text-emerald-700 shrink-0">${formatRupiah(s.totalAmount)}</p>
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60">
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 flex-wrap">
             <span class="text-[10px] text-slate-400 truncate">${escapeHtml(s.createdBy || '-')}</span>
-            ${hasFeatureAccess('sales.receipt') ? `<button type="button" onclick="printSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3 h-3"></i><span>Struk</span></button>` : ''}
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${hasFeatureAccess('sales.receipt') ? `<button type="button" onclick="printSaleReceipt('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3 h-3"></i><span>Struk</span></button>` : ''}
+              ${canManageRecord(s) ? `<button type="button" onclick="openEditRecordModal('sale', '${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[10.5px] font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('sale', '${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
+            </div>
           </div>
         </div>
       `).join('');
@@ -3249,7 +3613,10 @@
               <p class="text-xs font-extrabold text-emerald-700">${formatRupiah(s.totalAmount)}</p>
               <p class="text-[10px] text-slate-500">${s.totalQty} pcs</p>
             </div>
-            ${hasFeatureAccess('reports.receipt') ? `<button type="button" onclick="printSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Struk</span></button>` : ''}
+            <div class="flex items-center gap-1.5 flex-wrap justify-end">
+              ${hasFeatureAccess('reports.receipt') ? `<button type="button" onclick="printSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Struk</span></button>` : ''}
+              ${canManageRecord(s) ? `<button type="button" onclick="openEditRecordModal('sale', '${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('sale', '${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus</span></button>` : ''}
+            </div>
           </div>
         </div>
       `).join('');
@@ -3420,7 +3787,8 @@
               <th class="py-2 pr-3">Jenis</th>
               <th class="py-2 pr-3">Lokasi</th>
               <th class="py-2 pr-3">Produk / Dokumen</th>
-              <th class="py-2 text-right">Perubahan</th>
+              <th class="py-2 pr-3 text-right">Perubahan</th>
+              <th class="py-2 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -3433,12 +3801,16 @@
                   <p class="text-[11px] font-bold text-slate-900">${escapeHtml(m.productName)}</p>
                   <p class="text-[10px] text-slate-400">${escapeHtml(m.docId)} • ${escapeHtml(m.note || m.actor || '')}</p>
                 </td>
-                <td class="py-2.5 text-right font-extrabold whitespace-nowrap ${m.qtyChange > 0 ? 'text-emerald-700' : m.qtyChange < 0 ? 'text-rose-600' : 'text-slate-500'}">${m.qtyChange > 0 ? '+' : ''}${m.qtyChange}</td>
+                <td class="py-2.5 pr-3 text-right font-extrabold whitespace-nowrap ${m.qtyChange > 0 ? 'text-emerald-700' : m.qtyChange < 0 ? 'text-rose-600' : 'text-slate-500'}">${m.qtyChange > 0 ? '+' : ''}${m.qtyChange}</td>
+                <td class="py-2.5 text-right whitespace-nowrap">
+                  ${canManageRecord(m) ? `<div class="inline-flex items-center gap-1"><button type="button" onclick="openEditRecordModal('movement', '${escapeHtml(m.id)}')" class="p-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button><button type="button" onclick="deleteRecordById('movement', '${escapeHtml(m.id)}')" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700" title="Hapus"><i data-lucide="trash-2" class="w-3 h-3"></i></button></div>` : '-'}
+                </td>
               </tr>
             `).join('')}
           </tbody>
         </table>
       `;
+      safeRenderIcons();
     }
     function resetInventoryHistoryFilters() {
       document.getElementById('inventoryHistoryStartDate').value = '';
@@ -3552,9 +3924,12 @@
                 <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(h.title)}</p>
                 <p class="text-[10.5px] text-slate-500">Petugas: ${escapeHtml(h.actor)} • ${(h.doc.items || []).length} SKU</p>
               </div>
-              <button type="button" onclick="${h.docType === 'BAPB' ? `printCoDocument('${escapeHtml(h.doc.id)}')` : h.docType === 'BAPAC' ? `printTransferDocument('${escapeHtml(h.doc.id)}')` : `printPulloutDocument('${escapeHtml(h.doc.id)}')`}" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1.5 shrink-0">
-                <i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak ${h.docType}</span>
-              </button>
+              <div class="flex items-center gap-1.5 flex-wrap self-start sm:self-auto shrink-0">
+                <button type="button" onclick="${h.docType === 'BAPB' ? `printCoDocument('${escapeHtml(h.doc.id)}')` : h.docType === 'BAPAC' ? `printTransferDocument('${escapeHtml(h.doc.id)}')` : `printPulloutDocument('${escapeHtml(h.doc.id)}')`}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak ${h.docType}</span>
+                </button>
+                ${canManageRecord(h.doc) ? `<button type="button" onclick="openEditRecordModal('${h.docType === 'BAPB' ? 'request' : h.docType === 'BAPAC' ? 'transfer' : 'pullout'}', '${escapeHtml(h.doc.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('${h.docType === 'BAPB' ? 'request' : h.docType === 'BAPAC' ? 'transfer' : 'pullout'}', '${escapeHtml(h.doc.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
+              </div>
             </div>
           `).join('');
         }
@@ -3773,9 +4148,10 @@
               <p class="text-[10.5px] text-slate-500">Tgl: ${escapeHtml(r.date)} • Oleh: ${escapeHtml(r.createdBy || '-')}</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${r.status === 'PENDING' && hasFeatureAccess('requests.approve') ? `<button type="button" onclick="openSpvApproveModal('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
+              ${r.status === 'PENDING' && isSpvOrSuperAdmin() && hasFeatureAccess('requests.approve') ? `<button type="button" onclick="openSpvApproveModal('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
               ${hasFeatureAccess('requests.print') ? `<button type="button" onclick="printCoDocument('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-[11px] font-bold">Cetak SPB</button>` : ''}
               ${hasFeatureAccess('requests.whatsapp') ? `<button type="button" onclick="shareDocWhatsapp('CO', '${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">WA</button>` : ''}
+              ${canManageRecord(r) ? `<button type="button" onclick="openEditRecordModal('request', '${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('request', '${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
             </div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-1 text-[11px]">
@@ -3861,6 +4237,7 @@
       showToast(`Pengajuan C.O ${doc.id} berhasil diajukan dengan stempel digital!`);
     }
     function openSpvApproveModal(reqId) {
+      if (!isSpvOrSuperAdmin()) { showToast('Aksi Verifikasi SPV hanya untuk akun SPV atau Super Admin.', 'warn'); return; }
       if (!guardFeature('requests.approve')) return;
       const req = (state.requests || []).find(r => r.id === reqId);
       if (!req) return;
@@ -3930,9 +4307,10 @@
               <p class="text-[10.5px] text-slate-500">${escapeHtml(t.date)} • ${escapeHtml(t.reason || '-')}</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${t.status === 'PENDING' && hasFeatureAccess('transfers.approve') ? `<button type="button" onclick="openSpvTransferApproveModal('${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
+              ${t.status === 'PENDING' && isSpvOrSuperAdmin() && hasFeatureAccess('transfers.approve') ? `<button type="button" onclick="openSpvTransferApproveModal('${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
               ${hasFeatureAccess('transfers.print') ? `<button type="button" onclick="printTransferDocument('${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-sky-700 text-[11px] font-bold">Cetak BAPAC</button>` : ''}
               ${hasFeatureAccess('transfers.whatsapp') ? `<button type="button" onclick="shareDocWhatsapp('TRANSFER', '${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">WA</button>` : ''}
+              ${canManageRecord(t) ? `<button type="button" onclick="openEditRecordModal('transfer', '${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('transfer', '${escapeHtml(t.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
             </div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-1 text-[11px]">
@@ -4013,6 +4391,7 @@
       showToast(`Transfer antar cabang ${doc.id} berhasil diajukan!`);
     }
     function openSpvTransferApproveModal(trId) {
+      if (!isSpvOrSuperAdmin()) { showToast('Aksi Verifikasi SPV hanya untuk akun SPV atau Super Admin.', 'warn'); return; }
       if (!guardFeature('transfers.approve')) return;
       const tr = (state.transfers || []).find(t => t.id === trId);
       if (!tr) return;
@@ -4071,10 +4450,11 @@
               <p class="text-[10.5px] text-slate-500">${escapeHtml(p.date)} • ${escapeHtml(p.reason)} • Tujuan: ${p.destination === 'WAREHOUSE' ? 'Gudang Pusat' : 'Pemusnahan'}</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${p.status === 'PENDING' && hasFeatureAccess('pullouts.approve') ? `<button type="button" onclick="openSpvPulloutApproveModal('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
+              ${p.status === 'PENDING' && isSpvOrSuperAdmin() && hasFeatureAccess('pullouts.approve') ? `<button type="button" onclick="openSpvPulloutApproveModal('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold">Verifikasi SPV</button>` : ''}
               ${p.status === 'APPROVED' && hasFeatureAccess('pullouts.complete') ? `<button type="button" onclick="completePullout('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Selesai Ditarik</button>` : ''}
               ${hasFeatureAccess('pullouts.print') ? `<button type="button" onclick="printPulloutDocument('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-rose-700 text-[11px] font-bold">Cetak SJT</button>` : ''}
               ${hasFeatureAccess('pullouts.whatsapp') ? `<button type="button" onclick="shareDocWhatsapp('PULLOUT', '${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">WA</button>` : ''}
+              ${canManageRecord(p) ? `<button type="button" onclick="openEditRecordModal('pullout', '${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('pullout', '${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
             </div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-1 text-[11px]">
@@ -4173,6 +4553,7 @@
       showToast(`Pengajuan tarik barang ${doc.id} berhasil dibuat!`);
     }
     function openSpvPulloutApproveModal(id) {
+      if (!isSpvOrSuperAdmin()) { showToast('Aksi Verifikasi SPV hanya untuk akun SPV atau Super Admin.', 'warn'); return; }
       if (!guardFeature('pullouts.approve')) return;
       const p = (state.pullouts || []).find(x => x.id === id);
       if (!p) return;
@@ -4351,9 +4732,13 @@
             <p class="text-xs font-extrabold text-slate-900"><span class="font-mono text-indigo-700">${escapeHtml(o.id)}</span> • ${escapeHtml(o.storeName)} (${escapeHtml(o.month)})</p>
             <p class="text-[10.5px] text-slate-500">Sistem: ${o.totalSystem} | Fisik: ${o.totalPhysical} | Selisih: <strong>${o.totalDiff > 0 ? '+' : ''}${o.totalDiff}</strong> • Oleh: ${escapeHtml(o.createdBy)}</p>
           </div>
-          ${hasFeatureAccess('stockopname.print') ? `<button type="button" onclick="printStockOpnameDocument('${escapeHtml(o.id)}')" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Cetak BA</button>` : ''}
+          <div class="flex items-center gap-1.5 flex-wrap self-start sm:self-auto">
+            ${hasFeatureAccess('stockopname.print') ? `<button type="button" onclick="printStockOpnameDocument('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Cetak BA</button>` : ''}
+            ${canManageRecord(o) ? `<button type="button" onclick="openEditRecordModal('stockOpname', '${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('stockOpname', '${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
+          </div>
         </div>
       `).join('');
+      safeRenderIcons();
     }
 
     // Barcode Scanner (ZXing)
