@@ -48,8 +48,6 @@
     .spv-digital-stamp.rejected { border-color:#e11d48; color:#e11d48; background:rgba(255,241,242,.88); box-shadow:0 2px 6px rgba(225,29,72,.12); }
     .spv-digital-stamp-inner { border:1px dashed currentColor; border-radius:6px; padding:2px 6px; text-align:center; }
 
-    #loginScreen #loginCloudSetupBox { transition: all .2s ease; }
-
     .pin-dot { width:14px; height:14px; border-radius:99px; background:#cbd5e1; transition:all .18s; }
     .pin-dot.on { background:#0f172a; transform:scale(1.15); box-shadow:0 0 0 4px rgba(207,169,99,.28); }
     .pin-dot.err { background:#e11d48; box-shadow:0 0 0 4px rgba(225,29,72,.18); }
@@ -154,16 +152,6 @@
         <p class="text-center text-[11px] text-slate-400 pt-2">Akses khusus staf &amp; mitra terdaftar</p>
       </form>
 
-      <div id="loginCloudSetupBox" class="hidden p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5 text-xs">
-        <p class="font-bold text-indigo-950">Tempel URL Web App Google Apps Script:</p>
-        <input type="url" id="loginSheetWebhookInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-[11px] font-mono" />
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="saveAndPullFromLogin()" class="flex-1 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] flex items-center justify-center gap-1.5">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Simpan &amp; Tarik Data</span>
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -219,8 +207,8 @@
       </nav>
 
       <div class="p-4 border-t border-white/[0.07] space-y-2">
-        <button type="button" onclick="syncWithGoogleSheets('BOTH')" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-2 transition">
-          <i data-lucide="cloud" class="w-4 h-4"></i><span>Sinkron Spreadsheet</span>
+        <button type="button" onclick="forceRealtimeResync()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Sinkron Realtime</span>
         </button>
         <button type="button" onclick="handleLogout()" class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-white/[0.08] hover:border-rose-500/30 font-bold text-xs flex items-center justify-center gap-2 transition">
           <i data-lucide="log-out" class="w-4 h-4"></i><span>Keluar Akun</span>
@@ -248,10 +236,10 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <button type="button" id="headerSyncBtn" onclick="handleHeaderSyncClick()" title="Sinkronisasi Database Google Spreadsheet" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200/80 text-xs font-bold flex items-center gap-1.5 transition">
-              <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <button type="button" id="headerSyncBtn" onclick="handleHeaderSyncClick()" title="Status & Sinkronisasi Realtime Semua Perangkat" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition">
+              <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
               <i data-lucide="refresh-cw" id="headerSyncIcon" class="w-3.5 h-3.5"></i>
-              <span id="headerSyncText" class="hidden sm:inline">Lokal</span>
+              <span id="headerSyncText" class="hidden sm:inline">Menghubungkan...</span>
             </button>
             <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold flex items-center gap-1.5 transition lg:hidden">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Keluar</span>
@@ -945,22 +933,18 @@
           </div>
         </section>
 
-        <!-- 7. TAB MASTER DATA, SINKRONISASI SPREADSHEET & RBAC -->
+        <!-- 7. TAB MASTER DATA, DATABASE REALTIME & RBAC -->
         <section id="tab-master" class="tab-section hidden space-y-5">
           <div class="pb-3.5 border-b border-slate-200/80">
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-indigo-600 mb-0.5">System Governance, Cloud Sync &amp; RBAC</p>
-            <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Master Data &amp; <span class="italic text-indigo-800">Sinkronisasi Spreadsheet</span></h3>
-            <p class="text-xs text-slate-500 mt-0.5">Hubungkan database ke Google Spreadsheet, kelola hak akses, region jalur kirim supir berdasarkan toko, cabang, dan katalog produk</p>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-indigo-600 mb-0.5">System Governance, Realtime Database &amp; RBAC</p>
+            <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Master Data &amp; <span class="italic text-indigo-800">Database Realtime</span></h3>
+            <p class="text-xs text-slate-500 mt-0.5">Sinkronisasi database realtime lintas perangkat melalui Firebase Cloud Firestore, kelola hak akses, region jalur kirim supir, cabang, dan katalog produk</p>
           </div>
 
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-            <button type="button" onclick="switchMasterSubTab('sync')" data-subtab="sync" class="master-sub-btn px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 flex items-center gap-1.5">
-              <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>Sinkronisasi Spreadsheet</span>
-            </button>
-            <button type="button" onclick="switchMasterSubTab('firebase')" data-subtab="firebase" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0 flex items-center gap-1.5">
-              <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>
-              <span>Instal Firebase</span>
+            <button type="button" onclick="switchMasterSubTab('firebase')" data-subtab="firebase" class="master-sub-btn px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 flex items-center gap-1.5">
+              <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Database Realtime</span>
             </button>
             <button type="button" onclick="switchMasterSubTab('regions')" data-subtab="regions" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0 flex items-center gap-1.5">
               <i data-lucide="route" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -972,99 +956,8 @@
             <button type="button" onclick="switchMasterSubTab('products')" data-subtab="products" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Katalog Produk</button>
           </div>
 
-          <!-- Sub-tab SINKRONISASI GOOGLE SPREADSHEET -->
-          <div id="master-sub-sync" class="master-sub-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="lg:col-span-6 soft-card rounded-3xl p-5 sm:p-6 space-y-4 self-start">
-              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                  </span>
-                  <div>
-                    <h4 class="text-sm font-extrabold text-slate-900">Koneksi Google Spreadsheet</h4>
-                    <p class="text-[11px] text-slate-500">Sinkronisasi real-time antar HP SPG, SPV &amp; Gudang</p>
-                  </div>
-                </div>
-                <span id="syncPanelStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">Belum Terhubung</span>
-              </div>
-
-              <div class="space-y-1.5">
-                <label class="text-[11px] font-bold text-slate-700">URL Web App Google Apps Script</label>
-                <input type="url" id="sheetWebhookUrlInput" autocomplete="url" inputmode="url" spellcheck="false" placeholder="Tempel URL Web App: https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800" />
-                <p class="text-[10.5px] text-slate-500">Tempel URL Web App hasil Deploy Google Apps Script (akhiran /exec). Setelah ditempel, klik “Simpan & Uji Koneksi”.</p>
-              </div>
-
-              <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <div>
-                  <p class="text-xs font-bold text-slate-800">Auto-Sync Otomatis Saat Transaksi</p>
-                  <p class="text-[10.5px] text-slate-500">Otomatis kirim &amp; perbarui Spreadsheet setiap ada perubahan data</p>
-                </div>
-                <label class="inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="sheetAutoSyncCheckbox" onchange="saveSheetSyncSettings(false)" class="w-4 h-4 rounded text-indigo-600" />
-                </label>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button type="button" onclick="saveSheetSyncSettings(true)" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-                  <i data-lucide="plug-zap" class="w-4 h-4 text-amber-300"></i>
-                  <span>Simpan &amp; Uji Koneksi</span>
-                </button>
-                <button type="button" onclick="syncWithGoogleSheets('BOTH')" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                  <span>Sinkronkan Sekarang</span>
-                </button>
-              </div>
-
-              <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
-                <button type="button" onclick="syncWithGoogleSheets('PUSH')" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[11px] flex items-center justify-center gap-1.5">
-                  <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
-                  <span>Kirim Data ke Sheet (Push)</span>
-                </button>
-                <button type="button" onclick="syncWithGoogleSheets('PULL')" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-[11px] flex items-center justify-center gap-1.5">
-                  <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
-                  <span>Ambil dari Sheet (Pull)</span>
-                </button>
-              </div>
-
-              <div class="p-3 rounded-2xl bg-slate-900 text-slate-200 text-[11px] space-y-1">
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Status Sinkronisasi Terakhir:</span>
-                  <span id="lastSyncTimestampText" class="font-mono font-bold text-emerald-400">Belum pernah sync</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Sheet Tab Otomatis Dibuat:</span>
-                  <span class="font-semibold text-amber-300">Penjualan, Stok, Pengajuan_CO, Transfer_Cabang, Retur, Opname</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="lg:col-span-6 soft-card rounded-3xl p-5 sm:p-6 space-y-3.5">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h4 class="text-sm font-extrabold text-slate-900">Panduan &amp; Kode Google Apps Script</h4>
-                  <p class="text-[11px] text-slate-500">Tempelkan skrip ini ke Google Spreadsheet Anda agar sinkron otomatis</p>
-                </div>
-                <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-xs">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>Salin Kode</span>
-                </button>
-              </div>
-
-              <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside bg-amber-50/80 border border-amber-200/80 p-3 rounded-2xl">
-                <li>Buka <strong>Google Spreadsheet</strong> Anda, lalu klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
-                <li>Hapus kode lama, lalu <strong>Tempel (Paste)</strong> seluruh kode di bawah ini &amp; klik ikon <strong>Simpan (Save)</strong>.</li>
-                <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Kelola deployment, Edit, Versi baru (New version)</strong>.</li>
-                <li>Pilih jenis: <strong>Aplikasi Web (Web app)</strong>, Jalankan sebagai: <strong>Saya (Me)</strong>, Yang memiliki akses: <strong>Siapa saja (Anyone)</strong>.</li>
-                <li>Klik <strong>Terapkan</strong>, izinkan akses, lalu salin <strong>URL Aplikasi Web</strong> ke kolom di sebelah kiri.</li>
-                <li>Di editor Apps Script, pilih fungsi <strong>initDefaultPins</strong> lalu klik <strong>Jalankan</strong> sekali untuk memberi PIN awal <strong>123456</strong>.</li>
-              </ol>
-
-              <textarea id="appsScriptCodeBox" readonly rows="12" class="w-full p-3 bg-[#0b0e19] text-emerald-300 font-mono text-[10.5px] rounded-2xl border border-slate-800 leading-relaxed select-all"></textarea>
-            </div>
-          </div>
-
           <!-- Sub-tab INSTAL DATABASE OTOMATIS & BACKUP/RESTORE FIREBASE -->
-          <div id="master-sub-firebase" class="master-sub-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div id="master-sub-firebase" class="master-sub-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-6 soft-card rounded-3xl p-5 sm:p-6 space-y-4 self-start">
               <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
@@ -1091,8 +984,19 @@
                   <p class="text-[10.5px] text-slate-500">Otomatis perbarui Cloud Firestore setiap ada transaksi baru</p>
                 </div>
                 <label class="inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="fbAutoSyncCheckbox" checked onchange="localStorage.setItem('akio_fb_autosync', this.checked ? '1' : '0')" class="w-4 h-4 rounded text-amber-600" />
+                  <input type="checkbox" id="fbAutoSyncCheckbox" checked onchange="handleFbAutoSyncToggle(this.checked)" class="w-4 h-4 rounded text-amber-600" />
                 </label>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-900 text-slate-200 text-[11px] space-y-1">
+                <div class="flex justify-between gap-2">
+                  <span class="text-slate-400">Status Sinkronisasi Realtime:</span>
+                  <span id="lastSyncTimestampText" class="font-mono font-bold text-emerald-400">Menghubungkan...</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="text-slate-400">Koleksi Aktif:</span>
+                  <span class="font-semibold text-amber-300">sales, requests, transfers, pullouts, stockOpnames, stocks, movements, meta_state</span>
+                </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1128,7 +1032,7 @@
               <h4 class="text-sm font-extrabold text-slate-900">Log Instalasi &amp; Struktur Koleksi</h4>
               <div id="fbInstallLog" class="p-3.5 rounded-2xl bg-[#0b0e19] text-emerald-300 font-mono text-[11px] leading-relaxed min-h-[210px] max-h-72 overflow-y-auto space-y-1">
                 <p class="text-slate-400">// Siap menginstal struktur database ke Cloud Firestore...</p>
-                <p class="text-slate-400">// Path: /artifacts/{appId}/public/data/{collection}</p>
+                <p class="text-slate-400">// Path: /artifacts/{appId}/public/data/{collection} (Realtime aktif otomatis)</p>
               </div>
             </div>
           </div>
@@ -1139,7 +1043,7 @@
               <span class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></span>
               <div class="min-w-0 flex-1">
                 <h4 class="text-sm font-extrabold text-rose-900">Bersihkan History Input / Transaksi</h4>
-                <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, dan stock opname dari aplikasi serta Spreadsheet.</p>
+                <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, stock opname, dan pergerakan stok dari aplikasi serta database realtime Firebase di semua perangkat.</p>
                 <p class="text-[11px] text-slate-600 mt-1">Saldo stok seluruh toko dan gudang juga direset menjadi 0. Data master produk, toko/gudang, akun pengguna, hak akses, dan region tetap dipertahankan.</p>
               </div>
             </div>
@@ -1720,103 +1624,9 @@
 
   <script>
     const STORAGE_KEY = 'akio_consignment_v9_regions';
-    const SYNC_CFG_KEY = 'akio_sheet_sync_cfg_v1';
-    const CENTRAL_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyhJqvJ9QzGEkhVb5lEyolxjr6FUN8HG0UE0S5s6qqqai2GXK8e5NNmWA9zqVt9NM86Hw/exec';
 
     const DRIVER_OPTIONS = ['Fuji & Arift', 'Pak nat & Ahmad', 'Agus & Ryan', 'Aldy & Ahmad', 'iday', 'Sukron & Maulana'];
     const CUSTOM_DRIVERS_KEY = 'akio_custom_drivers_v1';
-
-    const GOOGLE_APPS_SCRIPT_TEMPLATE = `// Google Apps Script Backend — Akio Consignment v2
-// Deploy sebagai Web App (Execute as: Me, Access: Anyone)
-const SPREADSHEET_ID = ''; // Kosongkan jika script terikat ke Spreadsheet aktif
-
-function getDb() {
-  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
-}
-
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents || '{}');
-    const action = String(body.action || '').toUpperCase();
-    const ss = getDb();
-
-    if (action === 'PULL') {
-      const stateSheet = ss.getSheetByName('_STATE_JSON');
-      if (!stateSheet) return jsonOut({ status: 'ok', state: null });
-      const raw = stateSheet.getRange(1, 1).getValue();
-      return jsonOut({ status: 'ok', state: raw ? JSON.parse(raw) : null });
-    }
-
-    if (action === 'PUSH' && body.state) {
-      let stateSheet = ss.getSheetByName('_STATE_JSON') || ss.insertSheet('_STATE_JSON');
-      stateSheet.clear();
-      stateSheet.getRange(1, 1).setValue(JSON.stringify(body.state));
-      syncSheetTable(ss, 'Penjualan', ['ID', 'Tanggal', 'Store', 'Total Item', 'Total Rp', 'Petugas'],
-        (body.state.sales || []).map(s => [s.id, s.date, s.storeName || s.storeId, s.totalQty || 0, s.totalAmount || 0, s.createdBy || '']));
-      syncSheetTable(ss, 'Pengajuan_CO', ['ID', 'Tanggal', 'Store', 'Status', 'Supir', 'Tgl Kirim', 'Pemohon'],
-        (body.state.requests || []).map(r => [r.id, r.date, r.storeName || r.storeId, r.status, r.driverName || '', r.shippingDate || '', r.createdBy || '']));
-      syncSheetTable(ss, 'Transfer_Cabang', ['ID', 'Tanggal', 'Dari', 'Ke', 'Status', 'Alasan', 'Pemohon'],
-        (body.state.transfers || []).map(t => [t.id, t.date, t.fromStoreName || t.fromStoreId, t.toStoreName || t.toStoreId, t.status, t.reason || '', t.createdBy || '']));
-      syncSheetTable(ss, 'Retur', ['ID', 'Tanggal', 'Store', 'Tujuan', 'Status', 'Alasan', 'Pemohon'],
-        (body.state.pullouts || []).map(p => [p.id, p.date, p.storeName || p.storeId, p.destination || '', p.status, p.reason || '', p.createdBy || '']));
-      syncSheetTable(ss, 'Opname', ['ID', 'Store', 'Bulan', 'Sistem', 'Fisik', 'Selisih', 'Petugas'],
-        (body.state.stockOpnames || []).map(o => [o.id, o.storeName || o.storeId, o.month, o.totalSystem || 0, o.totalPhysical || 0, o.totalDiff || 0, o.createdBy || '']));
-      return jsonOut({ status: 'ok' });
-    }
-
-    if (action === 'LOGIN') {
-      const uname = String(body.username || '').trim().toLowerCase();
-      const pin = String(body.pin || '').trim();
-      const userSheet = ss.getSheetByName('Users');
-      if (!userSheet) return jsonOut({ status: 'fallback' });
-      const rows = userSheet.getDataRange().getValues();
-      for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]).toLowerCase() === uname && String(rows[i][1]) === pin) {
-          return jsonOut({
-            status: 'ok',
-            user: {
-              username: String(rows[i][0]),
-              fullName: String(rows[i][2]),
-              role: String(rows[i][3]),
-              storeId: String(rows[i][4] || 'ALL'),
-              areaScope: String(rows[i][5] || 'ALL'),
-              email: String(rows[i][6] || '')
-            }
-          });
-        }
-      }
-      return jsonOut({ status: 'error', message: 'Username atau PIN salah.' });
-    }
-
-    return jsonOut({ status: 'error', message: 'Action tidak dikenali.' });
-  } catch (err) {
-    return jsonOut({ status: 'error', message: String(err) });
-  }
-}
-
-function syncSheetTable(ss, name, headers, rows) {
-  let sh = ss.getSheetByName(name) || ss.insertSheet(name);
-  sh.clear();
-  sh.appendRow(headers);
-  if (rows && rows.length) sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
-}
-
-function initDefaultPins() {
-  const ss = getDb();
-  let sh = ss.getSheetByName('Users') || ss.insertSheet('Users');
-  if (sh.getLastRow() <= 1) {
-    sh.clear();
-    sh.appendRow(['username', 'pin', 'fullName', 'role', 'storeId', 'areaScope', 'email']);
-    sh.appendRow(['iman', '123456', 'Kepala Gudang Iman (Super Admin)', 'SUPERADMIN', 'ALL', 'ALL', '']);
-    sh.appendRow(['valen', '123456', 'Admin Valen (Dalam Kota • 28 Cabang)', 'ADMIN', 'ALL', 'DALAM_KOTA', '']);
-    sh.appendRow(['sholeh', '123456', 'Admin Sholeh (Luar Kota • 54 Cabang)', 'ADMIN', 'ALL', 'LUAR_KOTA', '']);
-    sh.appendRow(['gale', '123456', 'Supervisor Gale', 'SPV', 'ALL', 'ALL', '']);
-  }
-}
-
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
 
     function legacyStoreNameToUsername(storeName) {
       return String(storeName || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -2169,9 +1979,9 @@ function jsonOut(obj) {
     // Tidak mengisi data demo otomatis; saldo awal dikelola melalui Sinkronisasi atau Import Stock
 
     let state = loadState();
-    let syncConfig = loadSyncConfig();
     let isSyncingNow = false;
-    let autoSyncTimer = null;
+    let lastRealtimeSyncAt = '';
+    let fbConnectionStatus = 'CONNECTING';
     let currentUser = null;
     let activeTab = 'sales';
     let saleCart = [];
@@ -2293,7 +2103,6 @@ function jsonOut(obj) {
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        scheduleAutoSync();
       } catch (e) {
         showToast('Penyimpanan penuh, kurangi lampiran foto besar.', 'error');
       }
@@ -2323,7 +2132,7 @@ function jsonOut(obj) {
     function adjustStockQty(storeId, productId, delta) {
       if (!state.stocks[storeId]) state.stocks[storeId] = {};
       state.stocks[storeId][productId] = Math.max(0, Number(state.stocks[storeId][productId] || 0) + Number(delta || 0));
-      if (delta && typeof window.fbAdjustStockAtomic === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+      if (delta && typeof window.fbAdjustStockAtomic === 'function' && isFirebaseRealtimeEnabled()) {
         window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, productId, Number(delta || 0)).catch(() => {});
       }
     }
@@ -2346,7 +2155,7 @@ function jsonOut(obj) {
       };
       state.movements.unshift(movDoc);
       if (state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
-      if (typeof window.fbWriteDoc === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+      if (typeof window.fbWriteDoc === 'function' && isFirebaseRealtimeEnabled()) {
         window.fbWriteDoc(readFirebaseConfigInput(), 'movements', movDoc.id, movDoc).catch(() => {});
       }
     }
@@ -2577,156 +2386,233 @@ function jsonOut(obj) {
       }
     }
 
-    // ==================== CLOUD SYNC ====================
-    function loadSyncConfig() {
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-      return {
-        webhookUrl: String(saved.webhookUrl || CENTRAL_APPS_SCRIPT_URL || '').trim(),
-        autoSync: typeof saved.autoSync === 'boolean' ? saved.autoSync : false,
-        lastSyncAt: saved.lastSyncAt || ''
-      };
+    // ==================== REALTIME SYNC (FIREBASE FIRESTORE) ====================
+    function isFirebaseRealtimeEnabled() {
+      return localStorage.getItem('akio_fb_autosync') !== '0';
     }
-    function saveSyncConfig() {
+    function handleFbAutoSyncToggle(checked) {
+      localStorage.setItem('akio_fb_autosync', checked ? '1' : '0');
+      if (checked) {
+        showToast('Sinkronisasi realtime diaktifkan.');
+        startRealtimeEngine();
+      } else {
+        if (typeof window.stopFirebaseRealtimeListeners === 'function') window.stopFirebaseRealtimeListeners();
+        updateSyncStatusUI('OFFLINE', 'Realtime dijeda');
+        showToast('Sinkronisasi realtime dijeda sementara.', 'warn');
+      }
+    }
+    async function sha256Hex(text) {
       try {
-        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({
-          webhookUrl: syncConfig.webhookUrl || '',
-          autoSync: Boolean(syncConfig.autoSync),
-          lastSyncAt: syncConfig.lastSyncAt || ''
-        }));
-      } catch (e) {}
+        const enc = new TextEncoder().encode(String(text || ''));
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        return '';
+      }
     }
-    function updateSyncStatusUI(statusState = 'IDLE') {
-      const connected = Boolean(syncConfig.webhookUrl && syncConfig.webhookUrl.startsWith('https://'));
+    function updateSyncStatusUI(statusState = fbConnectionStatus, customMsg = '') {
+      fbConnectionStatus = statusState;
+      const hBtn = document.getElementById('headerSyncBtn');
       const hDot = document.getElementById('headerSyncDot');
       const hTxt = document.getElementById('headerSyncText');
       const hIcon = document.getElementById('headerSyncIcon');
-      if (hDot && hTxt) {
-        if (statusState === 'SYNCING') {
-          hDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
-          hTxt.textContent = 'Menyinkronkan...';
-          hIcon?.classList.add('animate-spin');
-        } else if (connected) {
-          hDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-          hTxt.textContent = 'Sync Siap';
-          hIcon?.classList.remove('animate-spin');
-        } else {
-          hDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-          hTxt.textContent = 'Lokal';
-          hIcon?.classList.remove('animate-spin');
-        }
-      }
-      const badge = document.getElementById('syncPanelStatusBadge');
-      const urlInp = document.getElementById('sheetWebhookUrlInput');
-      const autoChk = document.getElementById('sheetAutoSyncCheckbox');
+      const badge = document.getElementById('fbStatusBadge');
       const lastTxt = document.getElementById('lastSyncTimestampText');
-      const codeBox = document.getElementById('appsScriptCodeBox');
-      if (urlInp && document.activeElement !== urlInp) urlInp.value = syncConfig.webhookUrl || '';
-      if (autoChk) autoChk.checked = Boolean(syncConfig.autoSync);
-      if (lastTxt) lastTxt.textContent = syncConfig.lastSyncAt || 'Belum pernah sync';
-      if (codeBox && !codeBox.value) codeBox.value = GOOGLE_APPS_SCRIPT_TEMPLATE;
-      if (badge) {
-        badge.textContent = connected ? 'URL Terkonfigurasi' : 'Belum Terhubung';
-        badge.className = connected ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold' : 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold';
-      }
-    }
-    function handleHeaderSyncClick() {
-      if (!syncConfig.webhookUrl) {
-        if (isSuperAdminUser(currentUser)) { switchTab('master'); switchMasterSubTab('sync'); }
-        else showToast('Belum ada URL sinkronisasi Spreadsheet.', 'warn');
-        return;
-      }
-      syncWithGoogleSheets('BOTH', false);
-    }
-    async function saveAndPullFromLogin() {
-      const val = (document.getElementById('loginSheetWebhookInput')?.value || '').trim();
-      syncConfig.webhookUrl = val || CENTRAL_APPS_SCRIPT_URL;
-      saveSyncConfig();
-      await syncWithGoogleSheets('PULL', false);
-      document.getElementById('loginCloudSetupBox')?.classList.add('hidden');
-      pinRenderUser();
-    }
-    function saveSheetSyncSettings(testConnection = true) {
-      const val = (document.getElementById('sheetWebhookUrlInput')?.value || '').trim();
-      syncConfig.webhookUrl = val || CENTRAL_APPS_SCRIPT_URL;
-      syncConfig.autoSync = Boolean(document.getElementById('sheetAutoSyncCheckbox')?.checked);
-      saveSyncConfig();
-      updateSyncStatusUI('IDLE');
-      if (testConnection) syncWithGoogleSheets('BOTH', false);
-      else showToast(syncConfig.autoSync ? 'Auto-Sync Spreadsheet diaktifkan.' : 'Auto-Sync Spreadsheet dimatikan.');
-    }
-    function copyAppsScriptCode() {
-      const box = document.getElementById('appsScriptCodeBox');
-      if (!box) return;
-      box.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(box.value).then(() => showToast('Kode Google Apps Script berhasil disalin!')).catch(() => {
-          try { document.execCommand('copy'); showToast('Kode Google Apps Script berhasil disalin!'); } catch (e) { showToast('Silakan blok dan salin manual.', 'warn'); }
-        });
+
+      if (statusState === 'SYNCING' || statusState === 'CONNECTING') {
+        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        if (hTxt) hTxt.textContent = statusState === 'SYNCING' ? 'Menyinkronkan...' : 'Menghubungkan...';
+        if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition';
+        hIcon?.classList.add('animate-spin');
+        if (badge) { badge.textContent = statusState === 'SYNCING' ? 'Sinkronisasi...' : 'Menghubungkan'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold'; }
+      } else if (statusState === 'LIVE') {
+        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (hTxt) hTxt.textContent = 'Realtime';
+        if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-xs font-bold flex items-center gap-1.5 transition';
+        hIcon?.classList.remove('animate-spin');
+        if (badge) { badge.textContent = 'Realtime Aktif'; badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold'; }
       } else {
-        try { document.execCommand('copy'); showToast('Kode Google Apps Script berhasil disalin!'); } catch (e) { showToast('Silakan blok dan salin manual.', 'warn'); }
+        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        if (hTxt) hTxt.textContent = 'Offline';
+        if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold flex items-center gap-1.5 transition';
+        hIcon?.classList.remove('animate-spin');
+        if (badge) { badge.textContent = 'Offline / Dijeda'; badge.className = 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold'; }
+      }
+      if (lastTxt) {
+        lastTxt.textContent = customMsg || lastRealtimeSyncAt || (statusState === 'LIVE' ? 'Aktif (menunggu perubahan)' : statusState === 'OFFLINE' ? 'Tidak terhubung' : 'Menghubungkan...');
       }
     }
-    function rtSyncDoc(collectionName, docObj) {
-      if (!docObj || !docObj.id) return;
-      if (localStorage.getItem('akio_fb_autosync') === '0') return;
-      if (typeof window.fbWriteDoc === 'function') {
-        window.fbWriteDoc(readFirebaseConfigInput(), collectionName, String(docObj.id), docObj).catch(() => {});
-      }
+    window.onFirebaseSyncStatus = function (status, msg) {
+      if (status === 'LIVE') lastRealtimeSyncAt = formatStampTimestamp(new Date());
+      updateSyncStatusUI(status, msg || '');
+    };
+    function handleHeaderSyncClick() {
+      forceRealtimeResync();
     }
-    let metaSyncTimer = null;
-    function rtSyncMetaState() {
-      if (localStorage.getItem('akio_fb_autosync') === '0') return;
-      clearTimeout(metaSyncTimer);
-      metaSyncTimer = setTimeout(() => {
-        if (typeof window.fbWriteMetaState === 'function') {
-          window.fbWriteMetaState(readFirebaseConfigInput(), state).catch(() => {});
-        }
-      }, 300);
-    }
-    function scheduleAutoSync() {
-      clearTimeout(autoSyncTimer);
-      autoSyncTimer = setTimeout(() => {
-        if (syncConfig.webhookUrl && syncConfig.autoSync) syncWithGoogleSheets('PUSH', true);
-      }, 1800);
-    }
-    async function syncWithGoogleSheets(mode = 'BOTH', silent = false) {
-      const url = (syncConfig.webhookUrl || '').trim();
-      if (!url || !url.startsWith('https://')) {
-        if (!silent) showToast('Masukkan URL Web App HTTPS yang valid terlebih dahulu.', 'warn');
+    async function forceRealtimeResync(silent = false) {
+      if (!isFirebaseRealtimeEnabled()) {
+        if (!silent) showToast('Auto-Sync Firebase sedang dijeda. Aktifkan di Master Data > Database Realtime.', 'warn');
         return false;
       }
       if (isSyncingNow) return false;
       isSyncingNow = true;
       updateSyncStatusUI('SYNCING');
       try {
-        if (mode === 'PULL' || mode === 'BOTH') {
-          const pullRes = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'PULL' }) });
-          const pullData = await pullRes.json();
-          if (pullData && pullData.status === 'ok' && pullData.state) {
-            state = normalizeLoadedState(pullData.state);
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-            if (currentUser) refreshAllViews();
+        if (typeof window.pullStateFromFirebase === 'function') {
+          const pulled = await window.pullStateFromFirebase(readFirebaseConfigInput(), null);
+          if (pulled) {
+            mergeRemoteFullState(pulled);
+            lastRealtimeSyncAt = formatStampTimestamp(new Date());
+            updateSyncStatusUI('LIVE');
+            if (!silent) showToast('Data berhasil disinkronkan realtime dari Firebase!');
+          } else {
+            updateSyncStatusUI('LIVE');
+            if (!silent) showToast('Terhubung ke Firebase (belum ada snapshot di server).', 'warn');
           }
         }
-        if (mode === 'PUSH' || mode === 'BOTH') {
-          const lightState = JSON.parse(JSON.stringify(state));
-          (lightState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
-          const pushRes = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'PUSH', state: lightState }) });
-          const pushData = await pushRes.json();
-          if (pushData && pushData.status !== 'ok') throw new Error(pushData.message || 'Gagal menulis ke Spreadsheet');
-        }
-        syncConfig.lastSyncAt = formatStampTimestamp(new Date());
-        saveSyncConfig();
-        if (!silent) showToast('Database berhasil disinkronkan dengan Google Spreadsheet!');
+        startRealtimeEngine();
         return true;
       } catch (err) {
-        if (!silent) showToast('Tidak dapat menjangkau Spreadsheet (data tetap aman tersimpan lokal).', 'warn');
+        updateSyncStatusUI('OFFLINE', 'Gagal menjangkau Firebase');
+        if (!silent) showToast('Tidak dapat terhubung ke Firebase. Cek internet Anda.', 'warn');
         return false;
       } finally {
         isSyncingNow = false;
-        updateSyncStatusUI('IDLE');
       }
+    }
+    function mergeRemoteUsers(remoteUsers) {
+      if (!Array.isArray(remoteUsers)) return;
+      const localByUname = new Map((state.users || []).map(u => [String(u.username || '').toLowerCase(), u]));
+      state.users = remoteUsers.map(u => {
+        const key = String(u.username || '').toLowerCase();
+        const prev = localByUname.get(key);
+        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: u.pinHash || prev.pinHash } : u;
+      });
+      if (currentUser) {
+        const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
+        if (updatedMe) {
+          currentUser = { ...currentUser, ...updatedMe };
+          const hName = document.getElementById('headerUserName');
+          if (hName) hName.textContent = currentUser.fullName;
+          const hStore = document.getElementById('headerStoreBadge');
+          if (hStore) {
+            hStore.textContent = currentUser.role === 'SPG' && currentUser.storeId && currentUser.storeId !== 'ALL'
+              ? getLocationLabel(currentUser.storeId)
+              : getLocationLabel('ALL');
+          }
+          document.getElementById('headerCustomRbacBadge')?.classList.toggle('hidden', !state.userRbacOverrides?.[currentUser.username]);
+        }
+      }
+    }
+    function mergeRemoteFullState(pulled) {
+      if (!pulled || typeof pulled !== 'object') return;
+      const localUsers = (state.users || []).slice();
+      const localPins = new Map(localUsers.map(u => [String(u.username || '').toLowerCase(), u]));
+      const next = normalizeLoadedState(pulled);
+      next.users = (next.users || []).map(u => {
+        const prev = localPins.get(String(u.username || '').toLowerCase());
+        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: u.pinHash || prev.pinHash } : u;
+      });
+      state = next;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (currentUser) {
+        const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
+        if (updatedMe) currentUser = { ...currentUser, ...updatedMe };
+        applyRbacVisibility();
+        refreshAllViews();
+      } else {
+        pinRenderUser();
+      }
+    }
+    window.handleRealtimeBatchChange = handleRealtimeBatchChange;
+    function handleRealtimeBatchChange(col, docsMap, removedIds = []) {
+      let changed = false;
+      if (col === 'meta_state') {
+        const meta = docsMap.snapshot;
+        if (meta && typeof meta === 'object') {
+          if (Array.isArray(meta.stores)) { state.stores = meta.stores; changed = true; }
+          if (Array.isArray(meta.products)) { state.products = meta.products; changed = true; }
+          if (Array.isArray(meta.regions)) { state.regions = meta.regions; changed = true; }
+          if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
+          if (meta.rbac && typeof meta.rbac === 'object') {
+            ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG'].forEach(r => {
+              if (meta.rbac[r]) state.rbac[r] = normalizeRolePermEntry(meta.rbac[r], r);
+            });
+            changed = true;
+          }
+          if (meta.userRbacOverrides && typeof meta.userRbacOverrides === 'object') {
+            state.userRbacOverrides = meta.userRbacOverrides;
+            changed = true;
+          }
+          if (Array.isArray(meta.users)) {
+            mergeRemoteUsers(meta.users);
+            changed = true;
+          }
+          if (changed) {
+            if (currentUser) {
+              populateAllStoreDropdowns();
+              populateRegionDropdowns();
+              applyRbacVisibility();
+            } else {
+              pinRenderUser();
+            }
+          }
+        }
+      } else if (col === 'stocks') {
+        if (!state.stocks || typeof state.stocks !== 'object') state.stocks = {};
+        Object.entries(docsMap || {}).forEach(([sid, data]) => {
+          state.stocks[sid] = (data && typeof data.items === 'object') ? data.items : (data || {});
+          changed = true;
+        });
+        (removedIds || []).forEach(sid => {
+          if (Object.prototype.hasOwnProperty.call(state.stocks, sid)) {
+            delete state.stocks[sid];
+            changed = true;
+          }
+        });
+      } else if (Array.isArray(state[col])) {
+        const byId = new Map(state[col].map(x => [String(x.id), x]));
+        Object.values(docsMap || {}).forEach(docObj => {
+          if (docObj && docObj.id) { byId.set(String(docObj.id), docObj); changed = true; }
+        });
+        (removedIds || []).forEach(rid => {
+          if (byId.delete(String(rid))) changed = true;
+        });
+        if (changed) {
+          state[col] = Array.from(byId.values()).sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
+          if (col === 'movements' && state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
+        }
+      }
+      if (changed) {
+        lastRealtimeSyncAt = formatStampTimestamp(new Date());
+        updateSyncStatusUI('LIVE');
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        scheduleRealtimeUiRefresh();
+      }
+    }
+    function startRealtimeEngine() {
+      if (!isFirebaseRealtimeEnabled()) return;
+      if (typeof window.startFirebaseRealtimeListeners !== 'function') return;
+      window.startFirebaseRealtimeListeners(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {
+        updateSyncStatusUI('OFFLINE', 'Gagal menghubungkan ke Firebase');
+      });
+    }
+    function rtSyncDoc(collectionName, docObj) {
+      if (!docObj || !docObj.id) return;
+      if (!isFirebaseRealtimeEnabled()) return;
+      if (typeof window.fbWriteDoc === 'function') {
+        window.fbWriteDoc(readFirebaseConfigInput(), collectionName, String(docObj.id), docObj).catch(() => {});
+      }
+    }
+    let metaSyncTimer = null;
+    function rtSyncMetaState() {
+      if (!isFirebaseRealtimeEnabled()) return;
+      clearTimeout(metaSyncTimer);
+      metaSyncTimer = setTimeout(() => {
+        if (typeof window.fbWriteMetaState === 'function') {
+          window.fbWriteMetaState(readFirebaseConfigInput(), state).catch(() => {});
+        }
+      }, 250);
     }
 
     // ==================== FIREBASE HELPERS ====================
@@ -2930,17 +2816,14 @@ function jsonOut(obj) {
       pinBusy = true;
       const entered = pinVal;
       const matchedUser = pinFindUser(pinUser);
-      const local = (matchedUser && String(matchedUser.pin || matchedUser.password || '123456') === entered) ? matchedUser : null;
-      if (local) return pinSuccess(local);
-
-      const url = (syncConfig.webhookUrl || '').trim();
-      if (url.startsWith('https://')) {
-        pinMsg('Memverifikasi PIN ke server...', 'text-indigo-600');
-        try {
-          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'LOGIN', username: pinUser, pin: entered }) });
-          const data = await res.json();
-          if (data && data.status === 'ok' && data.user) return pinSuccess(data.user);
-        } catch (err) {}
+      if (matchedUser) {
+        if (matchedUser.pinHash) {
+          const enteredHash = await sha256Hex(entered);
+          if (enteredHash && enteredHash === matchedUser.pinHash) return pinSuccess(matchedUser);
+        }
+        const localPin = String(matchedUser.pin || matchedUser.password || '');
+        if (localPin && localPin === entered) return pinSuccess(matchedUser);
+        if (!matchedUser.pinHash && !localPin && entered === '123456') return pinSuccess(matchedUser);
       }
       return pinFail('Username atau PIN yang Anda masukkan salah.');
     }
@@ -3017,69 +2900,10 @@ function jsonOut(obj) {
       const allowedTabs = MENU_PERMISSION_SCHEMA.map(m => m.menuId).filter(id => hasMenuAccess(id));
       const nextTab = allowedTabs.includes(activeTab) ? activeTab : (allowedTabs[0] || 'inventory');
       switchTab(nextTab);
-      updateSyncStatusUI('IDLE');
+      updateSyncStatusUI(fbConnectionStatus);
       updateNavBadges();
       safeRenderIcons();
-      if (typeof window.startFirebaseRealtimeListeners === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
-        window.startFirebaseRealtimeListeners(readFirebaseConfigInput(), (col, docsMap) => {
-          let changed = false;
-          if (col === 'meta_state') {
-            const meta = docsMap.snapshot;
-            if (meta && typeof meta === 'object') {
-              if (Array.isArray(meta.stores)) { state.stores = meta.stores; changed = true; }
-              if (Array.isArray(meta.products)) { state.products = meta.products; changed = true; }
-              if (Array.isArray(meta.regions)) { state.regions = meta.regions; changed = true; }
-              if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
-              if (meta.rbac && typeof meta.rbac === 'object') {
-                ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG'].forEach(r => {
-                  if (meta.rbac[r]) state.rbac[r] = normalizeRolePermEntry(meta.rbac[r], r);
-                });
-                changed = true;
-              }
-              if (meta.userRbacOverrides && typeof meta.userRbacOverrides === 'object') {
-                state.userRbacOverrides = meta.userRbacOverrides;
-                changed = true;
-              }
-              if (Array.isArray(meta.users)) {
-                const localByUname = new Map((state.users || []).map(u => [String(u.username || '').toLowerCase(), u]));
-                state.users = meta.users.map(u => {
-                  const key = String(u.username || '').toLowerCase();
-                  const prev = localByUname.get(key);
-                  return prev ? { ...prev, ...u, pin: u.pin || prev.pin, password: u.password || prev.password, pinHash: u.pinHash || prev.pinHash } : u;
-                });
-                if (currentUser) {
-                  const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
-                  if (updatedMe) currentUser = { ...currentUser, ...updatedMe };
-                }
-                changed = true;
-              }
-              if (changed) {
-                populateAllStoreDropdowns();
-                populateRegionDropdowns();
-                applyRbacVisibility();
-              }
-            }
-          } else if (col === 'stocks') {
-            Object.entries(docsMap).forEach(([sid, data]) => {
-              state.stocks[sid] = data.items || data;
-              changed = true;
-            });
-          } else if (Array.isArray(state[col])) {
-            const byId = new Map(state[col].map(x => [String(x.id), x]));
-            Object.values(docsMap).forEach(docObj => {
-              if (docObj && docObj.id) { byId.set(String(docObj.id), docObj); changed = true; }
-            });
-            if (changed) {
-              state[col] = Array.from(byId.values()).sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
-              if (col === 'movements' && state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
-            }
-          }
-          if (changed) {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-            scheduleRealtimeUiRefresh();
-          }
-        }).catch(() => {});
-      }
+      startRealtimeEngine();
     }
     const scheduleRealtimeUiRefresh = debounce(() => { if (currentUser) refreshAllViews(); }, 150);
 
@@ -3150,7 +2974,11 @@ function jsonOut(obj) {
     }
 
     function handleLogout() {
-      if (typeof window.stopFirebaseRealtimeListeners === 'function') window.stopFirebaseRealtimeListeners();
+      if (typeof window.startFirebaseMetaListener === 'function' && isFirebaseRealtimeEnabled()) {
+        window.startFirebaseMetaListener(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {});
+      } else if (typeof window.stopFirebaseRealtimeListeners === 'function') {
+        window.stopFirebaseRealtimeListeners();
+      }
       stopBarcodeScanner();
       closeDirectCamera();
       currentUser = null;
@@ -4500,7 +4328,7 @@ function jsonOut(obj) {
         if (!state.stocks[storeId]) state.stocks[storeId] = {};
         state.stocks[storeId][it.productId] = it.physicalQty;
         if (delta !== 0) {
-          if (typeof window.fbAdjustStockAtomic === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+          if (typeof window.fbAdjustStockAtomic === 'function' && isFirebaseRealtimeEnabled()) {
             window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, it.productId, delta).catch(() => {});
           }
           logStockMovement({ type: 'ADJUSTMENT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: delta, note: `Stock Opname ${month} (${it.note || 'Penyesuaian'})`, date: doc.date });
@@ -4584,7 +4412,7 @@ function jsonOut(obj) {
 
     // ==================== 7. TAB MASTER DATA & SYNC ====================
     function renderMasterTab() {
-      updateSyncStatusUI('IDLE');
+      updateSyncStatusUI(fbConnectionStatus);
       renderMasterRegionsList();
       renderRegionStoreChecklist();
       renderRbacEditor();
@@ -4624,11 +4452,23 @@ function jsonOut(obj) {
     }
     function clearTransactionHistory() {
       if (!isSuperAdminUser(currentUser)) { showToast('Hanya Super Admin yang dapat membersihkan history input.', 'error'); return; }
-      openConfirmModal('Bersihkan Semua History Input', 'Semua history penjualan, C.O, transfer, pullout/retur, stock opname, pergerakan stok, dan saldo stok akan dihapus permanen. Lanjutkan?', () => {
+      openConfirmModal('Bersihkan Semua History Input', 'Semua history penjualan, C.O, transfer, pullout/retur, stock opname, pergerakan stok, dan saldo stok akan dihapus permanen di semua perangkat. Lanjutkan?', async () => {
         state.sales = []; state.requests = []; state.transfers = []; state.pullouts = []; state.stockOpnames = []; state.movements = []; state.stocks = {};
         saveState();
         refreshAllViews();
-        showToast('Seluruh history transaksi & saldo stok berhasil direset ke 0.');
+        if (typeof window.fbClearCollections === 'function' && isFirebaseRealtimeEnabled()) {
+          try {
+            updateSyncStatusUI('SYNCING');
+            await window.fbClearCollections(readFirebaseConfigInput(), ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'movements', 'stocks']);
+            updateSyncStatusUI('LIVE');
+            showToast('Seluruh history transaksi & saldo stok berhasil direset di semua perangkat.');
+          } catch (err) {
+            updateSyncStatusUI('OFFLINE', 'Gagal reset di Firebase');
+            showToast('History lokal direset, namun gagal membersihkan di Firebase.', 'warn');
+          }
+        } else {
+          showToast('Seluruh history transaksi & saldo stok berhasil direset ke 0.');
+        }
       });
     }
     function downloadFullDataBackup() {
@@ -4650,7 +4490,13 @@ function jsonOut(obj) {
           (state.users || []).forEach(u => { if (!u.pin) u.pin = localPins.get(String(u.username).toLowerCase()) || '123456'; });
           saveState();
           refreshAllViews();
-          showToast('Data berhasil dipulihkan dari backup JSON!');
+          if (typeof window.pushStateToFirebase === 'function' && isFirebaseRealtimeEnabled()) {
+            window.pushStateToFirebase(readFirebaseConfigInput(), state, appendFirebaseLog)
+              .then(() => showToast('Data dipulihkan & disinkronkan realtime ke semua perangkat!'))
+              .catch(() => showToast('Data dipulihkan lokal, gagal kirim ke Firebase.', 'warn'));
+          } else {
+            showToast('Data berhasil dipulihkan dari backup JSON!');
+          }
         } catch (err) {
           showToast('File JSON backup tidak valid.', 'error');
         }
@@ -4702,7 +4548,14 @@ function jsonOut(obj) {
           logStockMovement({ type: 'IMPORT', docId: generateDocId('IMP'), storeId: 'WH-PUSAT', productId: 'ALL', productName: `Import Snapshot (${matchedCount} baris)`, qtyChange: 0, note: file.name, date: todayISO() });
           saveState();
           refreshAllViews();
-          showToast(`Berhasil import & mengganti saldo stok (${matchedCount} baris cocok)!`);
+          if (typeof window.fbReplaceStocks === 'function' && isFirebaseRealtimeEnabled()) {
+            updateSyncStatusUI('SYNCING');
+            window.fbReplaceStocks(readFirebaseConfigInput(), newStocks)
+              .then(() => { updateSyncStatusUI('LIVE'); showToast(`Berhasil import & sinkron realtime saldo stok (${matchedCount} baris)!`); })
+              .catch(() => { updateSyncStatusUI('OFFLINE', 'Gagal kirim stok'); showToast(`Stok lokal diganti (${matchedCount} baris), gagal kirim ke Firebase.`, 'warn'); });
+          } else {
+            showToast(`Berhasil import & mengganti saldo stok (${matchedCount} baris cocok)!`);
+          }
         } catch (err) {
           showToast('Gagal import file stok: ' + (err.message || ''), 'error');
         }
@@ -5127,7 +4980,7 @@ function jsonOut(obj) {
       document.getElementById('masterUserStoreId').value = u.storeId || 'ALL';
       toggleUserStoreSelect();
     }
-    function handleSaveUser() {
+    async function handleSaveUser() {
       if (!guardFeature('master.users.manage')) return;
       const fullName = document.getElementById('masterUserFullname')?.value.trim();
       const username = (document.getElementById('masterUserUsername')?.value || '').trim().toLowerCase();
@@ -5140,9 +4993,13 @@ function jsonOut(obj) {
       const existing = (state.users || []).find(u => u.username === username);
       if (existing) {
         Object.assign(existing, { fullName, role, email, areaScope, storeId });
-        if (pin && /^\d{6}$/.test(pin)) existing.pin = pin;
+        if (pin && /^\d{6}$/.test(pin)) {
+          existing.pin = pin;
+          existing.pinHash = await sha256Hex(pin);
+        }
       } else {
-        state.users.push({ username, email, pin: (/^\d{6}$/.test(pin) ? pin : '123456'), fullName, role, storeId, areaScope });
+        const finalPin = /^\d{6}$/.test(pin) ? pin : '123456';
+        state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope });
       }
       document.getElementById('masterUserEditUsername').value = '';
       document.getElementById('masterUserFullname').value = '';
@@ -5678,8 +5535,16 @@ function jsonOut(obj) {
     // ==================== INIT ====================
     document.addEventListener('DOMContentLoaded', () => {
       try { const last = localStorage.getItem('akio_last_user'); if (last) pinUser = String(last).toLowerCase(); } catch (e) {}
+      if (localStorage.getItem('akio_fb_autosync') === null) localStorage.setItem('akio_fb_autosync', '1');
       const fbChk = document.getElementById('fbAutoSyncCheckbox');
-      if (fbChk) fbChk.checked = localStorage.getItem('akio_fb_autosync') === '1';
+      if (fbChk) fbChk.checked = isFirebaseRealtimeEnabled();
+      window.addEventListener('online', () => { if (isFirebaseRealtimeEnabled()) { updateSyncStatusUI('SYNCING'); startRealtimeEngine(); } });
+      window.addEventListener('offline', () => updateSyncStatusUI('OFFLINE', 'Tidak ada koneksi internet'));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser && isFirebaseRealtimeEnabled()) {
+          startRealtimeEngine();
+        }
+      });
 
       const invSearch = document.getElementById('inventorySearchInput');
       if (invSearch) invSearch.oninput = debounce(() => renderInventoryTab(), 250);
@@ -5691,7 +5556,7 @@ function jsonOut(obj) {
       pinRender();
       pinShowUserForm(true);
       toggleUserStoreSelect();
-      updateSyncStatusUI('IDLE');
+      updateSyncStatusUI(fbConnectionStatus);
       safeRenderIcons();
     });
 
@@ -5702,7 +5567,7 @@ function jsonOut(obj) {
     import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, getDoc, getDocs, setDoc, collection, onSnapshot, increment, serverTimestamp, writeBatch
+      doc, getDoc, getDocs, setDoc, deleteDoc, collection, onSnapshot, increment, serverTimestamp, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_USER_FIREBASE_CONFIG = {
@@ -5718,6 +5583,10 @@ function jsonOut(obj) {
     let cachedDbInstance = null;
     let cachedCtxPromise = null;
     let activeRealtimeUnsubs = [];
+
+    function reportStatus(status, msg) {
+      if (typeof window.onFirebaseSyncStatus === 'function') window.onFirebaseSyncStatus(status, msg);
+    }
 
     function withTimeout(promise, ms, errMsg) {
       return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(errMsg)), ms))]);
@@ -5754,14 +5623,52 @@ function jsonOut(obj) {
       return run;
     }
 
-    // Tulis 1 dokumen tunggal secara instan tanpa menimpa dokumen pengguna lain (aman 500 user bersamaan)
     window.fbWriteDoc = async function (customConfig, colName, docId, payload) {
       const { db, appId } = await getFirebaseContext(customConfig);
       const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, String(docId));
       await setDoc(ref, { ...payload, _updatedAt: serverTimestamp() }, { merge: true });
+      reportStatus('LIVE');
     };
 
-    // Update stok atomik dengan Firestore increment() — zero race condition walau 500 user transaksi bersamaan
+    window.fbDeleteDoc = async function (customConfig, colName, docId) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, String(docId)));
+      reportStatus('LIVE');
+    };
+
+    window.fbClearCollections = async function (customConfig, colNames = []) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      for (const colName of colNames) {
+        const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', colName));
+        if (snap.empty) continue;
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+      }
+      reportStatus('LIVE');
+    };
+
+    window.fbReplaceStocks = async function (customConfig, stocksMap) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const baseRef = collection(db, 'artifacts', appId, 'public', 'data', 'stocks');
+      const snap = await getDocs(baseRef);
+      const nextKeys = new Set(Object.keys(stocksMap || {}));
+      const batch = writeBatch(db);
+      snap.docs.forEach(d => { if (!nextKeys.has(d.id)) batch.delete(d.ref); });
+      Object.entries(stocksMap || {}).forEach(([storeId, items]) => {
+        batch.set(doc(baseRef, String(storeId)), {
+          storeId: String(storeId),
+          items: items || {},
+          updatedAt: serverTimestamp()
+        });
+      });
+      await batch.commit();
+      reportStatus('LIVE');
+    };
+
     window.fbAdjustStockAtomic = async function (customConfig, storeId, productId, delta) {
       const d = Number(delta || 0);
       if (!d || !storeId || !productId) return;
@@ -5772,66 +5679,88 @@ function jsonOut(obj) {
         items: { [String(productId)]: increment(d) },
         updatedAt: serverTimestamp()
       }, { merge: true });
+      reportStatus('LIVE');
     };
 
-    // Listener realtime inkremental (hanya membaca perubahan terbaru via docChanges)
     window.stopFirebaseRealtimeListeners = function () {
       activeRealtimeUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
       activeRealtimeUnsubs = [];
     };
 
+    function sanitizeUsersForCloud(users) {
+      const clean = JSON.parse(JSON.stringify(users || []));
+      clean.forEach(u => { delete u.pin; delete u.password; });
+      return clean;
+    }
+
     window.fbWriteMetaState = async function (customConfig, appState) {
       const { db, appId } = await getFirebaseContext(customConfig);
-      const cleanUsers = JSON.parse(JSON.stringify(appState.users || []));
-      cleanUsers.forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
       const ref = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
       await setDoc(ref, {
         updatedAt: new Date().toISOString(),
         stores: appState.stores || [],
         products: appState.products || [],
         regions: appState.regions || [],
-        users: cleanUsers,
+        users: sanitizeUsersForCloud(appState.users),
         rbac: appState.rbac || {},
         userRbacOverrides: appState.userRbacOverrides || {},
         inventoryImports: appState.inventoryImports || []
       }, { merge: true });
+      reportStatus('LIVE');
+    };
+
+    window.startFirebaseMetaListener = async function (customConfig, onBatchChange) {
+      window.stopFirebaseRealtimeListeners();
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
+      const unsubMeta = onSnapshot(metaRef, { includeMetadataChanges: false }, (snap) => {
+        reportStatus('LIVE');
+        if (!snap.exists()) return;
+        if (typeof onBatchChange === 'function') {
+          onBatchChange('meta_state', { snapshot: snap.data() }, []);
+        }
+      }, () => reportStatus('OFFLINE', 'Koneksi realtime terputus'));
+      activeRealtimeUnsubs.push(unsubMeta);
     };
 
     window.startFirebaseRealtimeListeners = async function (customConfig, onBatchChange) {
       window.stopFirebaseRealtimeListeners();
+      reportStatus('CONNECTING');
       const { db, appId } = await getFirebaseContext(customConfig);
       const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'stocks', 'movements'];
       cols.forEach(colName => {
         const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
         const unsub = onSnapshot(colRef, (snap) => {
-          if (snap.empty) return;
+          reportStatus('LIVE');
           const updates = {};
+          const removals = [];
           snap.docChanges().forEach(ch => {
             if (ch.type === 'added' || ch.type === 'modified') {
               updates[ch.doc.id] = ch.doc.data();
+            } else if (ch.type === 'removed') {
+              removals.push(ch.doc.id);
             }
           });
-          if (Object.keys(updates).length && typeof onBatchChange === 'function') {
-            onBatchChange(colName, updates);
+          if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
+            onBatchChange(colName, updates, removals);
           }
-        }, () => {});
+        }, () => reportStatus('OFFLINE', 'Gagal mendengar pembaruan'));
         activeRealtimeUnsubs.push(unsub);
       });
       const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
       const unsubMeta = onSnapshot(metaRef, (snap) => {
+        reportStatus('LIVE');
         if (!snap.exists()) return;
         if (typeof onBatchChange === 'function') {
-          onBatchChange('meta_state', { snapshot: snap.data() });
+          onBatchChange('meta_state', { snapshot: snap.data() }, []);
         }
-      }, () => {});
+      }, () => reportStatus('OFFLINE', 'Gagal mendengar master data'));
       activeRealtimeUnsubs.push(unsubMeta);
     };
 
-    // Simpan entitas transaksi & stok ke koleksi terpisah (bebas limit 1 MB & aman 500 user)
     async function writeSplitCollections(db, appId, cleanState, logFn) {
       const base = (col) => collection(db, 'artifacts', appId, 'public', 'data', col);
 
-      // Master metadata ringan (tanpa menumpuk array transaksi besar)
       await withTimeout(setDoc(doc(base('meta_state'), 'snapshot'), {
         updatedAt: new Date().toISOString(),
         stores: cleanState.stores || [],
@@ -5843,36 +5772,44 @@ function jsonOut(obj) {
         inventoryImports: cleanState.inventoryImports || []
       }), 15000, 'Timeout menyimpan meta_state.');
 
-      // Koleksi transaksi terpisah (1 dokumen = 1 transaksi)
       const entityCollections = [
         ['sales', cleanState.sales || []],
         ['requests', cleanState.requests || []],
         ['transfers', cleanState.transfers || []],
         ['pullouts', cleanState.pullouts || []],
-        ['stockOpnames', cleanState.stockOpnames || []]
+        ['stockOpnames', cleanState.stockOpnames || []],
+        ['movements', (cleanState.movements || []).slice(0, 500)]
       ];
       for (const [colName, items] of entityCollections) {
         if (!items.length) continue;
-        await Promise.all(items.map((item, idx) =>
-          setDoc(doc(base(colName), String(item.id || `${colName}_${idx}`)), item)
-        ));
+        for (let i = 0; i < items.length; i += 400) {
+          const batch = writeBatch(db);
+          items.slice(i, i + 400).forEach((item, idx) => {
+            batch.set(doc(base(colName), String(item.id || `${colName}_${i + idx}`)), item);
+          });
+          await batch.commit();
+        }
         if (typeof logFn === 'function') logFn(`Koleksi ${colName} tersinkron (${items.length} dokumen).`);
       }
 
-      // Koleksi saldo stok per toko: stocks/{storeId}
       const stockEntries = Object.entries(cleanState.stocks || {});
       if (stockEntries.length) {
-        await Promise.all(stockEntries.map(([storeId, storeStockObj]) =>
-          setDoc(doc(base('stocks'), String(storeId)), { storeId, items: storeStockObj || {}, updatedAt: new Date().toISOString() })
-        ));
+        for (let i = 0; i < stockEntries.length; i += 400) {
+          const batch = writeBatch(db);
+          stockEntries.slice(i, i + 400).forEach(([storeId, storeStockObj]) => {
+            batch.set(doc(base('stocks'), String(storeId)), { storeId, items: storeStockObj || {}, updatedAt: serverTimestamp() });
+          });
+          await batch.commit();
+        }
         if (typeof logFn === 'function') logFn(`Koleksi stocks tersinkron (${stockEntries.length} toko).`);
       }
+      reportStatus('LIVE');
     }
 
     window.pushStateToFirebase = async function (customConfig, appState, logFn) {
       const { db, appId } = await getFirebaseContext(customConfig);
       const cleanState = JSON.parse(JSON.stringify(appState));
-      (cleanState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
+      cleanState.users = sanitizeUsersForCloud(cleanState.users);
       await writeSplitCollections(db, appId, cleanState, logFn);
       if (typeof logFn === 'function') logFn('Auto-sync: koleksi terpisah Firebase diperbarui.');
     };
@@ -5882,47 +5819,41 @@ function jsonOut(obj) {
       const { db, appId, user } = await getFirebaseContext(customConfig);
       logFn(`Terautentikasi sebagai UID: ${user.uid}`);
       const cleanState = JSON.parse(JSON.stringify(appState));
-      (cleanState.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
-      logFn('Menulis koleksi terpisah ke Cloud Firestore (Skala 500 User)...', 'text-amber-300');
+      cleanState.users = sanitizeUsersForCloud(cleanState.users);
+      logFn('Menulis koleksi terpisah ke Cloud Firestore (Realtime Multi-Perangkat)...', 'text-amber-300');
       await writeSplitCollections(db, appId, cleanState, logFn);
-      for (const [colName, items] of [['stores', cleanState.stores || []], ['products', cleanState.products || []], ['regions', cleanState.regions || []]]) {
-        let count = 0;
-        for (const item of items) {
-          await withTimeout(setDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, String(item.id || `item_${count}`)), item), 15000, `Timeout menulis ${colName}.`);
-          count++;
-        }
-        logFn(`Koleksi ${colName} terinstal (${count} dokumen).`);
-      }
-      logFn('SELESAI! Database Firebase (koleksi terpisah + offline cache) siap digunakan.', 'text-emerald-400 font-bold');
+      logFn('SELESAI! Database Firebase realtime siap digunakan di semua perangkat.', 'text-emerald-400 font-bold');
     };
 
     window.pullStateFromFirebase = async function (customConfig, logFn) {
-      logFn('Menarik data dari koleksi terpisah Firebase Firestore...', 'text-amber-300');
+      if (typeof logFn === 'function') logFn('Menarik data dari koleksi terpisah Firebase Firestore...', 'text-amber-300');
       const { db, appId } = await getFirebaseContext(customConfig);
       const base = (col) => collection(db, 'artifacts', appId, 'public', 'data', col);
 
       const metaSnap = await withTimeout(getDoc(doc(base('meta_state'), 'snapshot')), 15000, 'Timeout menarik meta_state.');
-      if (!metaSnap.exists()) { logFn('Dokumen meta_state/snapshot belum ditemukan.', 'text-amber-300'); return null; }
+      if (!metaSnap.exists()) {
+        if (typeof logFn === 'function') logFn('Dokumen meta_state/snapshot belum ditemukan.', 'text-amber-300');
+        return null;
+      }
       const merged = { ...metaSnap.data() };
 
-      // Tarik seluruh koleksi transaksi terpisah
-      for (const colName of ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames']) {
+      for (const colName of ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'movements']) {
         const snap = await withTimeout(getDocs(base(colName)), 15000, `Timeout menarik ${colName}.`);
-        if (!snap.empty) merged[colName] = snap.docs.map(d => d.data());
+        merged[colName] = snap.empty ? [] : snap.docs.map(d => d.data());
       }
 
-      // Tarik koleksi saldo stok per toko
       const stocksSnap = await withTimeout(getDocs(base('stocks')), 15000, 'Timeout menarik stocks.');
+      const stocksMap = {};
       if (!stocksSnap.empty) {
-        const stocksMap = {};
         stocksSnap.docs.forEach(d => {
           const data = d.data();
-          stocksMap[data.storeId || d.id] = data.items || data;
+          stocksMap[data.storeId || d.id] = (data && typeof data.items === 'object') ? data.items : (data || {});
         });
-        merged.stocks = stocksMap;
       }
+      merged.stocks = stocksMap;
 
-      logFn('Seluruh koleksi terpisah berhasil ditarik dari Firebase.', 'text-emerald-400 font-bold');
+      if (typeof logFn === 'function') logFn('Seluruh koleksi terpisah berhasil ditarik dari Firebase.', 'text-emerald-400 font-bold');
+      reportStatus('LIVE');
       return merged;
     };
 
@@ -5935,6 +5866,10 @@ function jsonOut(obj) {
       const result = await signInWithPopup(auth, provider);
       return result.user;
     };
+
+    if (localStorage.getItem('akio_fb_autosync') !== '0' && typeof window.handleRealtimeBatchChange === 'function') {
+      window.startFirebaseMetaListener(null, window.handleRealtimeBatchChange).catch(() => reportStatus('OFFLINE', 'Offline'));
+    }
   </script>
 </body>
 </html>
