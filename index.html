@@ -2674,6 +2674,16 @@ function jsonOut(obj) {
         window.fbWriteDoc(readFirebaseConfigInput(), collectionName, String(docObj.id), docObj).catch(() => {});
       }
     }
+    let metaSyncTimer = null;
+    function rtSyncMetaState() {
+      if (localStorage.getItem('akio_fb_autosync') === '0') return;
+      clearTimeout(metaSyncTimer);
+      metaSyncTimer = setTimeout(() => {
+        if (typeof window.fbWriteMetaState === 'function') {
+          window.fbWriteMetaState(readFirebaseConfigInput(), state).catch(() => {});
+        }
+      }, 300);
+    }
     function scheduleAutoSync() {
       clearTimeout(autoSyncTimer);
       autoSyncTimer = setTimeout(() => {
@@ -3013,7 +3023,43 @@ function jsonOut(obj) {
       if (typeof window.startFirebaseRealtimeListeners === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
         window.startFirebaseRealtimeListeners(readFirebaseConfigInput(), (col, docsMap) => {
           let changed = false;
-          if (col === 'stocks') {
+          if (col === 'meta_state') {
+            const meta = docsMap.snapshot;
+            if (meta && typeof meta === 'object') {
+              if (Array.isArray(meta.stores)) { state.stores = meta.stores; changed = true; }
+              if (Array.isArray(meta.products)) { state.products = meta.products; changed = true; }
+              if (Array.isArray(meta.regions)) { state.regions = meta.regions; changed = true; }
+              if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
+              if (meta.rbac && typeof meta.rbac === 'object') {
+                ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG'].forEach(r => {
+                  if (meta.rbac[r]) state.rbac[r] = normalizeRolePermEntry(meta.rbac[r], r);
+                });
+                changed = true;
+              }
+              if (meta.userRbacOverrides && typeof meta.userRbacOverrides === 'object') {
+                state.userRbacOverrides = meta.userRbacOverrides;
+                changed = true;
+              }
+              if (Array.isArray(meta.users)) {
+                const localByUname = new Map((state.users || []).map(u => [String(u.username || '').toLowerCase(), u]));
+                state.users = meta.users.map(u => {
+                  const key = String(u.username || '').toLowerCase();
+                  const prev = localByUname.get(key);
+                  return prev ? { ...prev, ...u, pin: u.pin || prev.pin, password: u.password || prev.password, pinHash: u.pinHash || prev.pinHash } : u;
+                });
+                if (currentUser) {
+                  const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
+                  if (updatedMe) currentUser = { ...currentUser, ...updatedMe };
+                }
+                changed = true;
+              }
+              if (changed) {
+                populateAllStoreDropdowns();
+                populateRegionDropdowns();
+                applyRbacVisibility();
+              }
+            }
+          } else if (col === 'stocks') {
             Object.entries(docsMap).forEach(([sid, data]) => {
               state.stocks[sid] = data.items || data;
               changed = true;
@@ -3023,7 +3069,10 @@ function jsonOut(obj) {
             Object.values(docsMap).forEach(docObj => {
               if (docObj && docObj.id) { byId.set(String(docObj.id), docObj); changed = true; }
             });
-            if (changed) state[col] = Array.from(byId.values()).sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
+            if (changed) {
+              state[col] = Array.from(byId.values()).sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
+              if (col === 'movements' && state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
+            }
           }
           if (changed) {
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -4723,6 +4772,7 @@ function jsonOut(obj) {
       }
       clearRegionForm();
       saveState();
+      rtSyncMetaState();
       populateRegionDropdowns();
       renderMasterRegionsList();
       showToast(`Jalur rute "${obj.name}" disimpan!`);
@@ -4732,6 +4782,7 @@ function jsonOut(obj) {
       openConfirmModal('Hapus Jalur Rute', 'Hapus jalur rute supir ini? Toko di dalamnya tidak ikut terhapus.', () => {
         state.regions = getRegionsList().filter(r => r.id !== regId);
         saveState();
+        rtSyncMetaState();
         populateRegionDropdowns();
         renderMasterRegionsList();
         showToast('Jalur rute dihapus.');
@@ -4742,6 +4793,7 @@ function jsonOut(obj) {
       openConfirmModal('Reset 8 Jalur Preset', 'Kembalikan daftar jalur rute supir ke 8 preset awal?', () => {
         state.regions = JSON.parse(JSON.stringify(PRESET_REGIONS));
         saveState();
+        rtSyncMetaState();
         populateRegionDropdowns();
         renderMasterRegionsList();
         showToast('8 Jalur rute preset dipulihkan!');
@@ -4881,6 +4933,7 @@ function jsonOut(obj) {
         if (uname) state.userRbacOverrides[uname] = { menus, features };
       }
       saveState();
+      rtSyncMetaState();
       applyRbacVisibility();
       showToast('Pengaturan hak akses (RBAC) berhasil disimpan!');
     }
@@ -4955,6 +5008,7 @@ function jsonOut(obj) {
       document.getElementById('masterStoreName').value = '';
       document.getElementById('masterStoreLocation').value = '';
       saveState();
+      rtSyncMetaState();
       populateAllStoreDropdowns();
       renderMasterStores();
       showToast(`Toko "${obj.name}" berhasil disimpan.`);
@@ -4964,6 +5018,7 @@ function jsonOut(obj) {
       openConfirmModal('Hapus Toko', `Hapus toko ${getStoreShortName(id)}?`, () => {
         state.stores = state.stores.filter(s => s.id !== id);
         saveState();
+        rtSyncMetaState();
         populateAllStoreDropdowns();
         renderMasterStores();
         showToast('Toko dihapus.');
@@ -5020,6 +5075,7 @@ function jsonOut(obj) {
       document.getElementById('masterProdName').value = '';
       document.getElementById('masterProdPrice').value = '';
       saveState();
+      rtSyncMetaState();
       renderMasterProducts();
       showToast(`Produk "${obj.name}" disimpan.`);
     }
@@ -5028,6 +5084,7 @@ function jsonOut(obj) {
       openConfirmModal('Hapus Produk', 'Hapus produk ini dari katalog?', () => {
         state.products = state.products.filter(p => p.id !== id);
         saveState();
+        rtSyncMetaState();
         renderMasterProducts();
         showToast('Produk dihapus.');
       });
@@ -5093,6 +5150,7 @@ function jsonOut(obj) {
       document.getElementById('masterUserPassword').value = '';
       document.getElementById('masterUserEmail').value = '';
       saveState();
+      rtSyncMetaState();
       renderMasterUsers();
       showToast(`Akun @${username} berhasil disimpan.`);
     }
@@ -5101,6 +5159,7 @@ function jsonOut(obj) {
       openConfirmModal('Hapus Pengguna', `Hapus akun @${uname}?`, () => {
         state.users = state.users.filter(u => u.username !== uname);
         saveState();
+        rtSyncMetaState();
         renderMasterUsers();
         showToast(`Akun @${uname} dihapus.`);
       });
@@ -5126,6 +5185,7 @@ function jsonOut(obj) {
         }
       });
       saveState();
+      rtSyncMetaState();
       renderMasterUsers();
       if (updated > 0 || added > 0) showToast(`Sinkron SPG selesai: ${added} dibuat, ${updated} dipersingkat.`);
       else showToast('Seluruh akun SPG sudah menggunakan username ringkas.');
@@ -5720,10 +5780,27 @@ function jsonOut(obj) {
       activeRealtimeUnsubs = [];
     };
 
+    window.fbWriteMetaState = async function (customConfig, appState) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const cleanUsers = JSON.parse(JSON.stringify(appState.users || []));
+      cleanUsers.forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
+      await setDoc(ref, {
+        updatedAt: new Date().toISOString(),
+        stores: appState.stores || [],
+        products: appState.products || [],
+        regions: appState.regions || [],
+        users: cleanUsers,
+        rbac: appState.rbac || {},
+        userRbacOverrides: appState.userRbacOverrides || {},
+        inventoryImports: appState.inventoryImports || []
+      }, { merge: true });
+    };
+
     window.startFirebaseRealtimeListeners = async function (customConfig, onBatchChange) {
       window.stopFirebaseRealtimeListeners();
       const { db, appId } = await getFirebaseContext(customConfig);
-      const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'stocks'];
+      const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'stocks', 'movements'];
       cols.forEach(colName => {
         const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
         const unsub = onSnapshot(colRef, (snap) => {
@@ -5740,6 +5817,14 @@ function jsonOut(obj) {
         }, () => {});
         activeRealtimeUnsubs.push(unsub);
       });
+      const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
+      const unsubMeta = onSnapshot(metaRef, (snap) => {
+        if (!snap.exists()) return;
+        if (typeof onBatchChange === 'function') {
+          onBatchChange('meta_state', { snapshot: snap.data() });
+        }
+      }, () => {});
+      activeRealtimeUnsubs.push(unsubMeta);
     };
 
     // Simpan entitas transaksi & stok ke koleksi terpisah (bebas limit 1 MB & aman 500 user)
