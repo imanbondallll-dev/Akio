@@ -495,7 +495,7 @@
           </div>
 
           <div class="soft-card rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-            <div class="lg:col-span-3 space-y-1">
+            <div id="shipmentStoreFilterGroup" class="lg:col-span-3 space-y-1">
               <label class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                 <i data-lucide="store" class="w-3.5 h-3.5 text-indigo-600"></i>
                 <span>Filter Berdasarkan Toko</span>
@@ -675,8 +675,11 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="space-y-1">
-                  <label class="text-[11px] font-bold text-slate-600">Tanggal Pengajuan</label>
-                  <input type="date" id="transferDate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+                  <label class="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+                    <span>Tanggal Pengajuan</span>
+                    <span class="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">Otomatis Terkunci</span>
+                  </label>
+                  <input type="date" id="transferDate" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 cursor-not-allowed" />
                 </div>
                 <div class="space-y-1">
                   <label class="text-[11px] font-bold text-slate-600">Alasan Penarikan</label>
@@ -755,8 +758,11 @@
                   <select id="pulloutStore" onchange="renderPulloutProductOptions()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"></select>
                 </div>
                 <div class="space-y-1">
-                  <label class="text-[11px] font-bold text-slate-600">Tanggal Penarikan</label>
-                  <input type="date" id="pulloutDate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+                  <label class="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+                    <span>Tanggal Penarikan</span>
+                    <span class="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">Otomatis Terkunci</span>
+                  </label>
+                  <input type="date" id="pulloutDate" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 cursor-not-allowed" />
                 </div>
               </div>
 
@@ -853,8 +859,11 @@
                 <select id="stockStore" onchange="loadSystemProductsForOpname()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"></select>
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] font-bold text-slate-600">Periode Bulan</label>
-                <input type="month" id="stockMonth" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+                <label class="text-[11px] font-bold text-slate-600 flex items-center justify-between">
+                  <span>Periode Bulan</span>
+                  <span class="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">Otomatis Terkunci</span>
+                </label>
+                <input type="month" id="stockMonth" readonly class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 cursor-not-allowed" />
               </div>
               <div class="flex items-end">
                 <button type="button" onclick="loadSystemProductsForOpname()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
@@ -1877,7 +1886,11 @@ function jsonOut(obj) {
       return { menus: MENU_PERMISSION_SCHEMA.map(m => m.menuId), features: MENU_PERMISSION_SCHEMA.flatMap(m => m.features.map(f => f.id)) };
     }
     function buildAreaAdminPermissionSet() {
-      return { menus: MENU_PERMISSION_SCHEMA.filter(m => m.menuId !== 'master').map(m => m.menuId), features: MENU_PERMISSION_SCHEMA.filter(m => m.menuId !== 'master').flatMap(m => m.features.map(f => f.id)) };
+      const restrictedCreate = ['requests.create', 'transfers.create', 'pullouts.create', 'stockopname.create'];
+      return {
+        menus: MENU_PERMISSION_SCHEMA.filter(m => m.menuId !== 'master').map(m => m.menuId),
+        features: MENU_PERMISSION_SCHEMA.filter(m => m.menuId !== 'master').flatMap(m => m.features.map(f => f.id)).filter(id => !restrictedCreate.includes(id))
+      };
     }
 
     const PRESET_REGIONS = [
@@ -1994,7 +2007,7 @@ function jsonOut(obj) {
       ADMIN: buildAreaAdminPermissionSet(),
       SPV: {
         menus: ['reports', 'inventory', 'shipments', 'requests', 'transfers', 'pullouts', 'stockopname'],
-        features: ['reports.view', 'reports.export', 'reports.print', 'reports.receipt', 'inventory.view', 'inventory.warehouse', 'shipments.schedule', 'shipments.bapb', 'requests.approve', 'requests.print', 'requests.whatsapp', 'transfers.approve', 'transfers.print', 'transfers.whatsapp', 'pullouts.approve', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
+        features: ['reports.view', 'reports.export', 'reports.print', 'reports.receipt', 'inventory.view', 'inventory.warehouse', 'shipments.bapb', 'requests.approve', 'requests.print', 'requests.whatsapp', 'transfers.approve', 'transfers.print', 'transfers.whatsapp', 'pullouts.approve', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
       },
       SPG: {
         menus: ['sales', 'inventory', 'shipments', 'requests', 'transfers', 'pullouts', 'stockopname'],
@@ -2365,6 +2378,10 @@ function jsonOut(obj) {
       if (!user) return false;
       const uname = String(user.username || '').toLowerCase();
       return user.role === 'SUPERADMIN' || uname === 'iman' || uname === 'kepala_gudang';
+    }
+    function canUserCreateSubmission(user = currentUser) {
+      if (!user) return false;
+      return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'SPG';
     }
     function getEffectivePermissions(user = currentUser) {
       if (!user) return { menus: [], features: [] };
@@ -2962,14 +2979,17 @@ function jsonOut(obj) {
 
       // Default dates
       const tdy = todayISO();
-      ['saleDate', 'coDate', 'transferDate', 'pulloutDate'].forEach(id => {
+      const saleDateEl = document.getElementById('saleDate');
+      if (saleDateEl && !saleDateEl.value) saleDateEl.value = tdy;
+      ['coDate', 'transferDate', 'pulloutDate'].forEach(id => {
         const el = document.getElementById(id);
-        if (el && !el.value) el.value = tdy;
+        if (el) el.value = tdy;
       });
       const monthStart = tdy.slice(0, 8) + '01';
       if (document.getElementById('reportStartDate') && !document.getElementById('reportStartDate').value) document.getElementById('reportStartDate').value = monthStart;
       if (document.getElementById('reportEndDate') && !document.getElementById('reportEndDate').value) document.getElementById('reportEndDate').value = tdy;
-      if (document.getElementById('stockMonth') && !document.getElementById('stockMonth').value) document.getElementById('stockMonth').value = currentMonthISO();
+      const stockMonthEl = document.getElementById('stockMonth');
+      if (stockMonthEl) stockMonthEl.value = currentMonthISO();
 
       applyRbacVisibility();
       populateAllStoreDropdowns();
@@ -2996,12 +3016,29 @@ function jsonOut(obj) {
         el.classList.toggle('hidden', !hasFeatureAccess(perm));
       });
 
-      const toggleCard = (id, perm) => document.getElementById(id)?.classList.toggle('hidden', !hasFeatureAccess(perm));
+      const canCreateSubmission = canUserCreateSubmission(currentUser);
+      const toggleCard = (id, perm, allow = true) => document.getElementById(id)?.classList.toggle('hidden', !(allow && hasFeatureAccess(perm)));
+      const setHistoryFull = (historyId, isFull) => {
+        const el = document.getElementById(historyId);
+        if (!el) return;
+        el.classList.toggle('lg:col-span-12', isFull);
+        el.classList.toggle('lg:col-span-7', !isFull);
+      };
+
       toggleCard('salesCreateCard', 'sales.create');
-      toggleCard('coCreateCard', 'requests.create');
-      toggleCard('transferCreateCard', 'transfers.create');
-      toggleCard('pulloutCreateCard', 'pullouts.create');
-      toggleCard('stockOpnameCreateCard', 'stockopname.create');
+      const showCoCreate = canCreateSubmission && hasFeatureAccess('requests.create');
+      const showTransferCreate = canCreateSubmission && hasFeatureAccess('transfers.create');
+      const showPulloutCreate = canCreateSubmission && hasFeatureAccess('pullouts.create');
+      const showOpnameCreate = canCreateSubmission && hasFeatureAccess('stockopname.create');
+
+      document.getElementById('coCreateCard')?.classList.toggle('hidden', !showCoCreate);
+      document.getElementById('transferCreateCard')?.classList.toggle('hidden', !showTransferCreate);
+      document.getElementById('pulloutCreateCard')?.classList.toggle('hidden', !showPulloutCreate);
+      document.getElementById('stockOpnameCreateCard')?.classList.toggle('hidden', !showOpnameCreate);
+
+      setHistoryFull('coHistoryCard', !showCoCreate);
+      setHistoryFull('transferHistoryCard', !showTransferCreate);
+      setHistoryFull('pulloutHistoryCard', !showPulloutCreate);
     }
 
     function switchTab(tabId) {
@@ -3536,6 +3573,12 @@ function jsonOut(obj) {
       return items.sort((a, b) => (b.sortDate || '').localeCompare(a.sortDate || ''));
     }
     function renderShipmentsTab() {
+      const canFilterShipmentStore = isSuperAdminUser(currentUser) || ['ADMIN', 'SPV'].includes(String(currentUser?.role || '').toUpperCase());
+      const filterGroup = document.getElementById('shipmentStoreFilterGroup');
+      const filterSel = document.getElementById('shipmentStoreFilter');
+      if (filterGroup) filterGroup.classList.toggle('hidden', !canFilterShipmentStore);
+      if (!canFilterShipmentStore && filterSel) filterSel.value = 'ALL';
+
       const incoming = collectIncomingShipments();
       const pendingBadge = document.getElementById('shipmentsPendingBadge');
       if (pendingBadge) pendingBadge.textContent = `${incoming.length} Pengiriman Menunggu Cek`;
@@ -3608,10 +3651,18 @@ function jsonOut(obj) {
       }
       safeRenderIcons();
     }
+    function canUserReceiveShipment(user = currentUser) {
+      if (!user) return false;
+      return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'SPG';
+    }
+    function canUserScheduleShipment(user = currentUser) {
+      if (!user) return false;
+      return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'ADMIN';
+    }
     function renderIncomingShipmentCard({ docType, doc }) {
-      const canSchedule = hasFeatureAccess('shipments.schedule');
-      const canReceive = hasFeatureAccess('shipments.receive') || hasFeatureAccess('transfers.receive');
-      const isEditing = editingScheduleIds.has(doc.id);
+      const canSchedule = canUserScheduleShipment(currentUser) && hasFeatureAccess('shipments.schedule');
+      const canReceive = canUserReceiveShipment(currentUser) && (hasFeatureAccess('shipments.receive') || hasFeatureAccess('transfers.receive'));
+      const isEditing = canSchedule && editingScheduleIds.has(doc.id);
       const recvCheck = canReceiveShipmentNow(doc);
       const driverOpts = getAllDriverOptions().map(d => `<option value="${escapeHtml(d)}" ${doc.driverName === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('');
       const typeLabel = docType === 'CO' ? 'C.O / SPB' : 'Transfer Cabang';
@@ -3679,6 +3730,10 @@ function jsonOut(obj) {
       `;
     }
     function saveShipmentSchedule(docType, docId) {
+      if (!canUserScheduleShipment(currentUser)) {
+        showToast('Pengaturan jadwal kiriman hanya dapat dilakukan oleh Admin atau Super Admin.', 'error');
+        return;
+      }
       if (!guardFeature('shipments.schedule')) return;
       const list = docType === 'CO' ? state.requests : state.transfers;
       const doc = (list || []).find(x => x.id === docId);
@@ -3695,6 +3750,10 @@ function jsonOut(obj) {
       showToast(`Jadwal kirim ${docId} diperbarui (${shippingDate} • ${driverName}).`);
     }
     function openReceiveCheckModal(docType, docId) {
+      if (!canUserReceiveShipment(currentUser)) {
+        showToast('Cek Fisik & Terima barang hanya dapat dilakukan oleh SPG atau Super Admin.', 'error');
+        return;
+      }
       const list = docType === 'CO' ? state.requests : state.transfers;
       const doc = (list || []).find(x => x.id === docId);
       if (!doc) return;
@@ -3732,6 +3791,10 @@ function jsonOut(obj) {
       document.getElementById('receiveCheckModal')?.classList.add('hidden');
     }
     function submitReceiveVerification() {
+      if (!canUserReceiveShipment(currentUser)) {
+        showToast('Cek Fisik & Terima barang hanya dapat dilakukan oleh SPG atau Super Admin.', 'error');
+        return;
+      }
       const list = activeReceiveDocType === 'CO' ? state.requests : state.transfers;
       const doc = (list || []).find(x => x.id === activeReceiveRequestId);
       if (!doc) return;
@@ -3826,6 +3889,7 @@ function jsonOut(obj) {
       document.getElementById('coPreviewAvgSales').textContent = `${storeId && pid ? getWeeklyAvgSales(storeId, pid) : 0} pcs/mgg`;
     }
     function addCoDraftItem() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan C.O hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('requests.create')) return;
       const pid = document.getElementById('coProductSelect')?.value;
       const qty = Math.max(1, parseInt(document.getElementById('coQtyInput')?.value || '1', 10));
@@ -3851,6 +3915,7 @@ function jsonOut(obj) {
       `).join('');
     }
     function submitCoRequest() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan C.O hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('requests.create')) return;
       const storeId = document.getElementById('coStore')?.value;
       if (!storeId || !coDraftItems.length) { showToast('Pilih store dan minimal 1 barang.', 'warn'); return; }
@@ -3930,6 +3995,8 @@ function jsonOut(obj) {
 
     // ==================== 4B. TAB TRANSFER ANTAR CABANG ====================
     function renderTransfersTab() {
+      const tdEl = document.getElementById('transferDate');
+      if (tdEl) tdEl.value = todayISO();
       renderTransferProductOptions();
       renderTransferDraftItems();
       const statusF = document.getElementById('transferStatusFilter')?.value || 'ALL';
@@ -3969,6 +4036,7 @@ function jsonOut(obj) {
       sel.innerHTML = products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Stok Asal: ${fromId ? getStockQty(fromId, p.id) : 0})</option>`).join('');
     }
     function addTransferDraftItem() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan transfer hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('transfers.create')) return;
       const pid = document.getElementById('transferProductSelect')?.value;
       const qty = Math.max(1, parseInt(document.getElementById('transferQtyInput')?.value || '1', 10));
@@ -3994,6 +4062,7 @@ function jsonOut(obj) {
       `).join('');
     }
     function submitTransferRequest() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan transfer hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('transfers.create')) return;
       const fromId = document.getElementById('transferFromStore')?.value;
       const toId = document.getElementById('transferToStore')?.value;
@@ -4001,7 +4070,7 @@ function jsonOut(obj) {
       if (!transferDraftItems.length) { showToast('Tambahkan minimal 1 barang transfer.', 'warn'); return; }
       const doc = {
         id: generateDocId('BAPAC'),
-        date: document.getElementById('transferDate')?.value || todayISO(),
+        date: todayISO(),
         fromStoreId: fromId,
         fromStoreName: getStoreShortName(fromId),
         toStoreId: toId,
@@ -4065,6 +4134,8 @@ function jsonOut(obj) {
 
     // ==================== 5. TAB TARIK BARANG (RETUR / SJT) ====================
     function renderPulloutsTab() {
+      const pdEl = document.getElementById('pulloutDate');
+      if (pdEl) pdEl.value = todayISO();
       renderPulloutProductOptions();
       renderPulloutDraftItems();
       const statusF = document.getElementById('pulloutStatusFilter')?.value || 'ALL';
@@ -4106,6 +4177,7 @@ function jsonOut(obj) {
         .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Stok: ${storeId ? getStockQty(storeId, p.id) : 0})</option>`).join('');
     }
     function addPulloutDraftItem() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan retur hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('pullouts.create')) return;
       const pid = document.getElementById('pulloutProductSelect')?.value;
       const qty = Math.max(1, parseInt(document.getElementById('pulloutQtyInput')?.value || '1', 10));
@@ -4149,12 +4221,13 @@ function jsonOut(obj) {
       document.getElementById('pulloutPhotoPreviewBox').classList.remove('flex');
     }
     function submitPulloutRequest() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan retur hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('pullouts.create')) return;
       const storeId = document.getElementById('pulloutStore')?.value;
       if (!storeId || !pulloutDraftItems.length) { showToast('Pilih toko dan minimal 1 item retur.', 'warn'); return; }
       const doc = {
         id: generateDocId('SJT'),
-        date: document.getElementById('pulloutDate')?.value || todayISO(),
+        date: todayISO(),
         storeId,
         storeName: getStoreShortName(storeId),
         reason: document.getElementById('pulloutReason')?.value || '',
@@ -4235,6 +4308,8 @@ function jsonOut(obj) {
 
     // ==================== 6. TAB STOCK OPNAME ====================
     function renderStockOpnameTab() {
+      const smEl = document.getElementById('stockMonth');
+      if (smEl) smEl.value = currentMonthISO();
       if (!stockDraftItems.length) loadSystemProductsForOpname();
       else renderStockDraftList();
       renderStockHistoryList();
@@ -4306,9 +4381,10 @@ function jsonOut(obj) {
       renderStockDraftList();
     }
     function handleSaveMonthlyStock() {
+      if (!canUserCreateSubmission(currentUser)) { showToast('Input Stock Opname hanya dapat dilakukan oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('stockopname.create')) return;
       const storeId = document.getElementById('stockStore')?.value;
-      const month = document.getElementById('stockMonth')?.value || currentMonthISO();
+      const month = currentMonthISO();
       if (!storeId || !stockDraftItems.length) { showToast('Tidak ada data stok opname untuk disimpan.', 'warn'); return; }
       const totalSystem = stockDraftItems.reduce((a, i) => a + i.systemQty, 0);
       const totalPhysical = stockDraftItems.reduce((a, i) => a + i.physicalQty, 0);
