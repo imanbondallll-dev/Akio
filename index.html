@@ -1421,7 +1421,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div class="space-y-1">
                   <label class="text-[11px] font-bold text-slate-600">Username</label>
-                  <input type="text" id="masterUserUsername" placeholder="mitra10_daan_mogot" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                  <input type="text" id="masterUserUsername" placeholder="m10daanmogot" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
                 </div>
                 <div class="space-y-1">
                   <label class="text-[11px] font-bold text-slate-600">PIN (6 digit)</label>
@@ -1462,7 +1462,7 @@
               </div>
               <div class="relative">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="masterUserSearch" oninput="renderMasterUsers()" placeholder="Cari username atau nama pengguna (contoh: iman, valen, gale, mitra10_bintaro)..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                <input type="text" id="masterUserSearch" oninput="renderMasterUsers()" placeholder="Cari username atau nama pengguna (contoh: m10bypass, m10bintaro, mbcibubur)..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div id="masterUsersList" class="space-y-2 max-h-[480px] overflow-y-auto pr-1"></div>
             </div>
@@ -1808,8 +1808,55 @@ function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }`;
 
-    function storeNameToUsername(storeName) {
+    function legacyStoreNameToUsername(storeName) {
       return String(storeName || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    }
+
+    function storeNameToUsername(storeName) {
+      const s = String(storeName || '').trim().toLowerCase();
+      const shortMap = {
+        'mitra10 pantai indah kapuk (pik)': 'm10pik',
+        'mitra10 q-big bsd': 'm10bsd',
+        'mitra10 depok (margonda)': 'm10depok',
+        'mitra10 pasar baru (karawaci)': 'm10karawaci',
+        'mitra10 tav (soekarno-hatta)': 'm10tav',
+        'mitra10 bypass ngurah rai': 'm10bypass',
+        'mitra10 pondok betung bintaro': 'm10betung',
+        'mitra10 kota harapan indah': 'm10khi',
+        'mitra10 tanjung api-api': 'm10taa',
+        'mitra10 sunan gunung jati': 'm10cirebon',
+        'mitra10 iskandar bogor': 'm10bogor',
+        'mitra10 shila sawangan': 'm10sawangan',
+        'mitra10 bintaro jaya': 'm10bintaro',
+        'mitra10 gading serpong': 'm10serpong',
+        'mitra10 telukjambe timur': 'm10karawang',
+        'mitra10 balikpapan baru': 'm10balikpapan',
+        'mitra10 jbc jambi': 'm10jambi',
+        'mitra10 tallasa city': 'm10tallasa',
+        'mitra10 percetakan negara': 'm10perneg',
+        'mitra10 kalimalang baru': 'm10kalimalang',
+        'mitra10 solo baru': 'm10solo',
+        'mitra10 ahmad yani': 'm10ayani',
+        'mitra10 gatot subroto': 'm10gatsu',
+        'mitra10 imam bonjol': 'm10ibonjol',
+        'mitra10 kebon sari': 'm10kebonsari',
+        'mitra10 pasir kaliki': 'm10paskal',
+        'mitra10 yogyakarta': 'm10jogja',
+        'mitra bangunan wijaya bojonegoro': 'mbbojonegoro',
+        'mitra bangunan lubuk linggau': 'mblinggau',
+        'makmur utama jember melenium': 'mujember',
+        'misi depo bangunan': 'misidepo',
+        'izzie home': 'izzie',
+        'langgeng home': 'langgeng',
+        'depo wijaya perkasa': 'depowijaya',
+        'depo rajawali': 'deporajawali'
+      };
+      if (shortMap[s]) return shortMap[s];
+      const clean = s.replace(/\([^)]*\)/g, '').trim();
+      if (clean.startsWith('mitra10 ')) return 'm10' + clean.slice(8).replace(/[^a-z0-9]/g, '');
+      if (clean.startsWith('mitra bangunan ')) return 'mb' + clean.slice(15).replace(/[^a-z0-9]/g, '');
+      if (clean.startsWith('makmur utama ')) return 'mu' + clean.slice(13).replace(/[^a-z0-9]/g, '');
+      return clean.replace(/[^a-z0-9]/g, '');
     }
 
     function buildInitialUsers() {
@@ -2747,7 +2794,17 @@ function jsonOut(obj) {
 
     // ==================== PIN LOGIN & GOOGLE AUTH ====================
     let pinVal = '', pinUser = 'iman', pinBusy = false;
-    function pinFindUser(u) { return (state.users || []).find(x => String(x.username).toLowerCase() === String(u).toLowerCase()); }
+    function pinFindUser(u) {
+      const q = String(u || '').trim().toLowerCase();
+      if (!q) return null;
+      return (state.users || []).find(x => String(x.username).toLowerCase() === q)
+        || (state.users || []).find(x => {
+          if (x.role !== 'SPG' || !x.storeId || x.storeId === 'ALL') return false;
+          const st = getStoreMap().get(String(x.storeId));
+          if (!st) return false;
+          return legacyStoreNameToUsername(st.name) === q || storeNameToUsername(st.name) === q;
+        }) || null;
+    }
     function pinInitials(n) { const clean = String(n || '').replace(/\([^)]*\)/g, '').replace(/^(SPG|Admin|Supervisor|Kepala Gudang)\s+/i, '').replace(/[^a-zA-Z0-9\s]/g, '').trim(); const parts = clean.split(/\s+/).filter(Boolean); if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase(); return (clean.slice(0, 2) || 'AK').toUpperCase(); }
     function pinRenderUser() {
       const u = pinFindUser(pinUser);
@@ -2835,7 +2892,8 @@ function jsonOut(obj) {
     async function pinVerify() {
       pinBusy = true;
       const entered = pinVal;
-      const local = (state.users || []).find(u => String(u.username).toLowerCase() === pinUser && String(u.pin || u.password || '123456') === entered);
+      const matchedUser = pinFindUser(pinUser);
+      const local = (matchedUser && String(matchedUser.pin || matchedUser.password || '123456') === entered) ? matchedUser : null;
       if (local) return pinSuccess(local);
 
       const url = (syncConfig.webhookUrl || '').trim();
@@ -4926,17 +4984,28 @@ function jsonOut(obj) {
     }
     function generateAllSpgUsersManual() {
       if (!guardFeature('master.users.manage')) return;
-      let added = 0;
+      let added = 0, updated = 0;
       (state.stores || []).filter(s => s.id !== 'WH-PUSAT').forEach(st => {
-        const uname = storeNameToUsername(st.name);
-        if (!state.users.some(u => u.username === uname)) {
-          state.users.push({ username: uname, pin: '123456', fullName: `SPG ${st.name}`, role: 'SPG', storeId: st.id, areaScope: 'ALL', email: '' });
+        const shortUname = storeNameToUsername(st.name);
+        const legacyUname = legacyStoreNameToUsername(st.name);
+        const existingShort = state.users.find(u => u.username === shortUname);
+        const existingLegacy = state.users.find(u => u.username === legacyUname || (u.role === 'SPG' && u.storeId === st.id));
+        if (existingLegacy && !existingShort && existingLegacy.username !== shortUname) {
+          if (state.userRbacOverrides && state.userRbacOverrides[existingLegacy.username]) {
+            state.userRbacOverrides[shortUname] = state.userRbacOverrides[existingLegacy.username];
+            delete state.userRbacOverrides[existingLegacy.username];
+          }
+          existingLegacy.username = shortUname;
+          updated++;
+        } else if (!existingShort && !existingLegacy) {
+          state.users.push({ username: shortUname, pin: '123456', fullName: `SPG ${st.name}`, role: 'SPG', storeId: st.id, areaScope: 'ALL', email: '' });
           added++;
         }
       });
       saveState();
       renderMasterUsers();
-      showToast(added > 0 ? `${added} akun SPG berhasil dibuat (PIN default: 123456)!` : 'Seluruh akun SPG sudah lengkap.');
+      if (updated > 0 || added > 0) showToast(`Sinkron SPG selesai: ${added} dibuat, ${updated} dipersingkat.`);
+      else showToast('Seluruh akun SPG sudah menggunakan username ringkas.');
     }
 
     // ==================== DIRECT CAMERA & IMAGE PREVIEW ====================
