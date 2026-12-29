@@ -2323,11 +2323,14 @@ function jsonOut(obj) {
     function adjustStockQty(storeId, productId, delta) {
       if (!state.stocks[storeId]) state.stocks[storeId] = {};
       state.stocks[storeId][productId] = Math.max(0, Number(state.stocks[storeId][productId] || 0) + Number(delta || 0));
+      if (delta && typeof window.fbAdjustStockAtomic === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+        window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, productId, Number(delta || 0)).catch(() => {});
+      }
     }
 
     function logStockMovement({ type, docId, storeId, productId, productName, qtyChange, note, date }) {
       if (!Array.isArray(state.movements)) state.movements = [];
-      state.movements.unshift({
+      const movDoc = {
         id: generateDocId('MOV'),
         date: date || todayISO(),
         timestamp: formatStampTimestamp(new Date()),
@@ -2340,8 +2343,12 @@ function jsonOut(obj) {
         qtyChange: Number(qtyChange || 0),
         note: note || '',
         actor: currentUser?.fullName || currentUser?.username || 'Sistem'
-      });
+      };
+      state.movements.unshift(movDoc);
       if (state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
+      if (typeof window.fbWriteDoc === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+        window.fbWriteDoc(readFirebaseConfigInput(), 'movements', movDoc.id, movDoc).catch(() => {});
+      }
     }
 
     function getWeeklyAvgSales(storeId, productId) {
@@ -2660,16 +2667,18 @@ function jsonOut(obj) {
         try { document.execCommand('copy'); showToast('Kode Google Apps Script berhasil disalin!'); } catch (e) { showToast('Silakan blok dan salin manual.', 'warn'); }
       }
     }
+    function rtSyncDoc(collectionName, docObj) {
+      if (!docObj || !docObj.id) return;
+      if (localStorage.getItem('akio_fb_autosync') === '0') return;
+      if (typeof window.fbWriteDoc === 'function') {
+        window.fbWriteDoc(readFirebaseConfigInput(), collectionName, String(docObj.id), docObj).catch(() => {});
+      }
+    }
     function scheduleAutoSync() {
       clearTimeout(autoSyncTimer);
       autoSyncTimer = setTimeout(() => {
         if (syncConfig.webhookUrl && syncConfig.autoSync) syncWithGoogleSheets('PUSH', true);
-        const fbAutoEnabled = localStorage.getItem('akio_fb_autosync') === '1';
-        if (fbAutoEnabled && typeof window.pushStateToFirebase === 'function') {
-          const customCfg = readFirebaseConfigInput();
-          window.pushStateToFirebase(customCfg, state, appendFirebaseLog).catch(() => {});
-        }
-      }, 1500);
+      }, 1800);
     }
     async function syncWithGoogleSheets(mode = 'BOTH', silent = false) {
       const url = (syncConfig.webhookUrl || '').trim();
@@ -3001,7 +3010,29 @@ function jsonOut(obj) {
       updateSyncStatusUI('IDLE');
       updateNavBadges();
       safeRenderIcons();
+      if (typeof window.startFirebaseRealtimeListeners === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+        window.startFirebaseRealtimeListeners(readFirebaseConfigInput(), (col, docsMap) => {
+          let changed = false;
+          if (col === 'stocks') {
+            Object.entries(docsMap).forEach(([sid, data]) => {
+              state.stocks[sid] = data.items || data;
+              changed = true;
+            });
+          } else if (Array.isArray(state[col])) {
+            const byId = new Map(state[col].map(x => [String(x.id), x]));
+            Object.values(docsMap).forEach(docObj => {
+              if (docObj && docObj.id) { byId.set(String(docObj.id), docObj); changed = true; }
+            });
+            if (changed) state[col] = Array.from(byId.values()).sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
+          }
+          if (changed) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            scheduleRealtimeUiRefresh();
+          }
+        }).catch(() => {});
+      }
     }
+    const scheduleRealtimeUiRefresh = debounce(() => { if (currentUser) refreshAllViews(); }, 150);
 
     function applyRbacVisibility() {
       document.querySelectorAll('[data-tab]').forEach(btn => {
@@ -3070,6 +3101,7 @@ function jsonOut(obj) {
     }
 
     function handleLogout() {
+      if (typeof window.stopFirebaseRealtimeListeners === 'function') window.stopFirebaseRealtimeListeners();
       stopBarcodeScanner();
       closeDirectCamera();
       currentUser = null;
@@ -3264,6 +3296,7 @@ function jsonOut(obj) {
         adjustStockQty(storeId, it.productId, -it.qty);
         logStockMovement({ type: 'OUT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: -it.qty, note: `Penjualan kasir (${doc.id})`, date });
       });
+      rtSyncDoc('sales', doc);
       saleCart = [];
       saveState();
       renderSalesTab();
@@ -3745,6 +3778,7 @@ function jsonOut(obj) {
       doc.driverName = driverName;
       doc.scheduledBy = currentUser.fullName;
       editingScheduleIds.delete(docId);
+      rtSyncDoc(docType === 'CO' ? 'requests' : 'transfers', doc);
       saveState();
       renderShipmentsTab();
       showToast(`Jadwal kirim ${docId} diperbarui (${shippingDate} • ${driverName}).`);
@@ -3825,6 +3859,7 @@ function jsonOut(obj) {
       doc.receivedByUsername = currentUser.username;
       doc.receivedByRole = currentUser.role;
       doc.receiveNote = (document.getElementById('receiveCheckNote')?.value || '').trim();
+      rtSyncDoc(activeReceiveDocType === 'CO' ? 'requests' : 'transfers', doc);
       closeReceiveCheckModal();
       saveState();
       updateNavBadges();
@@ -3940,6 +3975,7 @@ function jsonOut(obj) {
         createdAt: formatStampTimestamp(new Date())
       };
       state.requests.unshift(doc);
+      rtSyncDoc('requests', doc);
       coDraftItems = [];
       document.getElementById('coNotes').value = '';
       saveState();
@@ -3986,6 +4022,7 @@ function jsonOut(obj) {
       req.approvedByUsername = currentUser.username;
       req.approvedByRole = currentUser.role;
       req.approvedAt = formatStampTimestamp(new Date());
+      rtSyncDoc('requests', req);
       closeSpvApproveModal();
       saveState();
       updateNavBadges();
@@ -4090,6 +4127,7 @@ function jsonOut(obj) {
         createdAt: formatStampTimestamp(new Date())
       };
       state.transfers.unshift(doc);
+      rtSyncDoc('transfers', doc);
       transferDraftItems = [];
       document.getElementById('transferNotes').value = '';
       saveState();
@@ -4125,6 +4163,7 @@ function jsonOut(obj) {
       tr.approvedByUsername = currentUser.username;
       tr.approvedByRole = currentUser.role;
       tr.approvedAt = formatStampTimestamp(new Date());
+      rtSyncDoc('transfers', tr);
       closeSpvTransferApproveModal();
       saveState();
       updateNavBadges();
@@ -4247,6 +4286,7 @@ function jsonOut(obj) {
         createdAt: formatStampTimestamp(new Date())
       };
       state.pullouts.unshift(doc);
+      rtSyncDoc('pullouts', doc);
       pulloutDraftItems = [];
       clearPulloutPhoto();
       document.getElementById('pulloutNotes').value = '';
@@ -4276,6 +4316,7 @@ function jsonOut(obj) {
       p.approvedByUsername = currentUser.username;
       p.approvedByRole = currentUser.role;
       p.approvedAt = formatStampTimestamp(new Date());
+      rtSyncDoc('pullouts', p);
       closeSpvPulloutApproveModal();
       saveState();
       updateNavBadges();
@@ -4300,6 +4341,7 @@ function jsonOut(obj) {
         p.completedBy = currentUser.fullName;
         p.completedByUsername = currentUser.username;
         p.completedByRole = currentUser.role;
+        rtSyncDoc('pullouts', p);
         saveState();
         renderPulloutsTab();
         showToast(`Penarikan ${p.id} selesai & stok telah diperbarui!`);
@@ -4403,11 +4445,15 @@ function jsonOut(obj) {
         createdAt: formatStampTimestamp(new Date())
       };
       state.stockOpnames.unshift(doc);
+      rtSyncDoc('stockOpnames', doc);
       doc.items.forEach(it => {
         const delta = it.physicalQty - it.systemQty;
         if (!state.stocks[storeId]) state.stocks[storeId] = {};
         state.stocks[storeId][it.productId] = it.physicalQty;
         if (delta !== 0) {
+          if (typeof window.fbAdjustStockAtomic === 'function' && localStorage.getItem('akio_fb_autosync') !== '0') {
+            window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, it.productId, delta).catch(() => {});
+          }
           logStockMovement({ type: 'ADJUSTMENT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: delta, note: `Stock Opname ${month} (${it.note || 'Penyesuaian'})`, date: doc.date });
         }
       });
@@ -5596,7 +5642,7 @@ function jsonOut(obj) {
     import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, getDoc, getDocs, setDoc, collection
+      doc, getDoc, getDocs, setDoc, collection, onSnapshot, increment, serverTimestamp, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_USER_FIREBASE_CONFIG = {
@@ -5610,32 +5656,91 @@ function jsonOut(obj) {
     };
 
     let cachedDbInstance = null;
+    let cachedCtxPromise = null;
+    let activeRealtimeUnsubs = [];
 
     function withTimeout(promise, ms, errMsg) {
       return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(errMsg)), ms))]);
     }
 
     async function getFirebaseContext(customConfig) {
-      const cfg = customConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : DEFAULT_USER_FIREBASE_CONFIG);
-      if (!cfg || !cfg.projectId) throw new Error('Konfigurasi Firebase JSON belum valid.');
-      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
-      const auth = getAuth(app);
-      // Tahap 2: Aktifkan Persistent Local Cache agar pembukaan aplikasi instan di HP SPG
-      if (!cachedDbInstance) {
-        try {
-          cachedDbInstance = initializeFirestore(app, {
-            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-          });
-        } catch (e) {
-          cachedDbInstance = getFirestore(app);
+      if (!customConfig && cachedCtxPromise) return cachedCtxPromise;
+      const run = (async () => {
+        const cfg = customConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : DEFAULT_USER_FIREBASE_CONFIG);
+        if (!cfg || !cfg.projectId) throw new Error('Konfigurasi Firebase JSON belum valid.');
+        const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        const auth = getAuth(app);
+        if (!cachedDbInstance) {
+          try {
+            cachedDbInstance = initializeFirestore(app, {
+              localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+          } catch (e) {
+            cachedDbInstance = getFirestore(app);
+          }
         }
+        const db = cachedDbInstance;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'akio-consignment';
+        if (!auth.currentUser) {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 15000, 'Timeout autentikasi token.');
+          else await withTimeout(signInAnonymously(auth), 15000, 'Timeout login Anonymous.');
+        }
+        return { db, appId, user: auth.currentUser };
+      })();
+      if (!customConfig) {
+        cachedCtxPromise = run.catch(err => { cachedCtxPromise = null; throw err; });
+        return cachedCtxPromise;
       }
-      const db = cachedDbInstance;
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'akio-consignment';
-      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await withTimeout(signInWithCustomToken(auth, __initial_auth_token), 15000, 'Timeout autentikasi token.');
-      else await withTimeout(signInAnonymously(auth), 15000, 'Timeout login Anonymous.');
-      return { db, appId, user: auth.currentUser };
+      return run;
     }
+
+    // Tulis 1 dokumen tunggal secara instan tanpa menimpa dokumen pengguna lain (aman 500 user bersamaan)
+    window.fbWriteDoc = async function (customConfig, colName, docId, payload) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, String(docId));
+      await setDoc(ref, { ...payload, _updatedAt: serverTimestamp() }, { merge: true });
+    };
+
+    // Update stok atomik dengan Firestore increment() — zero race condition walau 500 user transaksi bersamaan
+    window.fbAdjustStockAtomic = async function (customConfig, storeId, productId, delta) {
+      const d = Number(delta || 0);
+      if (!d || !storeId || !productId) return;
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'stocks', String(storeId));
+      await setDoc(ref, {
+        storeId: String(storeId),
+        items: { [String(productId)]: increment(d) },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    };
+
+    // Listener realtime inkremental (hanya membaca perubahan terbaru via docChanges)
+    window.stopFirebaseRealtimeListeners = function () {
+      activeRealtimeUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
+      activeRealtimeUnsubs = [];
+    };
+
+    window.startFirebaseRealtimeListeners = async function (customConfig, onBatchChange) {
+      window.stopFirebaseRealtimeListeners();
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'stocks'];
+      cols.forEach(colName => {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
+        const unsub = onSnapshot(colRef, (snap) => {
+          if (snap.empty) return;
+          const updates = {};
+          snap.docChanges().forEach(ch => {
+            if (ch.type === 'added' || ch.type === 'modified') {
+              updates[ch.doc.id] = ch.doc.data();
+            }
+          });
+          if (Object.keys(updates).length && typeof onBatchChange === 'function') {
+            onBatchChange(colName, updates);
+          }
+        }, () => {});
+        activeRealtimeUnsubs.push(unsub);
+      });
+    };
 
     // Simpan entitas transaksi & stok ke koleksi terpisah (bebas limit 1 MB & aman 500 user)
     async function writeSplitCollections(db, appId, cleanState, logFn) {
