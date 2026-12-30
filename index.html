@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Bondall Consignment — Sistem Penjualan &amp; Stok Konsinyasi</title>
-  <meta name="theme-color" content="#1c1917" />
+  <meta name="theme-color" content="#0b2545" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bondall Consignment" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1917'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z' fill='%23f8fafc'/%3E%3Crect x='26' y='29.7' width='9.5' height='3.1' rx='1.55' fill='%23cfa963'/%3E%3Ccircle cx='19' cy='15' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1917'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z' fill='%23f8fafc'/%3E%3Crect x='26' y='29.7' width='9.5' height='3.1' rx='1.55' fill='%23cfa963'/%3E%3Ccircle cx='19' cy='15' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e31e24'/%3E%3Ctext x='32' y='38' text-anchor='middle' fill='%23ffffff' font-family='Arial,Helvetica,sans-serif' font-size='15.5' font-weight='800' letter-spacing='-0.6'%3Ebondall%3C/text%3E%3Crect x='0' y='44' width='64' height='4.2' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e31e24'/%3E%3Ctext x='32' y='38' text-anchor='middle' fill='%23ffffff' font-family='Arial,Helvetica,sans-serif' font-size='15.5' font-weight='800' letter-spacing='-0.6'%3Ebondall%3C/text%3E%3Crect x='0' y='44' width='64' height='4.2' fill='%23ffffff'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -19,16 +19,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg-app:#f5f5f4; --surface:#ffffff; --primary:#1c1917; --primary-accent:#292524; --gold:#881337; --gold-soft:#fda4af; --card-border:#e7e5e4; }
+    :root { --bg-app:#f4f7fb; --surface:#ffffff; --primary:#0b2545; --primary-accent:#13315c; --gold:#c8102e; --gold-soft:#fda4af; --card-border:#dbe3ee; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     body {
       font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
       background-color:var(--bg-app);
       background-image:
-        radial-gradient(ellipse 75% 45% at 15% -10%,rgba(136,19,55,.045),transparent),
-        radial-gradient(ellipse 60% 45% at 88% 0%,rgba(28,25,23,.04),transparent),
-        radial-gradient(ellipse 65% 45% at 50% 105%,rgba(136,19,55,.03),transparent);
-      color:#1c1917; margin:0; padding:0; overflow-x:hidden; letter-spacing:-.013em;
+        radial-gradient(ellipse 75% 45% at 15% -10%,rgba(200,16,46,.045),transparent),
+        radial-gradient(ellipse 60% 45% at 88% 0%,rgba(11,37,69,.04),transparent),
+        radial-gradient(ellipse 65% 45% at 50% 105%,rgba(200,16,46,.03),transparent);
+      color:#0b2545; margin:0; padding:0; overflow-x:hidden; letter-spacing:-.013em;
     }
     .font-editorial { font-family:'Instrument Serif',Georgia,serif; letter-spacing:-.01em; }
     .glass-header { background:rgba(255,255,255,.86); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%); }
@@ -38,11 +38,11 @@
       transition:transform .24s cubic-bezier(.16,1,.3,1),box-shadow .24s ease,border-color .24s ease;
     }
     .soft-card:hover {
-      border-color:rgba(136,19,55,.32);
+      border-color:rgba(200,16,46,.32);
       box-shadow:0 6px 18px rgba(15,23,42,.04),0 20px 44px -18px rgba(15,23,42,.1),inset 0 1px 0 rgba(255,255,255,1);
     }
     .form-input, input[type="text"], input[type="url"], input[type="password"], input[type="number"], input[type="date"], input[type="month"], input[type="tel"], select, textarea { transition:all .18s cubic-bezier(.16,1,.3,1); }
-    .form-input:focus, input:focus, select:focus, textarea:focus { background-color:#fff; border-color:#881337; box-shadow:0 0 0 3.5px rgba(136,19,55,.14); outline:none; }
+    .form-input:focus, input:focus, select:focus, textarea:focus { background-color:#fff; border-color:#c8102e; box-shadow:0 0 0 3.5px rgba(200,16,46,.14); outline:none; }
     .no-scrollbar::-webkit-scrollbar { display:none; }
     .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
     /* ===== EXECUTIVE SLATE & BURGUNDY (MATTE 3D) ===== */
@@ -51,10 +51,10 @@
       transform-style: preserve-3d;
       transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .28s ease;
       box-shadow:
-        0 2px 0 rgba(136,19,55,.35),
+        0 2px 0 rgba(200,16,46,.35),
         0 10px 0 rgba(20,17,15,.85),
         0 30px 65px -16px rgba(0,0,0,.72),
-        0 45px 95px -28px rgba(136,19,55,.32);
+        0 45px 95px -28px rgba(200,16,46,.32);
     }
     .login-3d-card {
       transform-style: preserve-3d;
@@ -63,9 +63,9 @@
     .logo-3d {
       transform: translateZ(30px);
       box-shadow:
-        0 4px 0 rgba(76,5,25,.75),
+        0 4px 0 rgba(139,11,30,.75),
         0 16px 32px -10px rgba(0,0,0,.72),
-        0 0 28px rgba(136,19,55,.28),
+        0 0 28px rgba(200,16,46,.28),
         inset 0 1px 0 rgba(255,255,255,.22);
       animation: float3d 5.5s ease-in-out infinite;
     }
@@ -81,32 +81,32 @@
     .btn-3d-light {
       position: relative;
       transform: translateZ(18px);
-      background: linear-gradient(180deg, #9f1239 0%, #881337 100%);
+      background: linear-gradient(180deg, #e31e24 0%, #c8102e 100%);
       color: #ffffff !important;
       border: 1px solid rgba(253,164,175,.28);
       box-shadow:
-        0 4px 0 #4c0519,
+        0 4px 0 #8b0b1e,
         0 14px 26px -10px rgba(0,0,0,.62),
         inset 0 1px 0 rgba(255,255,255,.22);
       transition: transform .14s cubic-bezier(.16,1,.3,1), box-shadow .14s ease, background .14s ease;
     }
     .btn-3d-light:hover {
       transform: translateZ(18px) translateY(-1px);
-      background: linear-gradient(180deg, #be123c 0%, #9f1239 100%);
+      background: linear-gradient(180deg, #d91620 0%, #e31e24 100%);
       box-shadow:
-        0 5px 0 #4c0519,
-        0 18px 30px -10px rgba(136,19,55,.45),
+        0 5px 0 #8b0b1e,
+        0 18px 30px -10px rgba(200,16,46,.45),
         inset 0 1px 0 rgba(255,255,255,.28);
     }
     .btn-3d-light:active {
       transform: translateZ(18px) translateY(3px);
       box-shadow:
-        0 1px 0 #4c0519,
+        0 1px 0 #8b0b1e,
         0 6px 12px -4px rgba(0,0,0,.45),
         inset 0 1px 0 rgba(255,255,255,.16);
     }
     .btn-3d-dark {
-      background: linear-gradient(180deg, #292524 0%, #1c1917 100%);
+      background: linear-gradient(180deg, #13315c 0%, #0b2545 100%);
       box-shadow:
         0 3px 0 #0c0a09,
         0 10px 18px -8px rgba(0,0,0,.65),
@@ -118,7 +118,7 @@
       box-shadow: 0 1px 0 #0c0a09, inset 0 1px 0 rgba(255,255,255,.1);
     }
 
-    /* Matte 3D Desktop Sidebar (Warm Charcoal #1C1917 & Burgundy #881337) */
+    /* Matte 3D Desktop Sidebar (Warm Charcoal #0b2545 & Burgundy #c8102e) */
     .nav-btn {
       position: relative;
       background: transparent;
@@ -134,25 +134,25 @@
     }
     .nav-btn:active { transform: translateY(1px); }
     .nav-btn.active {
-      background: linear-gradient(180deg, #9f1239 0%, #881337 100%);
+      background: linear-gradient(180deg, #e31e24 0%, #c8102e 100%);
       color: #ffffff;
       border: 1px solid rgba(253,164,175,.32);
       transform: translateY(-1px);
       box-shadow:
-        0 3.5px 0 #4c0519,
+        0 3.5px 0 #8b0b1e,
         0 10px 20px -8px rgba(0,0,0,.68),
         inset 0 1px 0 rgba(255,255,255,.22);
     }
     .nav-btn.active:active {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 #4c0519, inset 0 1px 2px rgba(0,0,0,.35);
+      box-shadow: 0 1px 0 #8b0b1e, inset 0 1px 2px rgba(0,0,0,.35);
     }
     .nav-btn.active i, .nav-btn.active svg { color: #ffe4e6; }
 
     /* Matte 3D Floating Mobile Bottom Dock */
     .bottom-dock-3d {
-      background: linear-gradient(180deg, rgba(28,25,23,.98) 0%, rgba(20,17,15,.99) 100%);
-      border-top: 1px solid rgba(136,19,55,.45);
+      background: linear-gradient(180deg, rgba(11,37,69,.98) 0%, rgba(20,17,15,.99) 100%);
+      border-top: 1px solid rgba(200,16,46,.45);
       box-shadow:
         0 -1px 0 rgba(255,255,255,.06) inset,
         0 -10px 28px -6px rgba(0,0,0,.32);
@@ -163,48 +163,48 @@
       border: 1px solid transparent;
       transition: transform .15s cubic-bezier(.16,1,.3,1), box-shadow .15s ease, background .18s ease, color .18s ease;
     }
-    .bottom-nav-btn:hover { color: #f5f5f4; }
+    .bottom-nav-btn:hover { color: #f4f7fb; }
     .bottom-nav-btn:active { transform: translateY(1.5px) scale(.96); }
     .bottom-nav-btn.active {
       color: #ffffff;
-      background: linear-gradient(180deg, #9f1239 0%, #881337 100%);
+      background: linear-gradient(180deg, #e31e24 0%, #c8102e 100%);
       border-color: rgba(253,164,175,.32);
       transform: translateY(-2px);
       box-shadow:
-        0 3px 0 #4c0519,
+        0 3px 0 #8b0b1e,
         0 8px 14px -6px rgba(0,0,0,.48),
         inset 0 1px 0 rgba(255,255,255,.22);
     }
     .bottom-nav-btn.active i, .bottom-nav-btn.active svg { color: #ffe4e6; }
     .jual-fab-3d {
-      background: linear-gradient(180deg, #9f1239 0%, #881337 100%);
+      background: linear-gradient(180deg, #e31e24 0%, #c8102e 100%);
       border: 1px solid rgba(253,164,175,.38);
       box-shadow:
-        0 4px 0 #4c0519,
+        0 4px 0 #8b0b1e,
         0 12px 20px -6px rgba(0,0,0,.55),
         inset 0 1px 0 rgba(255,255,255,.28);
       transition: transform .14s cubic-bezier(.16,1,.3,1), box-shadow .14s ease;
     }
     .bottom-nav-btn:active .jual-fab-3d {
       transform: translateY(2.5px);
-      box-shadow: 0 1.5px 0 #4c0519, 0 5px 10px -4px rgba(0,0,0,.45);
+      box-shadow: 0 1.5px 0 #8b0b1e, 0 5px 10px -4px rgba(0,0,0,.45);
     }
     .soft-card {
       background: #ffffff;
-      border: 1px solid #e7e5e4;
+      border: 1px solid #dbe3ee;
       box-shadow:
-        0 1px 2px rgba(28,25,23,.04),
-        0 10px 26px -14px rgba(28,25,23,.09),
+        0 1px 2px rgba(11,37,69,.04),
+        0 10px 26px -14px rgba(11,37,69,.09),
         inset 0 1px 0 rgba(255,255,255,1);
     }
     .spv-digital-stamp { display:inline-block; border:2px solid #059669; color:#059669; border-radius:10px; padding:3px 8px; transform:rotate(-4deg); background:rgba(236,253,245,.88); box-shadow:0 2px 6px rgba(5,150,105,.12); max-width:100%; }
     .spv-digital-stamp.creator { border-color:#4338ca; color:#4338ca; background:rgba(238,242,255,.88); box-shadow:0 2px 6px rgba(67,56,202,.12); }
-    .spv-digital-stamp.rejected { border-color:#e11d48; color:#e11d48; background:rgba(255,241,242,.88); box-shadow:0 2px 6px rgba(225,29,72,.12); }
+    .spv-digital-stamp.rejected { border-color:#e31e24; color:#e31e24; background:rgba(255,241,242,.88); box-shadow:0 2px 6px rgba(225,29,72,.12); }
     .spv-digital-stamp-inner { border:1px dashed currentColor; border-radius:6px; padding:2px 6px; text-align:center; }
 
     .pin-dot { width:14px; height:14px; border-radius:99px; background:#cbd5e1; transition:all .18s; }
     .pin-dot.on { background:#0f172a; transform:scale(1.15); box-shadow:0 0 0 4px rgba(207,169,99,.28); }
-    .pin-dot.err { background:#e11d48; box-shadow:0 0 0 4px rgba(225,29,72,.18); }
+    .pin-dot.err { background:#e31e24; box-shadow:0 0 0 4px rgba(225,29,72,.18); }
     .pin-dot.ok { background:#059669; box-shadow:0 0 0 4px rgba(5,150,105,.18); }
     @keyframes pinshake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(9px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
     .pin-shake { animation:pinshake .45s; }
@@ -230,28 +230,28 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
 
   <!-- LOGIN VIEW -->
-  <div id="loginScreen" class="login-3d-stage min-h-screen flex items-center justify-center p-5 sm:p-8 bg-[#1c1917] relative overflow-hidden">
+  <div id="loginScreen" class="login-3d-stage min-h-screen flex items-center justify-center p-5 sm:p-8 bg-[#0b2545] relative overflow-hidden">
     <!-- Subtle floating 3D translucent geometric shapes -->
-    <div class="orb-3d pointer-events-none absolute -top-12 -left-12 w-56 h-56 rounded-[3rem] rotate-12 bg-gradient-to-br from-[#881337]/30 to-transparent border border-[#9f1239]/25 blur-[1px]"></div>
-    <div class="orb-3d pointer-events-none absolute -bottom-16 -right-10 w-64 h-64 rounded-full bg-gradient-to-tr from-[#292524]/45 to-[#881337]/20 border border-white/10" style="animation-delay:-3s;"></div>
+    <div class="orb-3d pointer-events-none absolute -top-12 -left-12 w-56 h-56 rounded-[3rem] rotate-12 bg-gradient-to-br from-[#c8102e]/30 to-transparent border border-[#e31e24]/25 blur-[1px]"></div>
+    <div class="orb-3d pointer-events-none absolute -bottom-16 -right-10 w-64 h-64 rounded-full bg-gradient-to-tr from-[#13315c]/45 to-[#c8102e]/20 border border-white/10" style="animation-delay:-3s;"></div>
     <!-- Ambient modern background layers -->
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(136,19,55,0.38),transparent_60%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(41,37,36,0.45),transparent_58%),radial-gradient(ellipse_50%_40%_at_90%_90%,rgba(159,18,57,0.22),transparent_60%)] pointer-events-none"></div>
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(200,16,46,0.38),transparent_60%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(41,37,36,0.45),transparent_58%),radial-gradient(ellipse_50%_40%_at_90%_90%,rgba(227,30,36,0.22),transparent_60%)] pointer-events-none"></div>
     <div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(rgba(248,250,252,0.7) 1px, transparent 1px); background-size: 24px 24px;"></div>
 
     <div class="w-full max-w-[400px] relative z-10">
       <!-- Outer subtle gold border glow -->
-      <div id="loginCard3D" class="login-3d-frame rounded-[2rem] p-[1.5px] bg-gradient-to-b from-[#d6b88d]/45 via-[#881337]/40 to-[#292524]/25">
-        <div class="login-3d-card bg-gradient-to-b from-[#292524]/94 to-[#171412]/97 backdrop-blur-2xl rounded-[1.95rem] p-7 sm:p-9 space-y-6">
+      <div id="loginCard3D" class="login-3d-frame rounded-[2rem] p-[1.5px] bg-gradient-to-b from-[#d6b88d]/45 via-[#c8102e]/40 to-[#13315c]/25">
+        <div class="login-3d-card bg-gradient-to-b from-[#13315c]/94 to-[#171412]/97 backdrop-blur-2xl rounded-[1.95rem] p-7 sm:p-9 space-y-6">
           <!-- Brand header -->
           <div class="text-center space-y-4">
             <div class="flex justify-center">
-              <div class="logo-3d w-16 h-16 rounded-2xl shrink-0 overflow-hidden ring-1 ring-[#d6b88d]/35">
-                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="akioBg_login" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#292524"/><stop offset="100%" stop-color="#141110"/></linearGradient><linearGradient id="akioGold_login" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ead09b"/><stop offset="55%" stop-color="#9f1239"/><stop offset="100%" stop-color="#881337"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#akioBg_login)"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#akioGold_login)" stroke-opacity="0.38" stroke-width="1"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z" fill="#f8fafc"/><rect x="26" y="29.7" width="9.5" height="3.1" rx="1.55" fill="url(#akioGold_login)"/><circle cx="19" cy="15" r="2.2" fill="url(#akioGold_login)"/></svg>
+              <div class="logo-3d w-[290px] max-w-full h-[70px] rounded-2xl bg-white px-2.5 py-1 shrink-0 overflow-hidden ring-1 ring-white/40 shadow-[0_14px_30px_-10px_rgba(11,37,69,0.5)]">
+                <svg viewBox="0 0 380 86" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_login" x1="0" y1="0" x2="170" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient><linearGradient id="bondallBg_login_gold" x1="205" y1="10" x2="275" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e6c875"/><stop offset="50%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#a88632"/></linearGradient></defs><rect x="6" y="13" width="154" height="60" rx="12" fill="url(#bondallBg_login)"/><text x="83" y="49" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="-1.3">bondall</text><rect x="6" y="57" width="154" height="4.8" fill="#ffffff"/><line x1="181" y1="10" x2="181" y2="76" stroke="url(#bondallBg_login_gold)" stroke-width="2" stroke-linecap="round"/><path d="M204 17 C216 17, 224 12, 232 9 C240 12, 248 17, 260 17 V42 C260 57, 247 68, 232 76 C217 68, 204 57, 204 42 Z" stroke="url(#bondallBg_login_gold)" stroke-width="5" stroke-linejoin="round" fill="none"/><text x="288" y="29" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">The</text><text x="288" y="49" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.4">Waterproofing</text><text x="288" y="69" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">Specialist.</text></svg>
               </div>
             </div>
             <div class="space-y-1.5">
               <h1 class="text-[36px] font-editorial text-white tracking-tight leading-none">Bondall <span class="italic text-[#ead09b]">Consignment</span></h1>
-              <p class="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-slate-400">Enterprise Retail Suite</p>
+              <p class="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-slate-400">The Waterproofing Specialist.</p>
             </div>
           </div>
 
@@ -313,7 +313,7 @@
             </button>
 
             <div class="pt-1 flex items-center justify-center gap-2 text-[10.5px] font-medium text-slate-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#be123c] shadow-[0_0_8px_rgba(190,18,60,0.7)]"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#d91620] shadow-[0_0_8px_rgba(190,18,60,0.7)]"></span>
               <span>Akses khusus staf &amp; mitra terdaftar</span>
             </div>
           </form>
@@ -346,13 +346,13 @@
 
   <!-- MAIN APPLICATION SHELL -->
   <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
-    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-[#1c1917] text-stone-200 z-30 border-r border-[#292524] shadow-[12px_0_40px_rgba(9,11,20,0.28)]">
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0b2545] text-stone-200 z-30 border-r border-[#13315c] shadow-[12px_0_40px_rgba(9,11,20,0.28)]">
       <div class="p-6 border-b border-white/[0.07] flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-2xl shrink-0 overflow-hidden shadow-[0_10px_28px_-8px_rgba(11,16,32,0.5)]"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="akioBg_sidebar" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#292524"/><stop offset="100%" stop-color="#141110"/></linearGradient><linearGradient id="akioGold_sidebar" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ead09b"/><stop offset="55%" stop-color="#9f1239"/><stop offset="100%" stop-color="#881337"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#akioBg_sidebar)"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#akioGold_sidebar)" stroke-opacity="0.32" stroke-width="1"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z" fill="#f8fafc"/><rect x="26" y="29.7" width="9.5" height="3.1" rx="1.55" fill="url(#akioGold_sidebar)"/><circle cx="19" cy="15" r="2.2" fill="url(#akioGold_sidebar)"/></svg></div>
+        <div class="w-[92px] h-[37px] rounded-xl shrink-0 overflow-hidden shadow-[0_10px_24px_-8px_rgba(227,30,36,0.45)] ring-1 ring-white/15"><svg viewBox="0 0 180 72" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_sidebar" x1="0" y1="0" x2="180" y2="72" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient></defs><rect width="180" height="72" rx="14" fill="url(#bondallBg_sidebar)"/><text x="90" y="45" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.6">bondall</text><rect x="0" y="53" width="180" height="5.5" fill="#ffffff"/></svg></div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-white text-base tracking-tight truncate flex items-center gap-1.5">
             <span>Bondall Consignment</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-[#9f1239]"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#e31e24]"></span>
           </h1>
           <p class="text-[11px] text-slate-400 font-medium truncate">Retail &amp; Consignment ERP</p>
         </div>
@@ -406,10 +406,10 @@
     </aside>
 
     <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-24 lg:pb-12">
-      <header class="sticky top-0 z-20 glass-header border-b border-[#e7e5e4] px-4 py-3.5 sm:px-7 shadow-[0_4px_24px_rgba(15,23,42,0.025)]">
+      <header class="sticky top-0 z-20 glass-header border-b border-[#dbe3ee] px-4 py-3.5 sm:px-7 shadow-[0_4px_24px_rgba(15,23,42,0.025)]">
         <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 lg:hidden rounded-2xl shrink-0 overflow-hidden"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="akioBg_mob" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#292524"/><stop offset="100%" stop-color="#141110"/></linearGradient><linearGradient id="akioGold_mob" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ead09b"/><stop offset="55%" stop-color="#9f1239"/><stop offset="100%" stop-color="#881337"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#akioBg_mob)"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#akioGold_mob)" stroke-opacity="0.32" stroke-width="1"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z" fill="#f8fafc"/><rect x="26" y="29.7" width="9.5" height="3.1" rx="1.55" fill="url(#akioGold_mob)"/><circle cx="19" cy="15" r="2.2" fill="url(#akioGold_mob)"/></svg></div>
+            <div class="w-[82px] h-[33px] lg:hidden rounded-lg shrink-0 overflow-hidden shadow-sm ring-1 ring-slate-200/70"><svg viewBox="0 0 180 72" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_mob" x1="0" y1="0" x2="180" y2="72" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient></defs><rect width="180" height="72" rx="14" fill="url(#bondallBg_mob)"/><text x="90" y="45" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.6">bondall</text><rect x="0" y="53" width="180" height="5.5" fill="#ffffff"/></svg></div>
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="headerUserName" class="text-sm font-extrabold text-slate-900 truncate">Kepala Gudang Iman</h2>
@@ -6156,7 +6156,7 @@
           <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b-2 border-slate-900">
             <div class="flex items-start gap-3">
-              <div class="w-11 h-11 rounded-2xl shrink-0 overflow-hidden"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="akioBg_print" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1a243d"/><stop offset="100%" stop-color="#0b101d"/></linearGradient><linearGradient id="akioGold_print" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f0d7a3"/><stop offset="55%" stop-color="#cfa963"/><stop offset="100%" stop-color="#a8813f"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#akioBg_print)"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#akioGold_print)" stroke-opacity="0.32" stroke-width="1"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z" fill="#f8fafc"/><rect x="26" y="29.7" width="9.5" height="3.1" rx="1.55" fill="url(#akioGold_print)"/><circle cx="19" cy="15" r="2.2" fill="url(#akioGold_print)"/></svg></div>
+              <div class="w-[210px] h-[48px] rounded-lg shrink-0 overflow-hidden bg-white"><svg viewBox="0 0 380 86" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_print" x1="0" y1="0" x2="170" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient><linearGradient id="bondallBg_print_gold" x1="205" y1="10" x2="275" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e6c875"/><stop offset="50%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#a88632"/></linearGradient></defs><rect x="6" y="13" width="154" height="60" rx="12" fill="url(#bondallBg_print)"/><text x="83" y="49" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="-1.3">bondall</text><rect x="6" y="57" width="154" height="4.8" fill="#ffffff"/><line x1="181" y1="10" x2="181" y2="76" stroke="url(#bondallBg_print_gold)" stroke-width="2" stroke-linecap="round"/><path d="M204 17 C216 17, 224 12, 232 9 C240 12, 248 17, 260 17 V42 C260 57, 247 68, 232 76 C217 68, 204 57, 204 42 Z" stroke="url(#bondallBg_print_gold)" stroke-width="5" stroke-linejoin="round" fill="none"/><text x="288" y="29" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">The</text><text x="288" y="49" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.4">Waterproofing</text><text x="288" y="69" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">Specialist.</text></svg></div>
               <div>
                 <p class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-indigo-700">AKIO RETAIL &amp; CONSIGNMENT ERP</p>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-950 leading-tight tracking-tight">${escapeHtml(title)}</h2>
@@ -6900,7 +6900,7 @@
           orientation: 'portrait',
           background_color: '#0b0e19',
           theme_color: '#0b0e19',
-          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1917'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M19 15H34.5C40.6 15 44.5 18.2 44.5 23.2C44.5 26.8 42.3 29.4 39 30.6C43.2 31.7 46 34.8 46 39.2C46 45 41.6 49 34.8 49H19V15Z M26 21V28.4H33.5C36.4 28.4 38 26.9 38 24.7C38 22.4 36.4 21 33.5 21H26Z M26 34.2V43H34.2C37.5 43 39.4 41.4 39.4 38.6C39.4 35.8 37.5 34.2 34.2 34.2H26Z' fill='%23f8fafc'/%3E%3Crect x='26' y='29.7' width='9.5' height='3.1' rx='1.55' fill='%23cfa963'/%3E%3Ccircle cx='19' cy='15' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E", sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
+          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e31e24'/%3E%3Ctext x='32' y='38' text-anchor='middle' fill='%23ffffff' font-family='Arial,Helvetica,sans-serif' font-size='15.5' font-weight='800' letter-spacing='-0.6'%3Ebondall%3C/text%3E%3Crect x='0' y='44' width='64' height='4.2' fill='%23ffffff'/%3E%3C/svg%3E", sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
         };
         const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
         const link = document.createElement('link');
