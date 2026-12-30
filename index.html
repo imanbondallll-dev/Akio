@@ -3327,9 +3327,9 @@
       const nameEl = document.getElementById('pinUserName');
       if (!nameEl) return;
       nameEl.textContent = name;
-      document.getElementById('pinRole').textContent = u ? u.role : 'PENGGUNA';
-      document.getElementById('pinAvatar').textContent = pinInitials(name);
-      document.getElementById('pinSwitchName').textContent = pinUser;
+      const rEl = document.getElementById('pinRole'); if (rEl) rEl.textContent = u ? u.role : 'PENGGUNA';
+      const aEl = document.getElementById('pinAvatar'); if (aEl) aEl.textContent = pinInitials(name);
+      const sEl = document.getElementById('pinSwitchName'); if (sEl) sEl.textContent = pinUser;
     }
     function pinRender(cls) {
       const box = document.getElementById('pinDots');
@@ -4097,7 +4097,18 @@
         modal = document.createElement('div');
         modal.id = 'productPhotoPreviewModal';
         modal.className = 'fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-4';
-        modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        modal.onclick = (e) => {
+          if (e.target === modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        };
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        });
         modal.innerHTML = `<div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 relative" onclick="event.stopPropagation()">
           <button type="button" onclick="document.getElementById('productPhotoPreviewModal').classList.add('hidden');document.getElementById('productPhotoPreviewModal').classList.remove('flex');" class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">×</button>
           <div id="prodPreviewImgBox" class="w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center"></div>
@@ -4140,9 +4151,21 @@
     function handleMasterProdPhotoSelect(input) {
       const file = input?.files?.[0];
       if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('File harus berupa gambar (JPG, PNG, atau WebP).', 'warn');
+        input.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Ukuran gambar terlalu besar (maks. 5 MB).', 'warn');
+        input.value = '';
+        return;
+      }
       const reader = new FileReader();
+      reader.onerror = () => showToast('Gagal membaca file gambar.', 'warn');
       reader.onload = (ev) => {
         const img = new Image();
+        img.onerror = () => showToast('Gambar tidak valid atau rusak.', 'warn');
         img.onload = () => {
           const maxSide = 360;
           let w = img.width, h = img.height;
@@ -4157,6 +4180,7 @@
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
           setMasterProdPhotoPreview(c.toDataURL('image/jpeg', 0.78));
+          showToast('Foto produk siap disimpan. Klik Simpan Produk.', 'ok');
         };
         img.src = ev.target.result;
       };
@@ -5796,6 +5820,8 @@
       document.getElementById('masterProdBarcode').value = p.barcode || '';
       document.getElementById('masterProdName').value = p.name;
       document.getElementById('masterProdPrice').value = p.price || 0;
+      const fInp = document.getElementById('masterProdPhotoInput');
+      if (fInp) fInp.value = '';
       setMasterProdPhotoPreview(p.imageUrl || '');
     }
     function handleSaveProduct() {
