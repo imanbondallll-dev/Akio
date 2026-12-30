@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Akio Consignment — Sistem Penjualan &amp; Stok Konsinyasi</title>
+  <meta name="theme-color" content="#0b0e19" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Akio Consignment" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b101d'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath d='M32 14.5L47.5 47.5H40.8L32 28.2L23.2 47.5H16.5L32 14.5Z' fill='%23f8fafc'/%3E%3Cpath d='M25.6 40.5H38.4L36.5 36.2H27.5L25.6 40.5Z' fill='%23cfa963'/%3E%3Ccircle cx='32' cy='14.5' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b101d'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath d='M32 14.5L47.5 47.5H40.8L32 28.2L23.2 47.5H16.5L32 14.5Z' fill='%23f8fafc'/%3E%3Cpath d='M25.6 40.5H38.4L36.5 36.2H27.5L25.6 40.5Z' fill='%23cfa963'/%3E%3Ccircle cx='32' cy='14.5' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -141,6 +148,10 @@
           <p class="text-[11px] font-bold text-amber-900">SPG baru?</p>
           <p class="text-[10.5px] text-amber-800/90 leading-relaxed">Tekan <strong>Lanjutkan dengan Google</strong> untuk mengajukan akses. Setelah disetujui Super Admin, Anda dapat langsung masuk.</p>
         </div>
+
+        <button type="button" id="pwaInstallBtn" onclick="installPwaApp()" class="hidden w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-2 transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Instal Aplikasi di Layar Utama HP</span>
+        </button>
 
         <p class="text-center text-[10.5px] text-slate-400 pt-1">Akses khusus staf &amp; mitra terdaftar</p>
       </form>
@@ -6615,6 +6626,52 @@
     if (localStorage.getItem('akio_fb_autosync') !== '0' && typeof window.handleRealtimeBatchChange === 'function') {
       window.startFirebaseMetaListener(null, window.handleRealtimeBatchChange).catch(() => reportStatus('OFFLINE', 'Offline'));
     }
+  </script>
+  <script>
+    (function () {
+      let deferredPwaPrompt = null;
+      try {
+        const manifest = {
+          name: 'Akio Consignment',
+          short_name: 'Akio',
+          description: 'Sistem Penjualan & Stok Konsinyasi Realtime',
+          start_url: location.pathname || '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0b0e19',
+          theme_color: '#0b0e19',
+          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b101d'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='13.5' stroke='%23cfa963' stroke-opacity='0.4' stroke-width='1.5' fill='none'/%3E%3Cpath d='M32 14.5L47.5 47.5H40.8L32 28.2L23.2 47.5H16.5L32 14.5Z' fill='%23f8fafc'/%3E%3Cpath d='M25.6 40.5H38.4L36.5 36.2H27.5L25.6 40.5Z' fill='%23cfa963'/%3E%3Ccircle cx='32' cy='14.5' r='2.2' fill='%23cfa963'/%3E%3C/svg%3E", sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        document.getElementById('pwaInstallBtn')?.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPwaPrompt = null;
+        document.getElementById('pwaInstallBtn')?.classList.add('hidden');
+      });
+
+      window.installPwaApp = async function () {
+        if (!deferredPwaPrompt) {
+          if (typeof showToast === 'function') showToast('Buka menu browser (⋮) lalu pilih "Tambahkan ke layar utama".', 'info');
+          return;
+        }
+        deferredPwaPrompt.prompt();
+        try { await deferredPwaPrompt.userChoice; } catch (e) {}
+        deferredPwaPrompt = null;
+        document.getElementById('pwaInstallBtn')?.classList.add('hidden');
+      };
+    })();
   </script>
 </body>
 </html>
