@@ -196,9 +196,6 @@
 
       <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
         <p class="px-3.5 pt-1 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Operasional Toko</p>
-        <button type="button" data-tab="sales" onclick="switchTab('sales')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
-          <i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Input Penjualan</span>
-        </button>
         <button type="button" data-tab="reports" onclick="switchTab('reports')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Laporan &amp; Omzet</span>
         </button>
@@ -223,6 +220,9 @@
         </button>
         <button type="button" data-tab="stockopname" onclick="switchTab('stockopname')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i><span>Stock Opname</span>
+        </button>
+        <button type="button" data-tab="sales" onclick="switchTab('sales')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Input Penjualan</span>
         </button>
 
         <p id="sidebarAdminHeader" class="px-3.5 pt-5 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Administrasi</p>
@@ -1060,10 +1060,9 @@
                 <p class="text-slate-400">// Path: /artifacts/{appId}/public/data/{collection} (Realtime aktif otomatis)</p>
               </div>
             </div>
-          </div>
 
-          <!-- PANEL PEMBERSIHAN RIWAYAT TRANSAKSI -->
-          <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 border border-rose-200 bg-rose-50/40 space-y-3">
+            <!-- PANEL PEMBERSIHAN RIWAYAT TRANSAKSI -->
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 border border-rose-200 bg-rose-50/40 space-y-3">
             <div class="flex items-start gap-3">
               <span class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></span>
               <div class="min-w-0 flex-1">
@@ -1079,7 +1078,7 @@
           </div>
 
           <!-- BACKUP DATA APLIKASI -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
             <div class="flex items-start gap-3">
               <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="database-backup" class="w-5 h-5"></i></span>
               <div class="min-w-0 flex-1">
@@ -1094,7 +1093,7 @@
           </div>
 
           <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
@@ -1120,7 +1119,7 @@
           </div>
 
           <!-- RESTORE DATA APLIKASI -->
-          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-200/80">
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-200/80">
             <div class="flex items-start gap-3">
               <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="history" class="w-5 h-5"></i></span>
               <div class="min-w-0 flex-1">
@@ -1138,6 +1137,8 @@
               </button>
             </div>
             <p class="text-[10.5px] text-amber-800">Khusus Super Admin. Pastikan membuat backup terbaru sebelum restore. PIN/kredensial akun yang sedang tersimpan akan dipertahankan.</p>
+          </div>
+
           </div>
 
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR -->
@@ -1423,12 +1424,6 @@
     <!-- MOBILE BOTTOM NAV -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 px-1 py-1.5 shadow-[0_-8px_28px_rgba(15,23,42,0.06)]">
       <div class="flex items-center justify-between gap-0.5 max-w-lg mx-auto overflow-x-auto no-scrollbar">
-        <button type="button" data-tab="sales" onclick="switchTab('sales')" class="bottom-nav-btn flex-1 py-1 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
-          <div class="w-8 h-8 -mt-3.5 rounded-2xl bg-gradient-to-tr from-slate-900 via-indigo-900 to-indigo-700 text-amber-300 flex items-center justify-center shadow-lg shadow-indigo-900/35 ring-2 ring-white">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-          </div>
-          <span class="text-[9px] font-extrabold text-indigo-900">Jual</span>
-        </button>
         <button type="button" data-tab="inventory" onclick="switchTab('inventory')" class="bottom-nav-btn flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="warehouse" class="w-4 h-4"></i>
           <span class="text-[9px] font-bold">Stok</span>
@@ -1456,6 +1451,12 @@
         <button type="button" data-tab="stockopname" onclick="switchTab('stockopname')" class="bottom-nav-btn flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i>
           <span class="text-[9px] font-bold">Opname</span>
+        </button>
+        <button type="button" data-tab="sales" onclick="switchTab('sales')" class="bottom-nav-btn flex-1 py-1 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
+          <div class="w-8 h-8 -mt-3.5 rounded-2xl bg-gradient-to-tr from-slate-900 via-indigo-900 to-indigo-700 text-amber-300 flex items-center justify-center shadow-lg shadow-indigo-900/35 ring-2 ring-white">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </div>
+          <span class="text-[9px] font-extrabold text-indigo-900">Jual</span>
         </button>
         <button type="button" data-tab="reports" onclick="switchTab('reports')" class="bottom-nav-btn flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
@@ -2029,6 +2030,7 @@
       pullouts: [],
       stockOpnames: [],
       inventoryImports: [],
+      customDrivers: [],
       movements: []
     };
 
@@ -2134,6 +2136,21 @@
       if (!Array.isArray(merged.pullouts)) merged.pullouts = [];
       if (!Array.isArray(merged.stockOpnames)) merged.stockOpnames = [];
       if (!Array.isArray(merged.inventoryImports)) merged.inventoryImports = [];
+      if (!Array.isArray(merged.customDrivers)) merged.customDrivers = [];
+      try {
+        const legacyDriversRaw = localStorage.getItem(CUSTOM_DRIVERS_KEY);
+        if (legacyDriversRaw) {
+          const legacyDrivers = JSON.parse(legacyDriversRaw);
+          if (Array.isArray(legacyDrivers)) {
+            legacyDrivers.forEach(name => {
+              const clean = String(name || '').trim();
+              if (clean && !merged.customDrivers.some(d => String(d).toLowerCase() === clean.toLowerCase())) {
+                merged.customDrivers.push(clean);
+              }
+            });
+          }
+        }
+      } catch (e) {}
       if (!Array.isArray(merged.movements)) merged.movements = [];
       if (!merged.stocks || typeof merged.stocks !== 'object') merged.stocks = {};
       if (!merged.rbac || typeof merged.rbac !== 'object') merged.rbac = {};
@@ -2706,10 +2723,9 @@
 
     // ==================== REGIONS & DRIVERS ====================
     function getAllDriverOptions() {
-      let custom = [];
-      try { const raw = localStorage.getItem(CUSTOM_DRIVERS_KEY); if (raw) custom = JSON.parse(raw); } catch (e) {}
       const merged = [...DRIVER_OPTIONS];
-      (Array.isArray(custom) ? custom : []).forEach(name => {
+      const list = Array.isArray(state?.customDrivers) ? state.customDrivers : [];
+      list.forEach(name => {
         const clean = String(name || '').trim();
         if (clean && !merged.some(d => d.toLowerCase() === clean.toLowerCase())) merged.push(clean);
       });
@@ -2729,19 +2745,23 @@
       const box = document.getElementById(`customDriverBox_${docId}`);
       const newName = (inp?.value || '').trim();
       if (!newName) { showToast('Masukkan nama supir / armada baru!', 'warn'); return; }
-      let custom = [];
-      try { const raw = localStorage.getItem(CUSTOM_DRIVERS_KEY); if (raw) custom = JSON.parse(raw); } catch (e) {}
+      if (!Array.isArray(state.customDrivers)) state.customDrivers = [];
       const allDrivers = getAllDriverOptions();
       const existing = allDrivers.find(d => d.toLowerCase() === newName.toLowerCase());
       const finalName = existing || newName;
-      if (!existing) { custom.push(finalName); try { localStorage.setItem(CUSTOM_DRIVERS_KEY, JSON.stringify(custom)); } catch (e) {} }
+      if (!existing) {
+        state.customDrivers.push(finalName);
+        saveState();
+        rtSyncMetaState();
+        populateRegionDropdowns();
+      }
       if (sel) {
         sel.innerHTML = `<option value="">-- Pilih Supir / Armada --</option>` + getAllDriverOptions().map(d => `<option value="${escapeHtml(d)}" ${d === finalName ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('');
         sel.value = finalName;
       }
       if (box) box.classList.add('hidden');
       if (inp) inp.value = '';
-      showToast(`Supir "${finalName}" berhasil ditambahkan & dipilih!`);
+      showToast(`Supir "${finalName}" berhasil ditambahkan & disinkronkan!`);
     }
     function getRegionsList() {
       if (!Array.isArray(state.regions) || !state.regions.length) state.regions = JSON.parse(JSON.stringify(PRESET_REGIONS));
@@ -2931,6 +2951,7 @@
           if (Array.isArray(meta.products)) { state.products = meta.products; changed = true; }
           if (Array.isArray(meta.regions)) { state.regions = meta.regions; changed = true; }
           if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
+          if (Array.isArray(meta.customDrivers)) { state.customDrivers = meta.customDrivers; changed = true; }
           if (meta.rbac && typeof meta.rbac === 'object') {
             ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG'].forEach(r => {
               if (meta.rbac[r]) state.rbac[r] = normalizeRolePermEntry(meta.rbac[r], r);
@@ -3386,15 +3407,6 @@
           renderPendingUserRequests();
         }).catch(() => {});
       }
-      if (isSuperAdminUser(currentUser) && typeof window.startUsersCollectionListener === 'function') {
-        window.startUsersCollectionListener(readFirebaseConfigInput(), (remoteUsers) => {
-          if (Array.isArray(remoteUsers) && remoteUsers.length) {
-            mergeRemoteUsers(remoteUsers);
-            saveState();
-            try { renderMasterUsers(); } catch (e) {}
-          }
-        }).catch(() => {});
-      }
     }
     const scheduleRealtimeUiRefresh = debounce(() => { if (currentUser) refreshAllViews(); }, 150);
 
@@ -3471,7 +3483,6 @@
         window.stopFirebaseRealtimeListeners();
       }
       if (typeof window.stopUserRequestsListener === 'function') window.stopUserRequestsListener();
-      if (typeof window.stopUsersCollectionListener === 'function') window.stopUsersCollectionListener();
       pendingUserRequests = [];
       try { renderPendingUserRequests(); } catch (e) {}
       stopBarcodeScanner();
@@ -5595,9 +5606,6 @@
           return;
         }
       }
-      if (typeof window.fbWriteUserDoc === 'function') {
-        window.fbWriteUserDoc(readFirebaseConfigInput(), userObj).catch(() => {});
-      }
       if (typeof window.fbDeleteDoc === 'function') {
         window.fbDeleteDoc(readFirebaseConfigInput(), 'user_requests', userObj.email).catch(() => {});
       }
@@ -5651,9 +5659,7 @@
       toggleUserStoreSelect();
     }
     async function handleSaveUser() {
-      if (!isSuperAdminUser()) { showToast('Hanya Super Admin yang dapat mengelola database akun pengguna.', 'warn'); return; }
       if (!guardFeature('master.users.manage')) return;
-      const editOldUsername = (document.getElementById('masterUserEditUsername')?.value || '').trim().toLowerCase();
       const fullName = document.getElementById('masterUserFullname')?.value.trim();
       const username = (document.getElementById('masterUserUsername')?.value || '').trim().toLowerCase();
       if (!fullName || !username) { showToast('Nama lengkap & username wajib diisi.', 'warn'); return; }
@@ -5662,55 +5668,17 @@
       const email = (document.getElementById('masterUserEmail')?.value || '').trim().toLowerCase();
       const areaScope = role === 'SPG' ? 'ALL' : (document.getElementById('masterUserAreaScope')?.value || 'ALL');
       const storeId = role === 'SPG' ? (document.getElementById('masterUserStoreId')?.value || 'ALL') : 'ALL';
-
-      const existing = editOldUsername
-        ? (state.users || []).find(u => u.username === editOldUsername)
-        : (state.users || []).find(u => u.username === username);
-      const oldEmail = existing?.email ? String(existing.email).trim().toLowerCase() : '';
-      let savedUser = null;
-
+      const existing = (state.users || []).find(u => u.username === username);
       if (existing) {
-        if (editOldUsername && editOldUsername !== username) {
-          if (typeof window.fbDeleteUserDoc === 'function' && isFirebaseRealtimeEnabled()) {
-            window.fbDeleteUserDoc(readFirebaseConfigInput(), editOldUsername).catch(() => {});
-          }
-          existing.username = username;
-        }
         Object.assign(existing, { fullName, role, email, areaScope, storeId });
         if (pin && /^\d{6}$/.test(pin)) {
           existing.pin = pin;
           existing.pinHash = await sha256Hex(pin);
         }
-        savedUser = existing;
       } else {
         const finalPin = /^\d{6}$/.test(pin) ? pin : '123456';
-        savedUser = { username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope };
-        state.users.push(savedUser);
+        state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope });
       }
-
-      if (isFirebaseRealtimeEnabled()) {
-        const cfg = readFirebaseConfigInput();
-        if (typeof window.fbWriteUserDoc === 'function') {
-          window.fbWriteUserDoc(cfg, savedUser).catch(() => {});
-        }
-        if (oldEmail && oldEmail !== email && typeof window.fbDeleteAllowedUser === 'function') {
-          window.fbDeleteAllowedUser(cfg, oldEmail).catch(() => {});
-        }
-        if (email && typeof window.fbWriteAllowedUser === 'function') {
-          window.fbWriteAllowedUser(cfg, email, {
-            username: savedUser.username,
-            fullName: savedUser.fullName,
-            email,
-            role: savedUser.role,
-            areaScope: savedUser.areaScope,
-            storeId: savedUser.storeId,
-            status: 'ACTIVE',
-            approvedBy: currentUser?.fullName || currentUser?.username || 'Super Admin',
-            approvedAt: formatStampTimestamp(new Date())
-          }).catch(() => {});
-        }
-      }
-
       document.getElementById('masterUserEditUsername').value = '';
       document.getElementById('masterUserFullname').value = '';
       document.getElementById('masterUserUsername').value = '';
@@ -5719,31 +5687,20 @@
       saveState();
       rtSyncMetaState();
       renderMasterUsers();
-      showToast(`Akun @${username} disimpan permanen ke database Firebase.`);
+      showToast(`Akun @${username} berhasil disimpan.`);
     }
     function deleteMasterUser(uname) {
-      if (!isSuperAdminUser()) { showToast('Hanya Super Admin yang dapat menghapus akun pengguna.', 'warn'); return; }
       if (!guardFeature('master.users.manage')) return;
-      if (['iman', 'kepala_gudang'].includes(String(uname).toLowerCase())) {
-        showToast('Akun utama Super Admin tidak dapat dihapus.', 'warn');
-        return;
-      }
-      openConfirmModal('Hapus Pengguna Permanen', `Hapus akun @${uname} secara permanen dari database & cabut akses loginnya?`, () => {
+      openConfirmModal('Hapus Pengguna', `Hapus akun @${uname}?`, () => {
         const deletedObj = (state.users || []).find(u => u.username === uname);
-        if (isFirebaseRealtimeEnabled()) {
-          const cfg = readFirebaseConfigInput();
-          if (typeof window.fbDeleteUserDoc === 'function') {
-            window.fbDeleteUserDoc(cfg, uname).catch(() => {});
-          }
-          if (deletedObj?.email && typeof window.fbDeleteAllowedUser === 'function') {
-            window.fbDeleteAllowedUser(cfg, String(deletedObj.email).toLowerCase()).catch(() => {});
-          }
+        if (deletedObj?.email && typeof window.fbDeleteAllowedUser === 'function' && isFirebaseRealtimeEnabled()) {
+          window.fbDeleteAllowedUser(readFirebaseConfigInput(), String(deletedObj.email).toLowerCase()).catch(() => {});
         }
         state.users = state.users.filter(u => u.username !== uname);
         saveState();
         rtSyncMetaState();
         renderMasterUsers();
-        showToast(`Akun @${uname} dihapus permanen dari database.`);
+        showToast(`Akun @${uname} dihapus.`);
       });
     }
     function generateAllSpgUsersManual() {
@@ -6373,57 +6330,6 @@
       return snap.exists() ? snap.data() : null;
     };
 
-
-    window.fbWriteUserDoc = async function (customConfig, userObj) {
-      if (!userObj || !userObj.username) return;
-      const { db, appId } = await getFirebaseContext(customConfig);
-      const unameKey = String(userObj.username).trim().toLowerCase();
-      const { pin, password, ...safeData } = userObj;
-      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey);
-      await withTimeout(setDoc(ref, { ...safeData, username: unameKey, updatedAt: serverTimestamp() }, { merge: true }), 15000, 'Timeout menyimpan pengguna permanen.');
-    };
-
-    window.fbDeleteUserDoc = async function (customConfig, username) {
-      const unameKey = String(username || '').trim().toLowerCase();
-      if (!unameKey) return;
-      const { db, appId } = await getFirebaseContext(customConfig);
-      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey);
-      await withTimeout(deleteDoc(ref), 15000, 'Timeout menghapus pengguna permanen.');
-    };
-
-    window.fbSyncUsersCollection = async function (customConfig, usersList = []) {
-      const { db, appId } = await getFirebaseContext(customConfig);
-      const list = Array.isArray(usersList) ? usersList.filter(u => u && u.username) : [];
-      for (let i = 0; i < list.length; i += 400) {
-        const batch = writeBatch(db);
-        list.slice(i, i + 400).forEach(u => {
-          const unameKey = String(u.username).trim().toLowerCase();
-          const { pin, password, ...safeData } = u;
-          batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey), {
-            ...safeData,
-            username: unameKey,
-            updatedAt: serverTimestamp()
-          }, { merge: true });
-        });
-        await withTimeout(batch.commit(), 20000, 'Timeout sinkronisasi koleksi pengguna.');
-      }
-    };
-
-    let activeUsersColUnsub = null;
-    window.stopUsersCollectionListener = function () {
-      if (activeUsersColUnsub) { try { activeUsersColUnsub(); } catch (e) {} activeUsersColUnsub = null; }
-    };
-    window.startUsersCollectionListener = async function (customConfig, onListChange) {
-      window.stopUsersCollectionListener();
-      const { db, appId } = await getFirebaseContext(customConfig);
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'users');
-      activeUsersColUnsub = onSnapshot(colRef, (snap) => {
-        const list = [];
-        snap.forEach(d => list.push(d.data()));
-        if (typeof onListChange === 'function') onListChange(list);
-      }, () => {});
-    };
-
     window.fbWriteAllowedUser = async function (customConfig, email, payload) {
       const { db, appId } = await getFirebaseContext(customConfig);
       const emailKey = String(email || '').trim().toLowerCase();
@@ -6540,7 +6446,8 @@
         users: sanitizeUsersForCloud(appState.users),
         rbac: appState.rbac || {},
         userRbacOverrides: appState.userRbacOverrides || {},
-        inventoryImports: appState.inventoryImports || []
+        inventoryImports: appState.inventoryImports || [],
+        customDrivers: appState.customDrivers || []
       }, { merge: true });
       reportStatus('LIVE');
     };
@@ -6640,7 +6547,8 @@
         users: cleanState.users || [],
         rbac: cleanState.rbac || {},
         userRbacOverrides: cleanState.userRbacOverrides || {},
-        inventoryImports: cleanState.inventoryImports || []
+        inventoryImports: cleanState.inventoryImports || [],
+        customDrivers: cleanState.customDrivers || []
       }), 15000, 'Timeout menyimpan meta_state.');
 
       const entityCollections = [
