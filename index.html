@@ -450,11 +450,11 @@
             </div>
             <div class="soft-card rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-white via-white to-amber-50/80 relative overflow-hidden">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Kena / Dekat Min</p>
+                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Stok Menipis (&le; 5)</p>
                 <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="alert-circle" class="w-4 h-4"></i></span>
               </div>
               <p id="invKpiLowStock" class="text-xl sm:text-2xl font-extrabold text-amber-700 mt-2.5 tracking-tight">0 SKU</p>
-              <p class="text-[10px] font-semibold text-slate-500 mt-0.5">Sesuai batas stok minimum</p>
+              <p class="text-[10px] font-semibold text-slate-500 mt-0.5">Perlu segera restock C.O</p>
             </div>
             <div class="soft-card rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-white via-white to-rose-50/80 relative overflow-hidden">
               <div class="flex items-center justify-between gap-2">
@@ -470,10 +470,9 @@
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="setInventoryConditionFilter('ALL')" data-invcond="ALL" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold transition">Semua</button>
-                <button type="button" onclick="setInventoryConditionFilter('AVAILABLE')" data-invcond="AVAILABLE" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold transition">Aman (&gt;Min)</button>
-                <button type="button" onclick="setInventoryConditionFilter('LOW')" data-invcond="LOW" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold transition">Kena / Dekat Min</button>
+                <button type="button" onclick="setInventoryConditionFilter('AVAILABLE')" data-invcond="AVAILABLE" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold transition">Tersedia (&gt;5)</button>
+                <button type="button" onclick="setInventoryConditionFilter('LOW')" data-invcond="LOW" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold transition">Menipis (1-5)</button>
                 <button type="button" onclick="setInventoryConditionFilter('EMPTY')" data-invcond="EMPTY" class="inv-cond-btn px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold transition">Kosong (0)</button>
-                <button type="button" onclick="runAutoCoScanForInventoryFilter()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1 shadow-2xs"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i><span>Auto C.O</span></button>
               </div>
               <div class="relative w-full md:w-64">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -581,25 +580,6 @@
             </div>
           </div>
 
-          <div class="soft-card rounded-2xl p-4 border-indigo-200/70 bg-gradient-to-r from-indigo-50/60 via-white to-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-indigo-950 text-amber-300 flex items-center justify-center shrink-0 shadow-2xs">
-                <i data-lucide="zap" class="w-4 h-4"></i>
-              </span>
-              <div>
-                <p class="text-xs font-extrabold text-slate-900">Auto-C.O Berdasarkan Stok Minimum</p>
-                <p id="autoCoStatusHint" class="text-[11px] text-slate-600 mt-0.5">Aktif &bull; Trigger mendekati minimum (+20%) &bull; Target restock 1,5&times; min</p>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button type="button" onclick="toggleAutoCoEnabledQuick()" id="btnAutoCoQuickToggle" class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition">Auto: AKTIF</button>
-              <button type="button" onclick="runAutoCoScanFromRequests()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
-                <span>Cek &amp; Buat C.O Otomatis</span>
-              </button>
-            </div>
-          </div>
-
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div id="coCreateCard" class="lg:col-span-5 soft-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div class="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
@@ -628,29 +608,23 @@
                   <label class="text-[11px] font-bold text-slate-600">Pilih Barang Diminta</label>
                   <select id="coProductSelect" onchange="updateCoProductInsightPreview()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"></select>
                 </div>
-                <div id="coProductInsightBar" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 text-[11px]">
+                <div id="coProductInsightBar" class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 text-[11px]">
                   <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50">
-                    <span class="text-slate-500 font-semibold">Stok:</span>
+                    <span class="text-slate-500 font-semibold">Stok On-Hand:</span>
                     <span id="coPreviewStockOnHand" class="font-extrabold text-slate-900">0 pcs</span>
                   </div>
                   <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-indigo-50/70">
-                    <span class="text-indigo-700 font-semibold">Rata2:</span>
-                    <span id="coPreviewAvgSales" class="font-extrabold text-indigo-800">0/mgg</span>
-                  </div>
-                  <div class="col-span-2 sm:col-span-1 flex items-center justify-between px-2 py-1 rounded-lg bg-amber-50/80 border border-amber-200/70">
-                    <span class="text-amber-800 font-semibold">1 Ktn:</span>
-                    <span id="coPreviewCartonSize" class="font-extrabold text-amber-900">12 pcs</span>
+                    <span class="text-indigo-700 font-semibold">Penjualan Rata2:</span>
+                    <span id="coPreviewAvgSales" class="font-extrabold text-indigo-800">0 pcs/mgg</span>
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <input type="number" id="coQtyInput" min="1" value="12" oninput="updateCoQtyCartonPreview()" class="w-20 px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-extrabold text-center text-indigo-700" />
-                  <button type="button" onclick="bumpCoQtyByCarton(1)" class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-extrabold shrink-0 transition" title="Tambah 1 karton">+1 Ktn</button>
+                  <input type="number" id="coQtyInput" min="1" value="5" class="w-24 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-extrabold text-center text-indigo-700" />
                   <button type="button" onclick="addCoDraftItem()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
                     <i data-lucide="plus" class="w-3.5 h-3.5 text-amber-300"></i>
-                    <span>Tambah SPB</span>
+                    <span>Tambah ke Daftar SPB</span>
                   </button>
                 </div>
-                <p id="coQtyCartonHint" class="text-[10.5px] font-semibold text-indigo-700 px-1"></p>
               </div>
 
               <div id="coDraftItemsList" class="space-y-2 max-h-64 overflow-y-auto"></div>
@@ -1358,62 +1332,11 @@
                 <label class="text-[11px] font-bold text-slate-600">Nama Produk</label>
                 <input type="text" id="masterProdName" placeholder="Contoh: BONDALL WATERPROOFING 1 KG" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
               </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="space-y-1">
-                  <label class="text-[10.5px] font-bold text-slate-600">Harga Jual (Rp)</label>
-                  <input type="number" id="masterProdPrice" placeholder="75000" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-[10.5px] font-bold text-indigo-700">Stok Min</label>
-                  <input type="number" id="masterProdMinStock" min="0" placeholder="0" class="w-full px-2.5 py-2 bg-indigo-50/50 border border-indigo-200 rounded-xl text-xs font-extrabold text-indigo-900" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-[10.5px] font-bold text-amber-800">Isi / Karton</label>
-                  <input type="number" id="masterProdCartonQty" min="1" placeholder="12" class="w-full px-2.5 py-2 bg-amber-50/60 border border-amber-200 rounded-xl text-xs font-extrabold text-amber-900" />
-                </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-600">Harga Jual Konsinyasi (Rp)</label>
+                <input type="number" id="masterProdPrice" placeholder="75000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
               </div>
               <button type="button" onclick="handleSaveProduct()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs transition">Simpan Produk</button>
-
-              <div class="pt-4 mt-2 border-t border-slate-100 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <h5 class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i><span>Aturan Auto-C.O Stok Minimum</span></h5>
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-slate-700">
-                    <input type="checkbox" id="autoCoEnabledInput" checked class="w-3.5 h-3.5 rounded text-emerald-600" />
-                    <span>Aktif</span>
-                  </label>
-                </div>
-                <div class="space-y-1">
-                  <label class="text-[11px] font-bold text-slate-600">Kapan Auto-C.O Terbuat</label>
-                  <select id="autoCoTriggerModeInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
-                    <option value="NEAR_OR_BELOW">Mendekati atau Kena Minimum (Direkomendasikan)</option>
-                    <option value="AT_OR_BELOW">Hanya Saat Kena Minimum (Stok &le; Min)</option>
-                  </select>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-slate-600">Buffer Mendekati (%)</label>
-                    <input type="number" id="autoCoBufferPctInput" min="0" max="100" value="20" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
-                  </div>
-                  <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-slate-600">Target Restock (&times; Min)</label>
-                    <select id="autoCoTargetMultInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
-                      <option value="1">1,0&times; Min (Pas Minimum)</option>
-                      <option value="1.25">1,25&times; Min (+25% Buffer)</option>
-                      <option value="1.5" selected>1,5&times; Min (+50% Buffer)</option>
-                      <option value="2">2,0&times; Min (2&times; Minimum)</option>
-                    </select>
-                  </div>
-                </div>
-                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer text-[11px] font-bold text-amber-900">
-                  <input type="checkbox" id="autoCoCartonOnlyInput" checked class="w-3.5 h-3.5 rounded text-amber-600" />
-                  <span>Wajib kelipatan isi karton (tidak recehan)</span>
-                </label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="saveAutoCoSettings()" class="py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] transition">Simpan Aturan</button>
-                  <button type="button" onclick="applyDefaultMinStocksPreset()" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-[11px] transition">Reset Preset Min</button>
-                </div>
-                <p class="text-[10px] text-slate-500 leading-relaxed">Auto-C.O otomatis berjalan saat transaksi penjualan, retur, transfer keluar, atau stock opname menurunkan stok toko. Item yang sama akan digabung ke 1 SPB <strong>PENDING</strong> per toko agar tidak duplikat.</p>
-              </div>
             </div>
             <div class="lg:col-span-7 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
               <h4 class="text-sm font-extrabold text-slate-900">Katalog Produk Konsinyasi</h4>
@@ -1962,139 +1885,139 @@
       stores: JSON.parse(JSON.stringify(PRESET_STORES)),
       regions: JSON.parse(JSON.stringify(PRESET_REGIONS)),
       products: [
-        { id: 'PRD-001', barcode: '8997029211154', name: 'AQUADEFEN ABU 1 KG', price: 85800, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-002', barcode: '8997029211178', name: 'AQUADEFEN ABU 18 KG', price: 1430000, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-003', barcode: '8997029211161', name: 'AQUADEFEN ABU 4 KG', price: 334048, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-004', barcode: '8997029211123', name: 'AQUADEFEN HIJAU 1 KG', price: 85800, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-005', barcode: '8997029211147', name: 'AQUADEFEN HIJAU 18 KG', price: 1430000, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-006', barcode: '8997029211130', name: 'AQUADEFEN HIJAU 4 KG', price: 334048, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-007', barcode: '8997029211185', name: 'AQUADEFEN HITAM 1 KG', price: 85800, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-008', barcode: '8997029211208', name: 'AQUADEFEN HITAM 18 KG', price: 1430000, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-009', barcode: '8997029211192', name: 'AQUADEFEN HITAM 4 KG', price: 334048, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-010', barcode: '8997029211215', name: 'AQUADEFEN PUTIH 1 KG', price: 85800, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-011', barcode: '8997029211239', name: 'AQUADEFEN PUTIH 18 KG', price: 1430000, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-012', barcode: '8997029211222', name: 'AQUADEFEN PUTIH 4 KG', price: 334048, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-013', barcode: '8997029210010', name: 'AQUATITE ABU-ABU 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-014', barcode: '8997029210034', name: 'AQUATITE ABU-ABU 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-015', barcode: '8997029210027', name: 'AQUATITE ABU-ABU 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-016', barcode: '8997029210041', name: 'AQUATITE BIRU 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-017', barcode: '8997029210065', name: 'AQUATITE BIRU 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-018', barcode: '8997029210058', name: 'AQUATITE BIRU 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-019', barcode: '8997029210133', name: 'AQUATITE CLEAR 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-020', barcode: '8997029210157', name: 'AQUATITE CLEAR 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-021', barcode: '8997029210140', name: 'AQUATITE CLEAR 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-022', barcode: '8997029210812', name: 'AQUATITE COKLAT 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-023', barcode: '8997029210836', name: 'AQUATITE COKLAT 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-024', barcode: '8997029210829', name: 'AQUATITE COKLAT 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-025', barcode: '8997029210898', name: 'AQUATITE COOL PUTIH 1KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-026', barcode: '8997029210911', name: 'AQUATITE COOL PUTIH 20KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-027', barcode: '8997029210904', name: 'AQUATITE COOL PUTIH 4KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-028', barcode: '8997029210164', name: 'AQUATITE CREAM 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-029', barcode: '8997029210188', name: 'AQUATITE CREAM 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-030', barcode: '8997029210171', name: 'AQUATITE CREAM 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-031', barcode: '8997029210744', name: 'AQUATITE HIJAU 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-032', barcode: '8997029210768', name: 'AQUATITE HIJAU 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-033', barcode: '8997029210751', name: 'AQUATITE HIJAU 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-034', barcode: '8997029210102', name: 'AQUATITE HITAM 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-035', barcode: '8997029210126', name: 'AQUATITE HITAM 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-036', barcode: '8997029210119', name: 'AQUATITE HITAM 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-037', barcode: '8997029210072', name: 'AQUATITE MERAH 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-038', barcode: '8997029210096', name: 'AQUATITE MERAH 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-039', barcode: '8997029210089', name: 'AQUATITE MERAH 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-040', barcode: '8997029210843', name: 'AQUATITE MERAH MARUN 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-041', barcode: '8997029210867', name: 'AQUATITE MERAH MARUN 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-042', barcode: '8997029210850', name: 'AQUATITE MERAH MARUN 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-043', barcode: '8997029210195', name: 'AQUATITE PUTIH 1 KG', price: 170851, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-044', barcode: '8997029210218', name: 'AQUATITE PUTIH 20 KG', price: 3174600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-045', barcode: '8997029210201', name: 'AQUATITE PUTIH 4 KG', price: 653390, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-046', barcode: '8997029211314', name: 'B-BOND CLEAR - 260 GRAM', price: 58344, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-047', barcode: '8997029211321', name: 'B-BOND COKELAT - 50 GRAM', price: 0, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-048', barcode: '', name: 'B-SEAL AQUA - 280 ML', price: 75000, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-049', barcode: '8997029211338', name: 'B-SEAL PUTIH - 450 GRAM', price: 56250, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-050', barcode: '8997029211345', name: 'B-SEAL PUTIH - 50 GRAM', price: 0, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-051', barcode: '', name: 'B-SEAL SOLAR - 280 ML', price: 81250, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-052', barcode: '8997029211444', name: 'B-STONE DOFF 1 KG', price: 115440, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-053', barcode: '8997029211499', name: 'B-STONE DOFF 20 KG', price: 2077920, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-054', barcode: '8997029211451', name: 'B-STONE DOFF 4 KG', price: 438673, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-055', barcode: '8997029211253', name: 'B-STONE DOFF 500 ML', price: 62920, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-056', barcode: '8997029210003', name: 'B-STONE GLOSSY 1 KG', price: 138528, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-057', barcode: '', name: 'B-STONE GLOSSY 20 KG', price: 2608943, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-058', barcode: '8997029210669', name: 'B-STONE GLOSSY 4 KG', price: 542568, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-059', barcode: '8997029211260', name: 'B-STONE GLOSSY 500 ML', price: 74360, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-060', barcode: '8997029211093', name: 'B-TON 1 KG', price: 74360, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-061', barcode: '8997029211116', name: 'B-TON 20 KG', price: 282568, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-062', barcode: '8997029211109', name: 'B-TON 4 KG', price: 1338480, minStock: 0, unitsPerCarton: 4 },
-        { id: 'PRD-063', barcode: '8997029211475', name: 'BEAT MOLD 1 KG', price: 57721, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-064', barcode: '8997029211499', name: 'BEAT MOLD 20 KG', price: 1062048, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-065', barcode: '8997029211482', name: 'BEAT MOLD 4 KG', price: 187011, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-066', barcode: '8997029211277', name: 'BEAT MOLD 500 ML', price: 34320, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-067', barcode: '8997029210225', name: 'BITUMEN 1 KG', price: 150427, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-068', barcode: '8997029210249', name: 'BITUMEN 20 KG', price: 2803416, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-069', barcode: '8997029210232', name: 'BITUMEN 4 KG', price: 574358, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-070', barcode: '8997029210379', name: 'BONDCRETE EKONOMIS 1 KG', price: 55411, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-071', barcode: '8997029210393', name: 'BONDCRETE EKONOMIS 20 KG', price: 1015872, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-072', barcode: '8997029210386', name: 'BONDCRETE EKONOMIS 4 KG', price: 208946, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-073', barcode: '8997029210362', name: 'BONDCRETE SUPER 1 KG', price: 145454, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-074', barcode: '8997029210263', name: 'BONDCRETE SUPER 20 KG', price: 2666664, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-075', barcode: '8997029210256', name: 'BONDCRETE SUPER 4 KG', price: 571428, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-076', barcode: '8997029211000', name: 'DECK AND WALL ABU-ABU 1 KG', price: 103896, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-077', barcode: '8997029211017', name: 'DECK AND WALL ABU-ABU 18 KG', price: 1731600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-078', barcode: '8997029211024', name: 'DECK AND WALL ABU-ABU 4 KG', price: 404040, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-079', barcode: '8997029211062', name: 'DECK AND WALL HIJAU 1 KG', price: 103896, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-080', barcode: '8997029211086', name: 'DECK AND WALL HIJAU 18 KG', price: 1731600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-081', barcode: '8997029211079', name: 'DECK AND WALL HIJAU 4 KG', price: 404040, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-082', barcode: '8997029211031', name: 'DECK AND WALL PUTIH 1 KG', price: 103896, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-083', barcode: '8997029211055', name: 'DECK AND WALL PUTIH 18 KG', price: 1731600, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-084', barcode: '8997029211048', name: 'DECK AND WALL PUTIH 4 KG', price: 404040, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-085', barcode: '8997029210652', name: 'FULLER GAP FILLER 450g', price: 84272, minStock: 20, unitsPerCarton: 20 },
-        { id: 'PRD-086', barcode: '8997029210638', name: 'FULLER MAX BOND 320g', price: 84272, minStock: 20, unitsPerCarton: 20 },
-        { id: 'PRD-087', barcode: '8997029210645', name: 'FULLER ULTRA CLEAR 300g', price: 126984, minStock: 20, unitsPerCarton: 20 },
-        { id: 'PRD-088', barcode: '8997029210546', name: 'FUNGICIDAL WASH (FW5) 1KG', price: 0, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-089', barcode: '8997029210775', name: 'FUNGICIDAL WASH (FW5) 4KG', price: 0, minStock: 0, unitsPerCarton: 4 },
-        { id: 'PRD-090', barcode: '8997029210270', name: 'HYDROCRETE 1 KG', price: 158152, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-091', barcode: '8997029210294', name: 'HYDROCRETE 20 KG', price: 2984124, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-092', barcode: '8997029210287', name: 'HYDROCRETE 4 KG', price: 609523, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-093', barcode: '8997029210966', name: 'HYDROCRETE 500 ML', price: 81962, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-094', barcode: '', name: 'HYPREX FIRE EXTINGUISHER 460 ml', price: 0, minStock: 0, unitsPerCarton: 1 },
-        { id: 'PRD-095', barcode: '9312280102116', name: 'MAXSEAL CIC CEDAR', price: 114286, minStock: 6, unitsPerCarton: 6 },
-        { id: 'PRD-096', barcode: '9312280303834', name: 'MAXSEAL CIC CHAR COAL', price: 114286, minStock: 6, unitsPerCarton: 6 },
-        { id: 'PRD-097', barcode: '', name: 'MAXSEAL CIC CREAM', price: 114286, minStock: 6, unitsPerCarton: 6 },
-        { id: 'PRD-098', barcode: '9312280303896', name: 'MAXSEAL CIC WARM BROWN', price: 114286, minStock: 6, unitsPerCarton: 6 },
-        { id: 'PRD-099', barcode: '9312280102048', name: 'MAXSEAL CIC WHITE', price: 114286, minStock: 6, unitsPerCarton: 6 },
-        { id: 'PRD-100', barcode: '8997029210300', name: 'NATURAL FINISH SEALER - DOFF 1 KG', price: 115440, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-101', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 20KG', price: 2077920, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-102', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 4 KG', price: 81962, minStock: 0, unitsPerCarton: 4 },
-        { id: 'PRD-103', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 1 KG', price: 138528, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-104', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 20KG', price: 2608943, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-105', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 4 KG', price: 542568, minStock: 0, unitsPerCarton: 4 },
-        { id: 'PRD-106', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 1 KG', price: 187936, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-107', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 20 KG', price: 3492060, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-108', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 4 KG', price: 718729, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-109', barcode: '', name: 'POLY WEAVE MEMBRANE FIBER 2.5M', price: 0, minStock: 0, unitsPerCarton: 1 },
-        { id: 'PRD-110', barcode: '', name: 'POLY WEAVE MEMBRANE FIBER 5 M', price: 0, minStock: 0, unitsPerCarton: 1 },
-        { id: 'PRD-111', barcode: '', name: 'RANEX RUSTBUSTER (1 KG)', price: 0, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-112', barcode: '', name: 'RANEX RUSTBUSTER (20 KG)', price: 0, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-113', barcode: '', name: 'RANEX RUSTBUSTER (4 KG)', price: 0, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-114', barcode: '', name: 'SANITAIR PRO 1 KG', price: 120120, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-115', barcode: '', name: 'SANITAIR PRO 4 KG', price: 388960, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-116', barcode: '', name: 'SANITAIR PRO 500 ML', price: 74360, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-117', barcode: '', name: 'SHOWER PRO 4 KG', price: 0, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-118', barcode: '', name: 'SHOWER PRO 500 ML', price: 217360, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-119', barcode: '', name: 'SHOWERTITE 0.5 KG', price: 0, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-120', barcode: '', name: 'SILASEC INSTANT 1 KG', price: 49639, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-121', barcode: '', name: 'SILASEC INSTANT 20 KG', price: 900432, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-122', barcode: '', name: 'SILASEC INSTANT 4 KG', price: 184705, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-123', barcode: '', name: 'SILASEC SUPER 1 KG', price: 121213, minStock: 12, unitsPerCarton: 12 },
-        { id: 'PRD-124', barcode: '', name: 'SILASEC SUPER 20 KG', price: 2308800, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-125', barcode: '', name: 'SILASEC SUPER 4 KG', price: 479076, minStock: 8, unitsPerCarton: 4 },
-        { id: 'PRD-126', barcode: '', name: 'TILE CLEANER BONDALL 1 KG', price: 150072, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-127', barcode: '', name: 'TILE CLEANER BONDALL 20 KG', price: 2770560, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-128', barcode: '', name: 'TILE CLEANER BONDALL 4 KG', price: 577199, minStock: 4, unitsPerCarton: 4 },
-        { id: 'PRD-129', barcode: '', name: 'TILE CLEANER BONDALL 400 ML', price: 83117, minStock: 24, unitsPerCarton: 12 },
-        { id: 'PRD-130', barcode: '', name: 'TILE GROUT 1 KG', price: 98124, minStock: 0, unitsPerCarton: 12 },
-        { id: 'PRD-131', barcode: '', name: 'TILE GROUT 20 KG', price: 1616160, minStock: 3, unitsPerCarton: 1 },
-        { id: 'PRD-132', barcode: '', name: 'TILE GROUT 4 KG', price: 357864, minStock: 0, unitsPerCarton: 4 },
-        { id: 'PRD-133', barcode: '', name: 'TILE GROUT 500 ML', price: 51948, minStock: 0, unitsPerCarton: 12 }
+        { id: 'PRD-001', barcode: '8997029211154', name: 'AQUADEFEN ABU 1 KG', price: 85800 },
+        { id: 'PRD-002', barcode: '8997029211178', name: 'AQUADEFEN ABU 18 KG', price: 1430000 },
+        { id: 'PRD-003', barcode: '8997029211161', name: 'AQUADEFEN ABU 4 KG', price: 334048 },
+        { id: 'PRD-004', barcode: '8997029211123', name: 'AQUADEFEN HIJAU 1 KG', price: 85800 },
+        { id: 'PRD-005', barcode: '8997029211147', name: 'AQUADEFEN HIJAU 18 KG', price: 1430000 },
+        { id: 'PRD-006', barcode: '8997029211130', name: 'AQUADEFEN HIJAU 4 KG', price: 334048 },
+        { id: 'PRD-007', barcode: '8997029211185', name: 'AQUADEFEN HITAM 1 KG', price: 85800 },
+        { id: 'PRD-008', barcode: '8997029211208', name: 'AQUADEFEN HITAM 18 KG', price: 1430000 },
+        { id: 'PRD-009', barcode: '8997029211192', name: 'AQUADEFEN HITAM 4 KG', price: 334048 },
+        { id: 'PRD-010', barcode: '8997029211215', name: 'AQUADEFEN PUTIH 1 KG', price: 85800 },
+        { id: 'PRD-011', barcode: '8997029211239', name: 'AQUADEFEN PUTIH 18 KG', price: 1430000 },
+        { id: 'PRD-012', barcode: '8997029211222', name: 'AQUADEFEN PUTIH 4 KG', price: 334048 },
+        { id: 'PRD-013', barcode: '8997029210010', name: 'AQUATITE ABU-ABU 1 KG', price: 170851 },
+        { id: 'PRD-014', barcode: '8997029210034', name: 'AQUATITE ABU-ABU 20 KG', price: 3174600 },
+        { id: 'PRD-015', barcode: '8997029210027', name: 'AQUATITE ABU-ABU 4 KG', price: 653390 },
+        { id: 'PRD-016', barcode: '8997029210041', name: 'AQUATITE BIRU 1 KG', price: 170851 },
+        { id: 'PRD-017', barcode: '8997029210065', name: 'AQUATITE BIRU 20 KG', price: 3174600 },
+        { id: 'PRD-018', barcode: '8997029210058', name: 'AQUATITE BIRU 4 KG', price: 653390 },
+        { id: 'PRD-019', barcode: '8997029210133', name: 'AQUATITE CLEAR 1 KG', price: 170851 },
+        { id: 'PRD-020', barcode: '8997029210157', name: 'AQUATITE CLEAR 20 KG', price: 3174600 },
+        { id: 'PRD-021', barcode: '8997029210140', name: 'AQUATITE CLEAR 4 KG', price: 653390 },
+        { id: 'PRD-022', barcode: '8997029210812', name: 'AQUATITE COKLAT 1 KG', price: 170851 },
+        { id: 'PRD-023', barcode: '8997029210836', name: 'AQUATITE COKLAT 20 KG', price: 3174600 },
+        { id: 'PRD-024', barcode: '8997029210829', name: 'AQUATITE COKLAT 4 KG', price: 653390 },
+        { id: 'PRD-025', barcode: '8997029210898', name: 'AQUATITE COOL PUTIH 1KG', price: 170851 },
+        { id: 'PRD-026', barcode: '8997029210911', name: 'AQUATITE COOL PUTIH 20KG', price: 3174600 },
+        { id: 'PRD-027', barcode: '8997029210904', name: 'AQUATITE COOL PUTIH 4KG', price: 653390 },
+        { id: 'PRD-028', barcode: '8997029210164', name: 'AQUATITE CREAM 1 KG', price: 170851 },
+        { id: 'PRD-029', barcode: '8997029210188', name: 'AQUATITE CREAM 20 KG', price: 3174600 },
+        { id: 'PRD-030', barcode: '8997029210171', name: 'AQUATITE CREAM 4 KG', price: 653390 },
+        { id: 'PRD-031', barcode: '8997029210744', name: 'AQUATITE HIJAU 1 KG', price: 170851 },
+        { id: 'PRD-032', barcode: '8997029210768', name: 'AQUATITE HIJAU 20 KG', price: 3174600 },
+        { id: 'PRD-033', barcode: '8997029210751', name: 'AQUATITE HIJAU 4 KG', price: 653390 },
+        { id: 'PRD-034', barcode: '8997029210102', name: 'AQUATITE HITAM 1 KG', price: 170851 },
+        { id: 'PRD-035', barcode: '8997029210126', name: 'AQUATITE HITAM 20 KG', price: 3174600 },
+        { id: 'PRD-036', barcode: '8997029210119', name: 'AQUATITE HITAM 4 KG', price: 653390 },
+        { id: 'PRD-037', barcode: '8997029210072', name: 'AQUATITE MERAH 1 KG', price: 170851 },
+        { id: 'PRD-038', barcode: '8997029210096', name: 'AQUATITE MERAH 20 KG', price: 3174600 },
+        { id: 'PRD-039', barcode: '8997029210089', name: 'AQUATITE MERAH 4 KG', price: 653390 },
+        { id: 'PRD-040', barcode: '8997029210843', name: 'AQUATITE MERAH MARUN 1 KG', price: 170851 },
+        { id: 'PRD-041', barcode: '8997029210867', name: 'AQUATITE MERAH MARUN 20 KG', price: 3174600 },
+        { id: 'PRD-042', barcode: '8997029210850', name: 'AQUATITE MERAH MARUN 4 KG', price: 653390 },
+        { id: 'PRD-043', barcode: '8997029210195', name: 'AQUATITE PUTIH 1 KG', price: 170851 },
+        { id: 'PRD-044', barcode: '8997029210218', name: 'AQUATITE PUTIH 20 KG', price: 3174600 },
+        { id: 'PRD-045', barcode: '8997029210201', name: 'AQUATITE PUTIH 4 KG', price: 653390 },
+        { id: 'PRD-046', barcode: '8997029211314', name: 'B-BOND CLEAR - 260 GRAM', price: 58344 },
+        { id: 'PRD-047', barcode: '8997029211321', name: 'B-BOND COKELAT - 50 GRAM', price: 0 },
+        { id: 'PRD-048', barcode: '', name: 'B-SEAL AQUA - 280 ML', price: 75000 },
+        { id: 'PRD-049', barcode: '8997029211338', name: 'B-SEAL PUTIH - 450 GRAM', price: 56250 },
+        { id: 'PRD-050', barcode: '8997029211345', name: 'B-SEAL PUTIH - 50 GRAM', price: 0 },
+        { id: 'PRD-051', barcode: '', name: 'B-SEAL SOLAR - 280 ML', price: 81250 },
+        { id: 'PRD-052', barcode: '8997029211444', name: 'B-STONE DOFF 1 KG', price: 115440 },
+        { id: 'PRD-053', barcode: '8997029211499', name: 'B-STONE DOFF 20 KG', price: 2077920 },
+        { id: 'PRD-054', barcode: '8997029211451', name: 'B-STONE DOFF 4 KG', price: 438673 },
+        { id: 'PRD-055', barcode: '8997029211253', name: 'B-STONE DOFF 500 ML', price: 62920 },
+        { id: 'PRD-056', barcode: '8997029210003', name: 'B-STONE GLOSSY 1 KG', price: 138528 },
+        { id: 'PRD-057', barcode: '', name: 'B-STONE GLOSSY 20 KG', price: 2608943 },
+        { id: 'PRD-058', barcode: '8997029210669', name: 'B-STONE GLOSSY 4 KG', price: 542568 },
+        { id: 'PRD-059', barcode: '8997029211260', name: 'B-STONE GLOSSY 500 ML', price: 74360 },
+        { id: 'PRD-060', barcode: '8997029211093', name: 'B-TON 1 KG', price: 74360 },
+        { id: 'PRD-061', barcode: '8997029211116', name: 'B-TON 20 KG', price: 282568 },
+        { id: 'PRD-062', barcode: '8997029211109', name: 'B-TON 4 KG', price: 1338480 },
+        { id: 'PRD-063', barcode: '8997029211475', name: 'BEAT MOLD 1 KG', price: 57721 },
+        { id: 'PRD-064', barcode: '8997029211499', name: 'BEAT MOLD 20 KG', price: 1062048 },
+        { id: 'PRD-065', barcode: '8997029211482', name: 'BEAT MOLD 4 KG', price: 187011 },
+        { id: 'PRD-066', barcode: '8997029211277', name: 'BEAT MOLD 500 ML', price: 34320 },
+        { id: 'PRD-067', barcode: '8997029210225', name: 'BITUMEN 1 KG', price: 150427 },
+        { id: 'PRD-068', barcode: '8997029210249', name: 'BITUMEN 20 KG', price: 2803416 },
+        { id: 'PRD-069', barcode: '8997029210232', name: 'BITUMEN 4 KG', price: 574358 },
+        { id: 'PRD-070', barcode: '8997029210379', name: 'BONDCRETE EKONOMIS 1 KG', price: 55411 },
+        { id: 'PRD-071', barcode: '8997029210393', name: 'BONDCRETE EKONOMIS 20 KG', price: 1015872 },
+        { id: 'PRD-072', barcode: '8997029210386', name: 'BONDCRETE EKONOMIS 4 KG', price: 208946 },
+        { id: 'PRD-073', barcode: '8997029210362', name: 'BONDCRETE SUPER 1 KG', price: 145454 },
+        { id: 'PRD-074', barcode: '8997029210263', name: 'BONDCRETE SUPER 20 KG', price: 2666664 },
+        { id: 'PRD-075', barcode: '8997029210256', name: 'BONDCRETE SUPER 4 KG', price: 571428 },
+        { id: 'PRD-076', barcode: '8997029211000', name: 'DECK AND WALL ABU-ABU 1 KG', price: 103896 },
+        { id: 'PRD-077', barcode: '8997029211017', name: 'DECK AND WALL ABU-ABU 18 KG', price: 1731600 },
+        { id: 'PRD-078', barcode: '8997029211024', name: 'DECK AND WALL ABU-ABU 4 KG', price: 404040 },
+        { id: 'PRD-079', barcode: '8997029211062', name: 'DECK AND WALL HIJAU 1 KG', price: 103896 },
+        { id: 'PRD-080', barcode: '8997029211086', name: 'DECK AND WALL HIJAU 18 KG', price: 1731600 },
+        { id: 'PRD-081', barcode: '8997029211079', name: 'DECK AND WALL HIJAU 4 KG', price: 404040 },
+        { id: 'PRD-082', barcode: '8997029211031', name: 'DECK AND WALL PUTIH 1 KG', price: 103896 },
+        { id: 'PRD-083', barcode: '8997029211055', name: 'DECK AND WALL PUTIH 18 KG', price: 1731600 },
+        { id: 'PRD-084', barcode: '8997029211048', name: 'DECK AND WALL PUTIH 4 KG', price: 404040 },
+        { id: 'PRD-085', barcode: '8997029210652', name: 'FULLER GAP FILLER 450g', price: 84272 },
+        { id: 'PRD-086', barcode: '8997029210638', name: 'FULLER MAX BOND 320g', price: 84272 },
+        { id: 'PRD-087', barcode: '8997029210645', name: 'FULLER ULTRA CLEAR 300g', price: 126984 },
+        { id: 'PRD-088', barcode: '8997029210546', name: 'FUNGICIDAL WASH (FW5) 1KG', price: 0 },
+        { id: 'PRD-089', barcode: '8997029210775', name: 'FUNGICIDAL WASH (FW5) 4KG', price: 0 },
+        { id: 'PRD-090', barcode: '8997029210270', name: 'HYDROCRETE 1 KG', price: 158152 },
+        { id: 'PRD-091', barcode: '8997029210294', name: 'HYDROCRETE 20 KG', price: 2984124 },
+        { id: 'PRD-092', barcode: '8997029210287', name: 'HYDROCRETE 4 KG', price: 609523 },
+        { id: 'PRD-093', barcode: '8997029210966', name: 'HYDROCRETE 500 ML', price: 81962 },
+        { id: 'PRD-094', barcode: '', name: 'HYPREX FIRE EXTINGUISHER 460 ml', price: 0 },
+        { id: 'PRD-095', barcode: '9312280102116', name: 'MAXSEAL CIC CEDAR', price: 114286 },
+        { id: 'PRD-096', barcode: '9312280303834', name: 'MAXSEAL CIC CHAR COAL', price: 114286 },
+        { id: 'PRD-097', barcode: '', name: 'MAXSEAL CIC CREAM', price: 114286 },
+        { id: 'PRD-098', barcode: '9312280303896', name: 'MAXSEAL CIC WARM BROWN', price: 114286 },
+        { id: 'PRD-099', barcode: '9312280102048', name: 'MAXSEAL CIC WHITE', price: 114286 },
+        { id: 'PRD-100', barcode: '8997029210300', name: 'NATURAL FINISH SEALER - DOFF 1 KG', price: 115440 },
+        { id: 'PRD-101', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 20KG', price: 2077920 },
+        { id: 'PRD-102', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 4 KG', price: 81962 },
+        { id: 'PRD-103', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 1 KG', price: 138528 },
+        { id: 'PRD-104', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 20KG', price: 2608943 },
+        { id: 'PRD-105', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 4 KG', price: 542568 },
+        { id: 'PRD-106', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 1 KG', price: 187936 },
+        { id: 'PRD-107', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 20 KG', price: 3492060 },
+        { id: 'PRD-108', barcode: '', name: 'NEGATIVE WATERPRO PUTIH 4 KG', price: 718729 },
+        { id: 'PRD-109', barcode: '', name: 'POLY WEAVE MEMBRANE FIBER 2.5M', price: 0 },
+        { id: 'PRD-110', barcode: '', name: 'POLY WEAVE MEMBRANE FIBER 5 M', price: 0 },
+        { id: 'PRD-111', barcode: '', name: 'RANEX RUSTBUSTER (1 KG)', price: 0 },
+        { id: 'PRD-112', barcode: '', name: 'RANEX RUSTBUSTER (20 KG)', price: 0 },
+        { id: 'PRD-113', barcode: '', name: 'RANEX RUSTBUSTER (4 KG)', price: 0 },
+        { id: 'PRD-114', barcode: '', name: 'SANITAIR PRO 1 KG', price: 120120 },
+        { id: 'PRD-115', barcode: '', name: 'SANITAIR PRO 4 KG', price: 388960 },
+        { id: 'PRD-116', barcode: '', name: 'SANITAIR PRO 500 ML', price: 74360 },
+        { id: 'PRD-117', barcode: '', name: 'SHOWER PRO 4 KG', price: 0 },
+        { id: 'PRD-118', barcode: '', name: 'SHOWER PRO 500 ML', price: 217360 },
+        { id: 'PRD-119', barcode: '', name: 'SHOWERTITE 0.5 KG', price: 0 },
+        { id: 'PRD-120', barcode: '', name: 'SILASEC INSTANT 1 KG', price: 49639 },
+        { id: 'PRD-121', barcode: '', name: 'SILASEC INSTANT 20 KG', price: 900432 },
+        { id: 'PRD-122', barcode: '', name: 'SILASEC INSTANT 4 KG', price: 184705 },
+        { id: 'PRD-123', barcode: '', name: 'SILASEC SUPER 1 KG', price: 121213 },
+        { id: 'PRD-124', barcode: '', name: 'SILASEC SUPER 20 KG', price: 2308800 },
+        { id: 'PRD-125', barcode: '', name: 'SILASEC SUPER 4 KG', price: 479076 },
+        { id: 'PRD-126', barcode: '', name: 'TILE CLEANER BONDALL 1 KG', price: 150072 },
+        { id: 'PRD-127', barcode: '', name: 'TILE CLEANER BONDALL 20 KG', price: 2770560 },
+        { id: 'PRD-128', barcode: '', name: 'TILE CLEANER BONDALL 4 KG', price: 577199 },
+        { id: 'PRD-129', barcode: '', name: 'TILE CLEANER BONDALL 400 ML', price: 83117 },
+        { id: 'PRD-130', barcode: '', name: 'TILE GROUT 1 KG', price: 98124 },
+        { id: 'PRD-131', barcode: '', name: 'TILE GROUT 20 KG', price: 1616160 },
+        { id: 'PRD-132', barcode: '', name: 'TILE GROUT 4 KG', price: 357864 },
+        { id: 'PRD-133', barcode: '', name: 'TILE GROUT 500 ML', price: 51948 }
       ],
       users: buildInitialUsers(),
       rbac: JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS)),
@@ -2105,13 +2028,6 @@
       transfers: [],
       pullouts: [],
       stockOpnames: [],
-      autoCoSettings: {
-        enabled: true,
-        triggerMode: 'NEAR_OR_BELOW',
-        nearBufferPct: 20,
-        targetMultiplier: 1.5,
-        enforceCartonMultiple: true
-      },
       inventoryImports: [],
       movements: []
     };
@@ -2223,19 +2139,6 @@
       if (!merged.rbac || typeof merged.rbac !== 'object') merged.rbac = {};
       ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG'].forEach(r => { merged.rbac[r] = normalizeRolePermEntry(merged.rbac[r], r); });
       if (!merged.userRbacOverrides || typeof merged.userRbacOverrides !== 'object') merged.userRbacOverrides = {};
-      merged.products = (merged.products || []).map(p => {
-        if (!p) return p;
-        return {
-          ...p,
-          minStock: p.minStock === undefined ? getDefaultMinStockForProduct(p.name) : p.minStock,
-          unitsPerCarton: p.unitsPerCarton === undefined ? getDefaultCartonQtyForProduct(p.name) : p.unitsPerCarton
-        };
-      });
-      if (!merged.autoCoSettings || typeof merged.autoCoSettings !== 'object') {
-        merged.autoCoSettings = { enabled: true, triggerMode: 'NEAR_OR_BELOW', nearBufferPct: 20, targetMultiplier: 1.5, enforceCartonMultiple: true };
-      } else if (merged.autoCoSettings.enforceCartonMultiple === undefined) {
-        merged.autoCoSettings.enforceCartonMultiple = true;
-      }
       return merged;
     }
 
@@ -2321,292 +2224,6 @@
       if (totalQty === 0) return 0;
       const avg = totalQty / 4;
       return avg < 1 ? avg.toFixed(1) : Math.round(avg);
-    }
-
-
-    // ==================== STOK MINIMUM & AUTO-C.O ====================
-    function getDefaultMinStockForProduct(name) {
-      const u = String(name || '').toUpperCase();
-      if (/\b(18|20)\s*KG\b/.test(u) || /(18|20)KG\b/.test(u)) return 3;
-      if (u.includes('MAXSEAL')) return 6;
-      if (u.includes('FULLER MAX BOND') || u.includes('FULLER ULTRA CLEAR') || u.includes('FULLER GAP FILLER')) return 20;
-      if (u.startsWith('B-BOND') || u.startsWith('B-SEAL')) return 24;
-      const isGroupA = ['AQUATITE', 'DECK AND WALL', 'BITUMEN', 'AQUADEFEN', 'TILE CLEANER BONDALL', 'NEGATIVE WATERPRO'].some(k => u.includes(k));
-      if (isGroupA) {
-        if (/\b1\s*KG\b/.test(u) || u.includes('1KG') || u.includes('400 ML') || u.includes('400ML')) return 24;
-        if (/\b4\s*KG\b/.test(u) || u.includes('4KG')) return 4;
-        return 24;
-      }
-      const isGroupD = ['HYDROCRETE', 'BONDCRETE', 'SILASEC', 'RANEX', 'SANITAIR PRO', 'BEAT MOLD', 'B-STONE', 'SHOWER PRO'].some(k => u.includes(k));
-      if (isGroupD) {
-        if (/\b4\s*KG\b/.test(u) || u.includes('4KG')) return 8;
-        if (/\b1\s*KG\b/.test(u) || u.includes('1KG') || u.includes('500 ML') || u.includes('500ML')) return 12;
-        return 12;
-      }
-      return 0;
-    }
-
-    function getDefaultCartonQtyForProduct(name) {
-      const u = String(name || '').toUpperCase();
-      if (/\b(18|20)\s*KG\b/.test(u) || /(18|20)KG\b/.test(u)) return 1;
-      if (u.includes('MAXSEAL')) return 6;
-      if (u.includes('FULLER MAX BOND') || u.includes('FULLER ULTRA CLEAR') || u.includes('FULLER GAP FILLER')) return 20;
-      if (/\b4\s*KG\b/.test(u) || u.includes('4KG')) return 4;
-      if (u.includes('POLY WEAVE') || u.includes('HYPREX')) return 1;
-      return 12;
-    }
-
-    function getProductCartonQty(prod) {
-      if (!prod) return 1;
-      if (prod.unitsPerCarton !== undefined && prod.unitsPerCarton !== null && prod.unitsPerCarton !== '') {
-        return Math.max(1, parseInt(prod.unitsPerCarton, 10) || 1);
-      }
-      return getDefaultCartonQtyForProduct(prod.name);
-    }
-
-    function isPailProduct(prod) {
-      const u = String(prod?.name || '').toUpperCase();
-      return /\b(18|20)\s*KG\b/.test(u) || /(18|20)KG\b/.test(u);
-    }
-
-    function roundUpToCarton(qty, unitsPerCarton) {
-      const q = Math.max(1, Math.ceil(Number(qty || 0)));
-      const cp = Math.max(1, parseInt(unitsPerCarton, 10) || 1);
-      if (cp <= 1) return q;
-      return Math.ceil(q / cp) * cp;
-    }
-
-    function formatQtyWithCarton(qty, prod) {
-      const q = Number(qty || 0);
-      if (isPailProduct(prod)) return `${q} pail`;
-      const cp = getProductCartonQty(prod);
-      if (cp <= 1) return `${q} pcs`;
-      const exactKtn = q / cp;
-      if (Number.isInteger(exactKtn)) return `${q} pcs (${exactKtn} ktn)`;
-      return `${q} pcs (${exactKtn.toFixed(1).replace('.', ',')} ktn)`;
-    }
-
-    function getAutoCoSettings() {
-      const def = { enabled: true, triggerMode: 'NEAR_OR_BELOW', nearBufferPct: 20, targetMultiplier: 1.5, enforceCartonMultiple: true };
-      const s = state.autoCoSettings && typeof state.autoCoSettings === 'object' ? state.autoCoSettings : {};
-      return {
-        enabled: s.enabled !== false,
-        triggerMode: s.triggerMode === 'AT_OR_BELOW' ? 'AT_OR_BELOW' : 'NEAR_OR_BELOW',
-        nearBufferPct: Math.max(0, Math.min(100, Number(s.nearBufferPct ?? def.nearBufferPct))),
-        targetMultiplier: Math.max(1, Number(s.targetMultiplier ?? def.targetMultiplier)),
-        enforceCartonMultiple: s.enforceCartonMultiple !== false
-      };
-    }
-
-    function getProductMinStock(prod) {
-      if (!prod) return 0;
-      if (prod.minStock !== undefined && prod.minStock !== null && prod.minStock !== '') {
-        return Math.max(0, parseInt(prod.minStock, 10) || 0);
-      }
-      return getDefaultMinStockForProduct(prod.name);
-    }
-
-    function getStockThresholdInfo(prod, qty) {
-      const cfg = getAutoCoSettings();
-      const minStock = getProductMinStock(prod);
-      const cartonSize = getProductCartonQty(prod);
-      const q = Number(qty || 0);
-      if (minStock <= 0) {
-        return { minStock: 0, cartonSize, nearLimit: 0, targetQty: 0, suggestedOrderQty: 0, status: q === 0 ? 'EMPTY' : (q <= 5 ? 'LOW' : 'OK'), label: q === 0 ? 'Kosong' : (q <= 5 ? 'Menipis' : 'Tersedia'), isTriggered: false };
-      }
-      const nearLimit = cfg.triggerMode === 'NEAR_OR_BELOW'
-        ? Math.ceil(minStock * (1 + cfg.nearBufferPct / 100))
-        : minStock;
-      const targetQty = Math.max(minStock, Math.ceil(minStock * cfg.targetMultiplier));
-      const rawSuggested = Math.max(1, targetQty - q);
-      const suggestedOrderQty = cfg.enforceCartonMultiple ? roundUpToCarton(rawSuggested, cartonSize) : rawSuggested;
-      if (q === 0) return { minStock, cartonSize, nearLimit, targetQty, suggestedOrderQty, status: 'EMPTY', label: 'Kosong', isTriggered: true };
-      if (q <= minStock) return { minStock, cartonSize, nearLimit, targetQty, suggestedOrderQty, status: 'AT_MIN', label: 'Kena Min', isTriggered: true };
-      if (q <= nearLimit) return { minStock, cartonSize, nearLimit, targetQty, suggestedOrderQty, status: 'NEAR_MIN', label: 'Dekat Min', isTriggered: true };
-      return { minStock, cartonSize, nearLimit, targetQty, suggestedOrderQty: 0, status: 'OK', label: 'Aman', isTriggered: false };
-    }
-
-    function updateAutoCoStatusBanner() {
-      const cfg = getAutoCoSettings();
-      const hint = document.getElementById('autoCoStatusHint');
-      const btn = document.getElementById('btnAutoCoQuickToggle');
-      if (hint) {
-        const modeTxt = cfg.triggerMode === 'NEAR_OR_BELOW'
-          ? `Trigger mendekati minimum (+${cfg.nearBufferPct}%)`
-          : 'Trigger tepat saat kena minimum';
-        const cartonTxt = cfg.enforceCartonMultiple ? ' • Wajib kelipatan karton' : '';
-        hint.textContent = `${cfg.enabled ? 'Aktif' : 'Nonaktif'} • ${modeTxt} • Target restock ${String(cfg.targetMultiplier).replace('.', ',')}× min${cartonTxt}`;
-      }
-      if (btn) {
-        btn.textContent = cfg.enabled ? 'Auto: AKTIF' : 'Auto: NONAKTIF';
-        btn.className = cfg.enabled
-          ? 'px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition'
-          : 'px-3 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-extrabold transition';
-      }
-    }
-
-    function toggleAutoCoEnabledQuick() {
-      const cfg = getAutoCoSettings();
-      state.autoCoSettings = { ...cfg, enabled: !cfg.enabled };
-      saveState();
-      rtSyncMetaState();
-      updateAutoCoStatusBanner();
-      const chk = document.getElementById('autoCoEnabledInput');
-      if (chk) chk.checked = state.autoCoSettings.enabled;
-      showToast(state.autoCoSettings.enabled ? 'Auto-C.O otomatis diaktifkan.' : 'Auto-C.O otomatis dinonaktifkan.', state.autoCoSettings.enabled ? 'success' : 'warn');
-    }
-
-    function saveAutoCoSettings() {
-      if (!guardFeature('master.products.manage')) return;
-      state.autoCoSettings = {
-        enabled: Boolean(document.getElementById('autoCoEnabledInput')?.checked),
-        triggerMode: document.getElementById('autoCoTriggerModeInput')?.value === 'AT_OR_BELOW' ? 'AT_OR_BELOW' : 'NEAR_OR_BELOW',
-        nearBufferPct: Math.max(0, Math.min(100, parseInt(document.getElementById('autoCoBufferPctInput')?.value || '20', 10) || 0)),
-        targetMultiplier: Math.max(1, parseFloat(document.getElementById('autoCoTargetMultInput')?.value || '1.5') || 1.5),
-        enforceCartonMultiple: Boolean(document.getElementById('autoCoCartonOnlyInput')?.checked)
-      };
-      saveState();
-      rtSyncMetaState();
-      updateAutoCoStatusBanner();
-      if (activeTab === 'inventory') renderInventoryTab();
-      showToast('Aturan Auto-C.O stok minimum berhasil disimpan!');
-    }
-
-    function applyDefaultMinStocksPreset() {
-      if (!guardFeature('master.products.manage')) return;
-      openConfirmModal('Reset Preset Stok Minimum & Karton', 'Terapkan ulang aturan stok minimum & isi per karton standar ke seluruh katalog produk?', () => {
-        (state.products || []).forEach(p => {
-          p.minStock = getDefaultMinStockForProduct(p.name);
-          p.unitsPerCarton = getDefaultCartonQtyForProduct(p.name);
-        });
-        saveState();
-        rtSyncMetaState();
-        renderMasterProducts();
-        if (activeTab === 'inventory') renderInventoryTab();
-        showToast('Preset stok minimum berhasil diterapkan ke semua produk!');
-      });
-    }
-
-    function checkAndCreateAutoCoForStore(storeId, options = {}) {
-      const { productIds = null, manual = false, silent = false } = options;
-      const cfg = getAutoCoSettings();
-      if (!manual && !cfg.enabled) return null;
-      if (!storeId || storeId === 'WH-PUSAT' || storeId === 'ALL') return null;
-
-      const storeProds = productIds && productIds.length
-        ? (state.products || []).filter(p => productIds.map(String).includes(String(p.id)))
-        : (state.products || []);
-
-      // Product IDs already requested in active (PENDING or APPROVED) CO for this store
-      const activeRequests = (state.requests || []).filter(r => String(r.storeId) === String(storeId) && (r.status === 'PENDING' || r.status === 'APPROVED'));
-      const existingAutoPending = activeRequests.find(r => r.status === 'PENDING' && r.isAutoCo === true);
-
-      const itemsToAdd = [];
-      storeProds.forEach(p => {
-        const currentQty = getStockQty(storeId, p.id);
-        const info = getStockThresholdInfo(p, currentQty);
-        if (!info.minStock || !info.isTriggered) return;
-
-        // Avoid duplicate across non-auto PENDING/APPROVED or APPROVED auto CO
-        const alreadyInOtherActive = activeRequests.some(r => r !== existingAutoPending && (r.items || []).some(it => String(it.productId) === String(p.id)));
-        if (alreadyInOtherActive) return;
-
-        itemsToAdd.push({
-          productId: p.id,
-          name: p.name,
-          qty: info.suggestedOrderQty,
-          price: Number(p.price || 0),
-          stockAtRequest: currentQty,
-          minStockAtRequest: info.minStock,
-          triggerStatus: info.label,
-          avgSales: getWeeklyAvgSales(storeId, p.id)
-        });
-      });
-
-      if (!itemsToAdd.length) return null;
-
-      let touchedDoc = null;
-      let addedCount = 0;
-      let updatedCount = 0;
-
-      if (existingAutoPending) {
-        itemsToAdd.forEach(newIt => {
-          const ex = (existingAutoPending.items || []).find(it => String(it.productId) === String(newIt.productId));
-          if (ex) {
-            if (ex.qty !== newIt.qty || ex.stockAtRequest !== newIt.stockAtRequest) {
-              ex.qty = newIt.qty;
-              ex.stockAtRequest = newIt.stockAtRequest;
-              ex.minStockAtRequest = newIt.minStockAtRequest;
-              ex.triggerStatus = newIt.triggerStatus;
-              updatedCount++;
-            }
-          } else {
-            existingAutoPending.items.push(newIt);
-            addedCount++;
-          }
-        });
-        if (addedCount === 0 && updatedCount === 0) return null;
-        existingAutoPending.updatedAt = formatStampTimestamp(new Date());
-        existingAutoPending.notes = `Auto-C.O otomatis (diperbarui ${formatStampTimestamp(new Date())}) — stok kena/mendekati batas minimum toko.`;
-        touchedDoc = existingAutoPending;
-      } else {
-        const doc = {
-          id: generateDocId('CO'),
-          date: todayISO(),
-          timestamp: formatStampTimestamp(new Date()),
-          storeId,
-          storeName: getStoreShortName(storeId),
-          items: itemsToAdd,
-          notes: `Auto-C.O otomatis — stok kena/mendekati batas minimum (${cfg.triggerMode === 'NEAR_OR_BELOW' ? `buffer +${cfg.nearBufferPct}%` : 'tepat minimum'}).`,
-          status: 'PENDING',
-          isAutoCo: true,
-          createdBy: currentUser?.fullName || 'Sistem Auto-C.O',
-          createdByUsername: currentUser?.username || 'system',
-          createdByRole: currentUser?.role || 'SYSTEM',
-          createdAt: formatStampTimestamp(new Date())
-        };
-        state.requests.unshift(doc);
-        addedCount = itemsToAdd.length;
-        touchedDoc = doc;
-      }
-
-      saveState();
-      rtSyncDoc('requests', touchedDoc);
-      updateNavBadges();
-      if (!silent) {
-        showToast(`Auto-C.O ${touchedDoc.id} (${getStoreShortName(storeId)}): ${addedCount} item ditambahkan${updatedCount ? `, ${updatedCount} diperbarui` : ''}!`);
-      }
-      return touchedDoc;
-    }
-
-    function runAutoCoScanFromRequests() {
-      const storeId = document.getElementById('coStore')?.value;
-      if (!storeId || storeId === 'ALL') {
-        showToast('Pilih satu Store Pemohon terlebih dahulu untuk dipindai.', 'warn');
-        return;
-      }
-      const res = checkAndCreateAutoCoForStore(storeId, { manual: true, silent: false });
-      renderRequestsTab();
-      if (!res) showToast(`Semua stok ${getStoreShortName(storeId)} di atas batas minimum atau sudah ada C.O aktif.`, 'success');
-    }
-
-    function runAutoCoScanForInventoryFilter() {
-      const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
-      if (storeF === 'WH-PUSAT') {
-        showToast('Auto-C.O hanya berlaku untuk store/toko, bukan Gudang Pusat.', 'warn');
-        return;
-      }
-      const targets = storeF === 'ALL' ? getAccessibleStores().map(s => s.id) : [storeF];
-      let createdOrUpdated = 0;
-      targets.forEach(sid => {
-        if (checkAndCreateAutoCoForStore(sid, { manual: true, silent: true })) createdOrUpdated++;
-      });
-      if (createdOrUpdated > 0) {
-        showToast(`${createdOrUpdated} dokumen Auto-C.O berhasil dibuat/diperbarui! Cek menu Pengajuan C.O.`);
-        updateNavBadges();
-      } else {
-        showToast('Tidak ada SKU baru yang kena/mendekati minimum (atau sudah ada C.O aktif).', 'success');
-      }
     }
 
     function getUserAreaScope(user = currentUser) { return user?.areaScope || 'ALL'; }
@@ -3311,21 +2928,7 @@
         const meta = docsMap.snapshot;
         if (meta && typeof meta === 'object') {
           if (Array.isArray(meta.stores)) { state.stores = meta.stores; changed = true; }
-          if (Array.isArray(meta.products)) {
-            state.products = meta.products.map(p => {
-              if (!p) return p;
-              return {
-                ...p,
-                minStock: p.minStock === undefined ? getDefaultMinStockForProduct(p.name) : p.minStock,
-                unitsPerCarton: p.unitsPerCarton === undefined ? getDefaultCartonQtyForProduct(p.name) : p.unitsPerCarton
-              };
-            });
-            changed = true;
-          }
-          if (meta.autoCoSettings && typeof meta.autoCoSettings === 'object') {
-            state.autoCoSettings = meta.autoCoSettings;
-            changed = true;
-          }
+          if (Array.isArray(meta.products)) { state.products = meta.products; changed = true; }
           if (Array.isArray(meta.regions)) { state.regions = meta.regions; changed = true; }
           if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
           if (meta.rbac && typeof meta.rbac === 'object') {
@@ -4056,14 +3659,10 @@
         logStockMovement({ type: 'OUT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: -it.qty, note: `Penjualan kasir (${doc.id})`, date });
       });
       rtSyncDoc('sales', doc);
-      const soldProductIds = doc.items.map(it => it.productId);
       saleCart = [];
       saveState();
-      const autoCoDoc = checkAndCreateAutoCoForStore(storeId, { productIds: soldProductIds, manual: false, silent: true });
       renderSalesTab();
-      showToast(autoCoDoc
-        ? `Transaksi ${doc.id} disimpan & Auto-C.O ${autoCoDoc.id} otomatis dibuat/diperbarui!`
-        : `Transaksi ${doc.id} (${formatRupiah(totalAmount)}) berhasil disimpan!`);
+      showToast(`Transaksi ${doc.id} (${formatRupiah(totalAmount)}) berhasil disimpan!`);
       if (hasFeatureAccess('sales.receipt')) printSaleReceipt(doc.id);
     }
     function renderRecentSales() {
@@ -4277,18 +3876,15 @@
       (state.products || []).forEach(p => {
         if (q && !p.name.toLowerCase().includes(q) && !String(p.barcode || '').toLowerCase().includes(q) && !String(p.id).toLowerCase().includes(q)) return;
         const qty = targetStores.reduce((sum, sid) => sum + getStockQtyAsOf(sid, p.id, asOfDate, afterMovements), 0);
-        const effMin = storeF === 'WH-PUSAT' ? 0 : getProductMinStock(p) * (storeF === 'ALL' ? targetStores.length : 1);
-        const effProd = { ...p, minStock: effMin };
-        const info = getStockThresholdInfo(effProd, qty);
         totalUnits += qty;
         totalVal += qty * Number(p.price || 0);
         if (qty === 0) outCount++;
-        else if (info.status === 'AT_MIN' || info.status === 'NEAR_MIN' || info.status === 'LOW') lowCount++;
+        else if (qty <= 5) lowCount++;
 
-        if (inventoryConditionFilter === 'AVAILABLE' && info.status !== 'OK') return;
-        if (inventoryConditionFilter === 'LOW' && !['AT_MIN', 'NEAR_MIN', 'LOW'].includes(info.status)) return;
+        if (inventoryConditionFilter === 'AVAILABLE' && qty <= 5) return;
+        if (inventoryConditionFilter === 'LOW' && (qty === 0 || qty > 5)) return;
         if (inventoryConditionFilter === 'EMPTY' && qty !== 0) return;
-        cards.push({ ...p, qty, _info: info });
+        cards.push({ ...p, qty });
       });
 
       document.getElementById('invKpiTotalUnits').textContent = `${totalUnits.toLocaleString('id-ID')} pcs`;
@@ -4303,22 +3899,16 @@
           grid.innerHTML = `<div class="col-span-full p-8 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400">Tidak ada produk yang sesuai dengan filter.</div>`;
         } else {
           grid.innerHTML = cards.slice(0, 150).map(item => {
-            const info = item._info || getStockThresholdInfo(item, item.qty);
-            const stCls = info.status === 'EMPTY' ? 'bg-rose-50 text-rose-700 border-rose-200'
-              : info.status === 'AT_MIN' ? 'bg-orange-50 text-orange-800 border-orange-200'
-              : (info.status === 'NEAR_MIN' || info.status === 'LOW') ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-            const qtyCls = info.status === 'EMPTY' ? 'text-rose-600'
-              : (info.status === 'AT_MIN' || info.status === 'NEAR_MIN' || info.status === 'LOW') ? 'text-amber-700'
-              : 'text-indigo-900';
+            const stCls = item.qty === 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : item.qty <= 5 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            const stLabel = item.qty === 0 ? 'Kosong' : item.qty <= 5 ? 'Menipis' : 'Tersedia';
             return `
               <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 hover:border-indigo-200 transition space-y-2">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <p class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
-                    <p class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(item.barcode || item.id)}${info.minStock > 0 ? ` • <strong class="text-indigo-600">Min: ${info.minStock}</strong>` : ''}</p>
+                    <p class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(item.barcode || item.id)}</p>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${escapeHtml(info.label)}</span>
+                  <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${stLabel}</span>
                 </div>
                 <div class="flex items-end justify-between pt-2 border-t border-slate-200/60">
                   <div>
@@ -4327,7 +3917,7 @@
                   </div>
                   <div class="text-right">
                     <p class="text-[10px] text-slate-400">On-Hand</p>
-                    <p class="text-lg font-extrabold leading-none ${qtyCls}">${item.qty} <span class="text-[10px] font-bold">pcs</span></p>
+                    <p class="text-lg font-extrabold leading-none ${item.qty === 0 ? 'text-rose-600' : item.qty <= 5 ? 'text-amber-700' : 'text-indigo-900'}">${item.qty} <span class="text-[10px] font-bold">pcs</span></p>
                   </div>
                 </div>
               </div>
@@ -4710,7 +4300,6 @@
 
     // ==================== 4. TAB PENGAJUAN C.O (SPB) ====================
     function renderRequestsTab() {
-      updateAutoCoStatusBanner();
       renderCoProductOptions();
       renderCoDraftItems();
       const statusF = document.getElementById('coStatusFilter')?.value || 'ALL';
@@ -4731,7 +4320,6 @@
             <div class="space-y-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-mono text-xs font-extrabold text-indigo-700">${escapeHtml(r.id)}</span>
-                ${r.isAutoCo ? `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-amber-300 text-[9px] font-extrabold uppercase tracking-wide inline-flex items-center gap-0.5"><i data-lucide="zap" class="w-2.5 h-2.5"></i>AUTO C.O</span>` : ''}
                 ${statusBadgeHtml(r.status)}
                 ${renderRegionBadgeHtml(r.storeId, true)}
               </div>
@@ -4746,11 +4334,7 @@
             </div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-1 text-[11px]">
-            ${(r.items || []).map(it => {
-              const pObj = getProductMap().get(String(it.productId)) || it;
-              const qtyLabel = it.approvedQty !== undefined ? `${it.approvedQty}/${formatQtyWithCarton(it.qty, pObj)}` : formatQtyWithCarton(it.qty, pObj);
-              return `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)}</span><span class="font-extrabold text-indigo-700 shrink-0">${qtyLabel}</span></div>`;
-            }).join('')}
+            ${(r.items || []).map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)}</span><span class="font-extrabold text-indigo-700">${it.approvedQty !== undefined ? `${it.approvedQty}/${it.qty}` : it.qty} pcs</span></div>`).join('')}
           </div>
           ${r.notes ? `<p class="text-[11px] text-slate-600 italic">Catatan: ${escapeHtml(r.notes)}</p>` : ''}
           ${r.spvNote ? `<p class="text-[11px] text-emerald-700 font-semibold">Catatan SPV: ${escapeHtml(r.spvNote)}</p>` : ''}
@@ -4768,91 +4352,34 @@
     function updateCoProductInsightPreview() {
       const storeId = document.getElementById('coStore')?.value;
       const pid = document.getElementById('coProductSelect')?.value;
-      const prod = getProductMap().get(String(pid));
       document.getElementById('coPreviewStockOnHand').textContent = `${storeId && pid ? getStockQty(storeId, pid) : 0} pcs`;
-      document.getElementById('coPreviewAvgSales').textContent = `${storeId && pid ? getWeeklyAvgSales(storeId, pid) : 0}/mgg`;
-      const cartonEl = document.getElementById('coPreviewCartonSize');
-      const qtyInp = document.getElementById('coQtyInput');
-      if (prod) {
-        const cp = getProductCartonQty(prod);
-        if (cartonEl) cartonEl.textContent = isPailProduct(prod) ? '1 pail' : `${cp} pcs`;
-        if (qtyInp && getAutoCoSettings().enforceCartonMultiple) {
-          qtyInp.value = String(cp);
-          qtyInp.step = String(cp);
-          qtyInp.min = String(cp);
-        } else if (qtyInp) {
-          qtyInp.step = '1';
-          qtyInp.min = '1';
-        }
-      }
-      updateCoQtyCartonPreview();
-    }
-    function updateCoQtyCartonPreview() {
-      const hint = document.getElementById('coQtyCartonHint');
-      if (!hint) return;
-      const pid = document.getElementById('coProductSelect')?.value;
-      const prod = getProductMap().get(String(pid));
-      const qty = Math.max(1, parseInt(document.getElementById('coQtyInput')?.value || '1', 10));
-      if (!prod) { hint.textContent = ''; return; }
-      const cp = getProductCartonQty(prod);
-      const cfg = getAutoCoSettings();
-      if (isPailProduct(prod)) {
-        hint.textContent = `Satuan pail: ${qty} pail`;
-      } else if (cfg.enforceCartonMultiple && cp > 1) {
-        const rounded = roundUpToCarton(qty, cp);
-        const ktn = rounded / cp;
-        hint.textContent = qty === rounded
-          ? `Pas ${ktn} karton (${rounded} pcs — isi ${cp} pcs/ktn)`
-          : `Akan dibulatkan otomatis ke ${ktn} karton (${rounded} pcs — isi ${cp} pcs/ktn)`;
-      } else {
-        hint.textContent = cp > 1 ? `Setara ${formatQtyWithCarton(qty, prod)} (isi ${cp} pcs/ktn)` : '';
-      }
-    }
-    function bumpCoQtyByCarton(deltaKtn = 1) {
-      const pid = document.getElementById('coProductSelect')?.value;
-      const prod = getProductMap().get(String(pid));
-      const qtyInp = document.getElementById('coQtyInput');
-      if (!prod || !qtyInp) return;
-      const cp = getProductCartonQty(prod);
-      const current = Math.max(0, parseInt(qtyInp.value || '0', 10));
-      const next = Math.max(cp, roundUpToCarton(current, cp) + deltaKtn * cp);
-      qtyInp.value = String(next);
-      updateCoQtyCartonPreview();
+      document.getElementById('coPreviewAvgSales').textContent = `${storeId && pid ? getWeeklyAvgSales(storeId, pid) : 0} pcs/mgg`;
     }
     function addCoDraftItem() {
       if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan C.O hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('requests.create')) return;
       const pid = document.getElementById('coProductSelect')?.value;
-      const rawQty = Math.max(1, parseInt(document.getElementById('coQtyInput')?.value || '1', 10));
+      const qty = Math.max(1, parseInt(document.getElementById('coQtyInput')?.value || '1', 10));
       const prod = getProductMap().get(String(pid));
       if (!prod) return;
-      const cp = getProductCartonQty(prod);
-      const cfg = getAutoCoSettings();
-      const qty = cfg.enforceCartonMultiple ? roundUpToCarton(rawQty, cp) : rawQty;
-      if (qty !== rawQty) {
-        showToast(`Dibulatkan otomatis ke ${qty} pcs (${qty / cp} karton — isi ${cp} pcs/ktn).`, 'warn');
-      }
       const existing = coDraftItems.find(i => i.productId === prod.id);
       if (existing) existing.qty += qty;
-      else coDraftItems.push({ productId: prod.id, name: prod.name, qty, unitsPerCarton: cp });
+      else coDraftItems.push({ productId: prod.id, name: prod.name, qty });
       renderCoDraftItems();
     }
     function renderCoDraftItems() {
       const box = document.getElementById('coDraftItemsList');
       if (!box) return;
       if (!coDraftItems.length) { box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">Belum ada item SPB dipilih.</p>`; return; }
-      const pMap = getProductMap();
-      box.innerHTML = coDraftItems.map((it, idx) => {
-        const prod = pMap.get(String(it.productId)) || it;
-        return `
-        <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/70 flex items-center justify-between gap-2 text-xs">
+      box.innerHTML = coDraftItems.map((it, idx) => `
+        <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/70 flex items-center justify-between text-xs">
           <span class="font-bold text-slate-900 truncate">${escapeHtml(it.name)}</span>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-extrabold text-indigo-700">${formatQtyWithCarton(it.qty, prod)}</span>
+            <span class="font-extrabold text-indigo-700">${it.qty} pcs</span>
             <button type="button" onclick="coDraftItems.splice(${idx},1); renderCoDraftItems();" class="text-rose-600 font-bold">✕</button>
           </div>
-        </div>`;
-      }).join('');
+        </div>
+      `).join('');
     }
     function submitCoRequest() {
       if (!canUserCreateSubmission(currentUser)) { showToast('Pengajuan C.O hanya dapat dibuat oleh SPG atau Super Admin.', 'error'); return; }
@@ -5072,9 +4599,6 @@
       tr.approvedByRole = currentUser.role;
       tr.approvedAt = formatStampTimestamp(new Date());
       rtSyncDoc('transfers', tr);
-      if (decision === 'APPROVED') {
-        checkAndCreateAutoCoForStore(tr.fromStoreId, { productIds: (tr.items || []).map(it => it.productId), manual: false, silent: true });
-      }
       closeSpvTransferApproveModal();
       saveState();
       updateNavBadges();
@@ -5255,12 +4779,9 @@
         p.completedByUsername = currentUser.username;
         p.completedByRole = currentUser.role;
         rtSyncDoc('pullouts', p);
-        const autoCoPull = checkAndCreateAutoCoForStore(p.storeId, { productIds: (p.items || []).map(it => it.productId), manual: false, silent: true });
         saveState();
         renderPulloutsTab();
-        showToast(autoCoPull
-          ? `Penarikan ${p.id} selesai & Auto-C.O ${autoCoPull.id} otomatis diperbarui!`
-          : `Penarikan ${p.id} selesai & stok telah diperbarui!`);
+        showToast(`Penarikan ${p.id} selesai & stok telah diperbarui!`);
       });
     }
 
@@ -5375,12 +4896,9 @@
       });
       document.getElementById('stockGeneralNotes').value = '';
       saveState();
-      const autoCoSo = checkAndCreateAutoCoForStore(storeId, { productIds: doc.items.map(it => it.productId), manual: false, silent: true });
       loadSystemProductsForOpname();
       renderStockHistoryList();
-      showToast(autoCoSo
-        ? `Stock Opname ${doc.id} disimpan & Auto-C.O ${autoCoSo.id} otomatis diperbarui!`
-        : `Berita Acara Stock Opname ${doc.id} berhasil disimpan!`);
+      showToast(`Berita Acara Stock Opname ${doc.id} berhasil disimpan!`);
     }
     function renderStockHistoryList() {
       const box = document.getElementById('stockHistoryList');
@@ -5926,38 +5444,22 @@
 
     // Sub-tab Products
     function renderMasterProducts() {
-      const cfg = getAutoCoSettings();
-      const enEl = document.getElementById('autoCoEnabledInput');
-      const modeEl = document.getElementById('autoCoTriggerModeInput');
-      const bufEl = document.getElementById('autoCoBufferPctInput');
-      const multEl = document.getElementById('autoCoTargetMultInput');
-      const ktnEl = document.getElementById('autoCoCartonOnlyInput');
-      if (enEl) enEl.checked = cfg.enabled;
-      if (modeEl) modeEl.value = cfg.triggerMode;
-      if (bufEl) bufEl.value = cfg.nearBufferPct;
-      if (multEl) multEl.value = String(cfg.targetMultiplier);
-      if (ktnEl) ktnEl.checked = cfg.enforceCartonMultiple;
-
       const box = document.getElementById('masterProductsList');
       if (!box) return;
       const q = (document.getElementById('masterProductSearch')?.value || '').trim().toLowerCase();
       const list = (state.products || []).filter(p => !q || p.name.toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
-      box.innerHTML = list.map(p => {
-        const ms = getProductMinStock(p);
-        const cp = getProductCartonQty(p);
-        return `
+      box.innerHTML = list.map(p => `
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <p class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
-            <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong> • <span class="font-bold ${ms > 0 ? 'text-indigo-700' : 'text-slate-400'}">Min: ${ms}</span> • <span class="font-bold text-amber-800">${isPailProduct(p) ? '1 pail' : `Ktn: ${cp}`}</span></p>
+            <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong></p>
           </div>
           <div class="flex gap-1 shrink-0">
             <button type="button" onclick="editMasterProduct('${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold text-[10.5px]">Edit</button>
             <button type="button" onclick="deleteMasterProduct('${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[10.5px]">Hapus</button>
           </div>
-        </div>`;
-      }).join('');
-      safeRenderIcons();
+        </div>
+      `).join('');
     }
     function editMasterProduct(id) {
       const p = getProductMap().get(String(id));
@@ -5966,28 +5468,18 @@
       document.getElementById('masterProdBarcode').value = p.barcode || '';
       document.getElementById('masterProdName').value = p.name;
       document.getElementById('masterProdPrice').value = p.price || 0;
-      const msEl = document.getElementById('masterProdMinStock');
-      if (msEl) msEl.value = getProductMinStock(p);
-      const cpEl = document.getElementById('masterProdCartonQty');
-      if (cpEl) cpEl.value = getProductCartonQty(p);
     }
     function handleSaveProduct() {
       if (!guardFeature('master.products.manage')) return;
       const editId = document.getElementById('masterProdEditId')?.value;
       const name = (document.getElementById('masterProdName')?.value || '').trim();
       const price = Math.max(0, Number(document.getElementById('masterProdPrice')?.value || 0));
-      const minStockRaw = document.getElementById('masterProdMinStock')?.value;
-      const minStock = minStockRaw !== '' && minStockRaw !== undefined ? Math.max(0, parseInt(minStockRaw, 10) || 0) : getDefaultMinStockForProduct(name);
-      const cpRaw = document.getElementById('masterProdCartonQty')?.value;
-      const unitsPerCarton = cpRaw !== '' && cpRaw !== undefined ? Math.max(1, parseInt(cpRaw, 10) || 1) : getDefaultCartonQtyForProduct(name);
       if (!name) { showToast('Nama produk wajib diisi.', 'warn'); return; }
       const obj = {
         id: editId || `PRD-${String(state.products.length + 1).padStart(3, '0')}`,
         barcode: (document.getElementById('masterProdBarcode')?.value || '').trim(),
         name,
-        price,
-        minStock,
-        unitsPerCarton
+        price
       };
       if (editId) {
         const idx = state.products.findIndex(p => p.id === editId);
@@ -5999,15 +5491,10 @@
       document.getElementById('masterProdBarcode').value = '';
       document.getElementById('masterProdName').value = '';
       document.getElementById('masterProdPrice').value = '';
-      const msEl = document.getElementById('masterProdMinStock');
-      if (msEl) msEl.value = '';
-      const cpEl = document.getElementById('masterProdCartonQty');
-      if (cpEl) cpEl.value = '';
       saveState();
       rtSyncMetaState();
       renderMasterProducts();
-      if (activeTab === 'inventory') renderInventoryTab();
-      showToast(`Produk "${obj.name}" disimpan (Min: ${obj.minStock}, Ktn: ${obj.unitsPerCarton}).`);
+      showToast(`Produk "${obj.name}" disimpan.`);
     }
     function deleteMasterProduct(id) {
       if (!guardFeature('master.products.manage')) return;
@@ -6390,7 +5877,7 @@
             <td class="px-2.5 py-2.5 text-center text-[11px] font-semibold text-slate-600">${idx + 1}</td>
             <td class="px-2.5 py-2.5">
               <p class="text-[11px] font-extrabold text-slate-900 uppercase leading-snug">${escapeHtml(it.name)}</p>
-              <p class="text-[9.5px] font-mono text-slate-400">${escapeHtml(it.productId || prod?.id || '')}${prod && !isPailProduct(prod) && getProductCartonQty(prod) > 1 ? ` • Isi ${getProductCartonQty(prod)}/ktn` : ''}</p>
+              <p class="text-[9.5px] font-mono text-slate-400">${escapeHtml(it.productId || prod?.id || '')}</p>
             </td>
             <td class="px-2 py-2.5 text-center text-[11px] text-slate-600">${stockVal}</td>
             <td class="px-2 py-2.5 text-center text-[11px] text-slate-600">${avgVal}</td>
@@ -6938,7 +6425,6 @@
         users: sanitizeUsersForCloud(appState.users),
         rbac: appState.rbac || {},
         userRbacOverrides: appState.userRbacOverrides || {},
-        autoCoSettings: appState.autoCoSettings || {},
         inventoryImports: appState.inventoryImports || []
       }, { merge: true });
       reportStatus('LIVE');
@@ -7039,7 +6525,6 @@
         users: cleanState.users || [],
         rbac: cleanState.rbac || {},
         userRbacOverrides: cleanState.userRbacOverrides || {},
-        autoCoSettings: cleanState.autoCoSettings || {},
         inventoryImports: cleanState.inventoryImports || []
       }), 15000, 'Timeout menyimpan meta_state.');
 
@@ -7190,4 +6675,3 @@
   </script>
 </body>
 </html>
-```
