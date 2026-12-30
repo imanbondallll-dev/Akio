@@ -2826,7 +2826,7 @@
 
     function renderDigitalStamp(label, name, time, variant = 'approved', username = '') {
       const cls = variant === 'creator' ? 'creator' : variant === 'rejected' ? 'rejected' : '';
-      const unameLine = username ? `<p class="text-[8.5px] font-medium opacity-85 leading-tight truncate max-w-[175px]">(@${escapeHtml(username)})</p>` : '';
+      const unameLine = username ? `<p class="text-[8.5px] font-semibold opacity-90 leading-tight truncate max-w-[175px]">${escapeHtml(username)}</p>` : '';
       return `
         <div class="spv-digital-stamp ${cls} w-full max-w-[195px]">
           <div class="spv-digital-stamp-inner py-1.5 px-2.5">
@@ -6211,7 +6211,7 @@
           signed: true,
           badge: 'PENGAJU',
           name: r.createdBy || '-',
-          username: r.createdByUsername || '',
+          username: getLocationLabel(r.storeId),
           time: r.createdAt || r.date,
           variant: 'creator',
           roleLabel: r.createdByRole || 'SPG'
@@ -6221,7 +6221,7 @@
           signed: Boolean(r.approvedBy),
           badge: r.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
           name: r.approvedBy || '-',
-          username: r.approvedByUsername || '',
+          username: '',
           time: r.approvedAt || '',
           variant: r.status === 'REJECTED' ? 'rejected' : 'approved',
           roleLabel: r.approvedByRole || 'SPV',
@@ -6232,7 +6232,7 @@
           signed: Boolean(r.receivedBy),
           badge: 'DITERIMA',
           name: r.receivedBy || '-',
-          username: r.receivedByUsername || '',
+          username: getLocationLabel(r.storeId),
           time: r.receivedAt || '',
           variant: 'approved',
           roleLabel: r.receivedByRole || 'SPG',
@@ -6265,7 +6265,7 @@
           signed: true,
           badge: 'PENGAJU',
           name: t.createdBy || '-',
-          username: t.createdByUsername || '',
+          username: getLocationLabel(t.fromStoreId),
           time: t.createdAt || t.date,
           variant: 'creator',
           roleLabel: t.createdByRole || 'SPG'
@@ -6275,7 +6275,7 @@
           signed: Boolean(t.approvedBy),
           badge: t.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
           name: t.approvedBy || '-',
-          username: t.approvedByUsername || '',
+          username: '',
           time: t.approvedAt || '',
           variant: t.status === 'REJECTED' ? 'rejected' : 'approved',
           roleLabel: t.approvedByRole || 'SPV',
@@ -6286,7 +6286,7 @@
           signed: Boolean(t.receivedBy),
           badge: 'DITERIMA',
           name: t.receivedBy || '-',
-          username: t.receivedByUsername || '',
+          username: getLocationLabel(t.toStoreId),
           time: t.receivedAt || '',
           variant: 'approved',
           roleLabel: t.receivedByRole || 'SPG',
@@ -6320,7 +6320,7 @@
           signed: true,
           badge: 'PENGAJU',
           name: p.createdBy || '-',
-          username: p.createdByUsername || '',
+          username: getLocationLabel(p.storeId),
           time: p.createdAt || p.date,
           variant: 'creator',
           roleLabel: p.createdByRole || 'SPG'
@@ -6330,7 +6330,7 @@
           signed: Boolean(p.approvedBy),
           badge: p.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
           name: p.approvedBy || '-',
-          username: p.approvedByUsername || '',
+          username: '',
           time: p.approvedAt || '',
           variant: p.status === 'REJECTED' ? 'rejected' : 'approved',
           roleLabel: p.approvedByRole || 'SPV',
@@ -6341,7 +6341,7 @@
           signed: Boolean(p.completedBy),
           badge: 'SELESAI',
           name: p.completedBy || '-',
-          username: p.completedByUsername || '',
+          username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '',
           time: p.completedAt || '',
           variant: 'approved',
           roleLabel: p.completedByRole || 'SPG / GUDANG',
