@@ -2958,7 +2958,15 @@
     function startRealtimeEngine() {
       if (!isFirebaseRealtimeEnabled()) return;
       if (typeof window.startFirebaseRealtimeListeners !== 'function') return;
-      window.startFirebaseRealtimeListeners(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {
+      const role = String(currentUser?.role || '').toUpperCase();
+      const userStoreId = (role === 'SPG' && currentUser?.storeId && currentUser.storeId !== 'ALL')
+        ? String(currentUser.storeId)
+        : '';
+      window.startFirebaseRealtimeListeners(
+        readFirebaseConfigInput(),
+        handleRealtimeBatchChange,
+        { storeId: userStoreId, isSpgScoped: Boolean(userStoreId) }
+      ).catch(() => {
         updateSyncStatusUI('OFFLINE', 'Gagal menghubungkan ke Firebase');
       });
     }
@@ -6086,7 +6094,7 @@
     import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, getDoc, getDocs, setDoc, deleteDoc, collection, onSnapshot, increment, serverTimestamp, writeBatch
+      doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, limit, onSnapshot, increment, serverTimestamp, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_USER_FIREBASE_CONFIG = {
@@ -6288,14 +6296,23 @@
       activeRealtimeUnsubs.push(unsubMeta);
     };
 
-    window.startFirebaseRealtimeListeners = async function (customConfig, onBatchChange) {
+    window.startFirebaseRealtimeListeners = async function (customConfig, onBatchChange, scopeOptions = {}) {
       window.stopFirebaseRealtimeListeners();
       reportStatus('CONNECTING');
       const { db, appId } = await getFirebaseContext(customConfig);
-      const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'stocks', 'movements'];
+      const scopedStoreId = scopeOptions?.isSpgScoped && scopeOptions?.storeId ? String(scopeOptions.storeId) : '';
+      const limitMap = scopedStoreId
+        ? { sales: 150, requests: 80, transfers: 80, pullouts: 80, stockOpnames: 50, movements: 120 }
+        : { sales: 300, requests: 200, transfers: 200, pullouts: 200, stockOpnames: 100, movements: 250 };
+      const storeFilterCols = new Set(['sales', 'requests', 'pullouts', 'stockOpnames', 'movements']);
+      const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'movements'];
       cols.forEach(colName => {
         const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
-        const unsub = onSnapshot(colRef, (snap) => {
+        const maxDocs = limitMap[colName] || 200;
+        const targetRef = (scopedStoreId && storeFilterCols.has(colName))
+          ? query(colRef, where('storeId', '==', scopedStoreId), limit(maxDocs))
+          : query(colRef, limit(maxDocs));
+        const unsub = onSnapshot(targetRef, (snap) => {
           reportStatus('LIVE');
           const updates = {};
           const removals = [];
@@ -6312,6 +6329,32 @@
         }, () => reportStatus('OFFLINE', 'Gagal mendengar pembaruan'));
         activeRealtimeUnsubs.push(unsub);
       });
+      // Stocks listener: SPG hanya mendengar 1 dokumen toko miliknya sendiri (hemat 99% reads)
+      if (scopedStoreId) {
+        const myStockRef = doc(db, 'artifacts', appId, 'public', 'data', 'stocks', scopedStoreId);
+        const unsubMyStock = onSnapshot(myStockRef, (snap) => {
+          reportStatus('LIVE');
+          if (snap.exists() && typeof onBatchChange === 'function') {
+            onBatchChange('stocks', { [snap.id]: snap.data() }, []);
+          }
+        }, () => reportStatus('OFFLINE', 'Gagal mendengar stok toko'));
+        activeRealtimeUnsubs.push(unsubMyStock);
+      } else {
+        const stocksColRef = collection(db, 'artifacts', appId, 'public', 'data', 'stocks');
+        const unsubStocks = onSnapshot(stocksColRef, (snap) => {
+          reportStatus('LIVE');
+          const updates = {};
+          const removals = [];
+          snap.docChanges().forEach(ch => {
+            if (ch.type === 'added' || ch.type === 'modified') updates[ch.doc.id] = ch.doc.data();
+            else if (ch.type === 'removed') removals.push(ch.doc.id);
+          });
+          if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
+            onBatchChange('stocks', updates, removals);
+          }
+        }, () => reportStatus('OFFLINE', 'Gagal mendengar stok'));
+        activeRealtimeUnsubs.push(unsubStocks);
+      }
       const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
       const unsubMeta = onSnapshot(metaRef, (snap) => {
         reportStatus('LIVE');
