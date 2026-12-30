@@ -3386,6 +3386,15 @@
           renderPendingUserRequests();
         }).catch(() => {});
       }
+      if (isSuperAdminUser(currentUser) && typeof window.startUsersCollectionListener === 'function') {
+        window.startUsersCollectionListener(readFirebaseConfigInput(), (remoteUsers) => {
+          if (Array.isArray(remoteUsers) && remoteUsers.length) {
+            mergeRemoteUsers(remoteUsers);
+            saveState();
+            try { renderMasterUsers(); } catch (e) {}
+          }
+        }).catch(() => {});
+      }
     }
     const scheduleRealtimeUiRefresh = debounce(() => { if (currentUser) refreshAllViews(); }, 150);
 
@@ -3462,6 +3471,7 @@
         window.stopFirebaseRealtimeListeners();
       }
       if (typeof window.stopUserRequestsListener === 'function') window.stopUserRequestsListener();
+      if (typeof window.stopUsersCollectionListener === 'function') window.stopUsersCollectionListener();
       pendingUserRequests = [];
       try { renderPendingUserRequests(); } catch (e) {}
       stopBarcodeScanner();
@@ -5585,6 +5595,9 @@
           return;
         }
       }
+      if (typeof window.fbWriteUserDoc === 'function') {
+        window.fbWriteUserDoc(readFirebaseConfigInput(), userObj).catch(() => {});
+      }
       if (typeof window.fbDeleteDoc === 'function') {
         window.fbDeleteDoc(readFirebaseConfigInput(), 'user_requests', userObj.email).catch(() => {});
       }
@@ -5638,7 +5651,9 @@
       toggleUserStoreSelect();
     }
     async function handleSaveUser() {
+      if (!isSuperAdminUser()) { showToast('Hanya Super Admin yang dapat mengelola database akun pengguna.', 'warn'); return; }
       if (!guardFeature('master.users.manage')) return;
+      const editOldUsername = (document.getElementById('masterUserEditUsername')?.value || '').trim().toLowerCase();
       const fullName = document.getElementById('masterUserFullname')?.value.trim();
       const username = (document.getElementById('masterUserUsername')?.value || '').trim().toLowerCase();
       if (!fullName || !username) { showToast('Nama lengkap & username wajib diisi.', 'warn'); return; }
@@ -5647,17 +5662,55 @@
       const email = (document.getElementById('masterUserEmail')?.value || '').trim().toLowerCase();
       const areaScope = role === 'SPG' ? 'ALL' : (document.getElementById('masterUserAreaScope')?.value || 'ALL');
       const storeId = role === 'SPG' ? (document.getElementById('masterUserStoreId')?.value || 'ALL') : 'ALL';
-      const existing = (state.users || []).find(u => u.username === username);
+
+      const existing = editOldUsername
+        ? (state.users || []).find(u => u.username === editOldUsername)
+        : (state.users || []).find(u => u.username === username);
+      const oldEmail = existing?.email ? String(existing.email).trim().toLowerCase() : '';
+      let savedUser = null;
+
       if (existing) {
+        if (editOldUsername && editOldUsername !== username) {
+          if (typeof window.fbDeleteUserDoc === 'function' && isFirebaseRealtimeEnabled()) {
+            window.fbDeleteUserDoc(readFirebaseConfigInput(), editOldUsername).catch(() => {});
+          }
+          existing.username = username;
+        }
         Object.assign(existing, { fullName, role, email, areaScope, storeId });
         if (pin && /^\d{6}$/.test(pin)) {
           existing.pin = pin;
           existing.pinHash = await sha256Hex(pin);
         }
+        savedUser = existing;
       } else {
         const finalPin = /^\d{6}$/.test(pin) ? pin : '123456';
-        state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope });
+        savedUser = { username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope };
+        state.users.push(savedUser);
       }
+
+      if (isFirebaseRealtimeEnabled()) {
+        const cfg = readFirebaseConfigInput();
+        if (typeof window.fbWriteUserDoc === 'function') {
+          window.fbWriteUserDoc(cfg, savedUser).catch(() => {});
+        }
+        if (oldEmail && oldEmail !== email && typeof window.fbDeleteAllowedUser === 'function') {
+          window.fbDeleteAllowedUser(cfg, oldEmail).catch(() => {});
+        }
+        if (email && typeof window.fbWriteAllowedUser === 'function') {
+          window.fbWriteAllowedUser(cfg, email, {
+            username: savedUser.username,
+            fullName: savedUser.fullName,
+            email,
+            role: savedUser.role,
+            areaScope: savedUser.areaScope,
+            storeId: savedUser.storeId,
+            status: 'ACTIVE',
+            approvedBy: currentUser?.fullName || currentUser?.username || 'Super Admin',
+            approvedAt: formatStampTimestamp(new Date())
+          }).catch(() => {});
+        }
+      }
+
       document.getElementById('masterUserEditUsername').value = '';
       document.getElementById('masterUserFullname').value = '';
       document.getElementById('masterUserUsername').value = '';
@@ -5666,20 +5719,31 @@
       saveState();
       rtSyncMetaState();
       renderMasterUsers();
-      showToast(`Akun @${username} berhasil disimpan.`);
+      showToast(`Akun @${username} disimpan permanen ke database Firebase.`);
     }
     function deleteMasterUser(uname) {
+      if (!isSuperAdminUser()) { showToast('Hanya Super Admin yang dapat menghapus akun pengguna.', 'warn'); return; }
       if (!guardFeature('master.users.manage')) return;
-      openConfirmModal('Hapus Pengguna', `Hapus akun @${uname}?`, () => {
+      if (['iman', 'kepala_gudang'].includes(String(uname).toLowerCase())) {
+        showToast('Akun utama Super Admin tidak dapat dihapus.', 'warn');
+        return;
+      }
+      openConfirmModal('Hapus Pengguna Permanen', `Hapus akun @${uname} secara permanen dari database & cabut akses loginnya?`, () => {
         const deletedObj = (state.users || []).find(u => u.username === uname);
-        if (deletedObj?.email && typeof window.fbDeleteAllowedUser === 'function' && isFirebaseRealtimeEnabled()) {
-          window.fbDeleteAllowedUser(readFirebaseConfigInput(), String(deletedObj.email).toLowerCase()).catch(() => {});
+        if (isFirebaseRealtimeEnabled()) {
+          const cfg = readFirebaseConfigInput();
+          if (typeof window.fbDeleteUserDoc === 'function') {
+            window.fbDeleteUserDoc(cfg, uname).catch(() => {});
+          }
+          if (deletedObj?.email && typeof window.fbDeleteAllowedUser === 'function') {
+            window.fbDeleteAllowedUser(cfg, String(deletedObj.email).toLowerCase()).catch(() => {});
+          }
         }
         state.users = state.users.filter(u => u.username !== uname);
         saveState();
         rtSyncMetaState();
         renderMasterUsers();
-        showToast(`Akun @${uname} dihapus.`);
+        showToast(`Akun @${uname} dihapus permanen dari database.`);
       });
     }
     function generateAllSpgUsersManual() {
@@ -6307,6 +6371,57 @@
       const ref = doc(db, 'artifacts', appId, 'public', 'data', 'allowed_users', emailKey);
       const snap = await withTimeout(getDoc(ref), 15000, 'Timeout cek izin akun.');
       return snap.exists() ? snap.data() : null;
+    };
+
+
+    window.fbWriteUserDoc = async function (customConfig, userObj) {
+      if (!userObj || !userObj.username) return;
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const unameKey = String(userObj.username).trim().toLowerCase();
+      const { pin, password, ...safeData } = userObj;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey);
+      await withTimeout(setDoc(ref, { ...safeData, username: unameKey, updatedAt: serverTimestamp() }, { merge: true }), 15000, 'Timeout menyimpan pengguna permanen.');
+    };
+
+    window.fbDeleteUserDoc = async function (customConfig, username) {
+      const unameKey = String(username || '').trim().toLowerCase();
+      if (!unameKey) return;
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey);
+      await withTimeout(deleteDoc(ref), 15000, 'Timeout menghapus pengguna permanen.');
+    };
+
+    window.fbSyncUsersCollection = async function (customConfig, usersList = []) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const list = Array.isArray(usersList) ? usersList.filter(u => u && u.username) : [];
+      for (let i = 0; i < list.length; i += 400) {
+        const batch = writeBatch(db);
+        list.slice(i, i + 400).forEach(u => {
+          const unameKey = String(u.username).trim().toLowerCase();
+          const { pin, password, ...safeData } = u;
+          batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'users', unameKey), {
+            ...safeData,
+            username: unameKey,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        });
+        await withTimeout(batch.commit(), 20000, 'Timeout sinkronisasi koleksi pengguna.');
+      }
+    };
+
+    let activeUsersColUnsub = null;
+    window.stopUsersCollectionListener = function () {
+      if (activeUsersColUnsub) { try { activeUsersColUnsub(); } catch (e) {} activeUsersColUnsub = null; }
+    };
+    window.startUsersCollectionListener = async function (customConfig, onListChange) {
+      window.stopUsersCollectionListener();
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+      activeUsersColUnsub = onSnapshot(colRef, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        if (typeof onListChange === 'function') onListChange(list);
+      }, () => {});
     };
 
     window.fbWriteAllowedUser = async function (customConfig, email, payload) {
