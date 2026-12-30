@@ -1378,6 +1378,16 @@
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                 <input type="text" id="masterUserSearch" oninput="renderMasterUsers()" placeholder="Cari username atau nama pengguna (contoh: m10bypass, m10bintaro, mbcibubur)..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
+              <div id="pendingUserRequestsBox" class="hidden mb-3 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <h5 class="text-xs font-extrabold text-amber-900">Permintaan Akses SPG Baru (Pending)</h5>
+                  </div>
+                  <span id="pendingUserRequestsBadge" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-extrabold">0</span>
+                </div>
+                <div id="pendingUserRequestsList" class="space-y-2"></div>
+              </div>
               <div id="masterUsersList" class="space-y-2 max-h-[480px] overflow-y-auto pr-1"></div>
             </div>
           </div>
@@ -2281,6 +2291,7 @@
     }
     // ==================== AKSI EDIT & HAPUS PER ITEM (REALTIME) ====================
     let activeEditContext = null;
+    let pendingUserRequests = [];
 
     const RECORD_TYPE_META = {
       sale: { arrayKey: 'sales', collection: 'sales', label: 'Nota Penjualan' },
@@ -3198,10 +3209,47 @@
         const gUser = await window.signInWithGooglePopup();
         const email = String(gUser?.email || '').trim().toLowerCase();
         if (!email) throw new Error('Email Google tidak ditemukan.');
-        const matched = (state.users || []).find(u => String(u.email || '').trim().toLowerCase() === email);
+        let matched = (state.users || []).find(u => String(u.email || '').trim().toLowerCase() === email);
+        if (!matched && typeof window.fbGetAllowedUser === 'function') {
+          try {
+            const allowed = await window.fbGetAllowedUser(readFirebaseConfigInput(), email);
+            if (allowed && allowed.status === 'ACTIVE') {
+              const uname = (allowed.username || email.split('@')[0].replace(/[^a-z0-9._-]/g, '_')).toLowerCase();
+              matched = {
+                username: uname,
+                fullName: allowed.fullName || gUser?.displayName || uname,
+                email,
+                role: allowed.role || 'SPG',
+                areaScope: allowed.areaScope || 'ALL',
+                storeId: allowed.storeId || 'ALL'
+              };
+              if (!Array.isArray(state.users)) state.users = [];
+              if (!state.users.some(u => u.username === matched.username)) {
+                state.users.push(matched);
+                saveState();
+              }
+            }
+          } catch (e) {}
+        }
         if (!matched) {
-          pinMsg(`Email ${email} belum terdaftar di sistem.`, 'text-rose-600');
-          showToast(`Email ${email} belum terdaftar. Daftarkan di Master Data > Akun Pengguna.`, 'error');
+          const reqPayload = {
+            email,
+            fullName: String(gUser?.displayName || email.split('@')[0]).trim(),
+            photoURL: String(gUser?.photoURL || ''),
+            role: 'SPG',
+            status: 'PENDING',
+            requestedAt: formatStampTimestamp(new Date())
+          };
+          if (typeof window.fbSubmitUserRequest === 'function') {
+            try {
+              await window.fbSubmitUserRequest(readFirebaseConfigInput(), reqPayload);
+              pinMsg('Akun terdaftar! Menunggu persetujuan Super Admin (Kepala Gudang).', 'text-amber-700');
+              showToast(`Permintaan akses untuk ${email} sudah dikirim ke Super Admin.`, 'success');
+              return;
+            } catch (e) {}
+          }
+          pinMsg(`Email ${email} belum aktif. Hubungi Super Admin untuk menyetujui.`, 'text-rose-600');
+          showToast(`Email ${email} belum terdaftar di sistem.`, 'error');
           return;
         }
         pinSuccess(matched);
@@ -3265,6 +3313,12 @@
       updateNavBadges();
       safeRenderIcons();
       startRealtimeEngine();
+      if (isSuperAdminUser(currentUser) && typeof window.startUserRequestsListener === 'function') {
+        window.startUserRequestsListener(readFirebaseConfigInput(), (reqs) => {
+          pendingUserRequests = Array.isArray(reqs) ? reqs.filter(r => r.status === 'PENDING') : [];
+          renderPendingUserRequests();
+        }).catch(() => {});
+      }
     }
     const scheduleRealtimeUiRefresh = debounce(() => { if (currentUser) refreshAllViews(); }, 150);
 
@@ -5334,7 +5388,99 @@
       document.getElementById('masterUserStoreGroup')?.classList.toggle('hidden', role !== 'SPG');
       document.getElementById('masterUserAreaGroup')?.classList.toggle('hidden', role === 'SPG');
     }
+    function renderPendingUserRequests() {
+      const box = document.getElementById('pendingUserRequestsBox');
+      const listEl = document.getElementById('pendingUserRequestsList');
+      const badge = document.getElementById('pendingUserRequestsBadge');
+      if (!box || !listEl || !badge) return;
+      if (!isSuperAdminUser() || !pendingUserRequests.length) {
+        box.classList.add('hidden');
+        badge.textContent = '0';
+        listEl.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      badge.textContent = String(pendingUserRequests.length);
+      const storeOptions = (state.stores || []).map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)}</option>`).join('');
+      listEl.innerHTML = pendingUserRequests.map((r, i) => `
+        <div class="p-3 rounded-xl bg-white border border-amber-200/90 space-y-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-900 truncate">${escapeHtml(r.fullName || r.email)}</p>
+            <p class="text-[10.5px] font-mono text-slate-500 truncate">${escapeHtml(r.email)} • ${escapeHtml(r.requestedAt || 'Baru')}</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="approveStoreSel_${i}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50">
+              <option value="ALL">Semua Toko / Belum Ditentukan</option>
+              ${storeOptions}
+            </select>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="approveUserRequest('${escapeHtml(r.email)}', ${i})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px]">Setujui SPG</button>
+              <button type="button" onclick="rejectUserRequest('${escapeHtml(r.email)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10.5px]">Tolak</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    async function approveUserRequest(email, idx) {
+      if (!isSuperAdminUser()) { showToast('Hanya Super Admin yang dapat menyetujui akun SPG.', 'warn'); return; }
+      const req = pendingUserRequests.find(r => String(r.email).toLowerCase() === String(email).toLowerCase());
+      if (!req) return;
+      const storeId = document.getElementById(`approveStoreSel_${idx}`)?.value || 'ALL';
+      const baseUname = String(email).split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+      let uname = baseUname;
+      let counter = 1;
+      while ((state.users || []).some(u => u.username === uname && String(u.email || '').toLowerCase() !== String(email).toLowerCase())) {
+        counter += 1;
+        uname = `${baseUname}_${counter}`;
+      }
+      const userObj = {
+        username: uname,
+        fullName: req.fullName || baseUname,
+        email: String(email).toLowerCase(),
+        role: 'SPG',
+        areaScope: 'ALL',
+        storeId
+      };
+      if (!Array.isArray(state.users)) state.users = [];
+      const existIdx = state.users.findIndex(u => String(u.email || '').toLowerCase() === userObj.email);
+      if (existIdx >= 0) state.users[existIdx] = { ...state.users[existIdx], ...userObj };
+      else state.users.push(userObj);
+
+      if (typeof window.fbWriteAllowedUser === 'function') {
+        try {
+          await window.fbWriteAllowedUser(readFirebaseConfigInput(), userObj.email, {
+            ...userObj,
+            status: 'ACTIVE',
+            approvedBy: currentUser?.fullName || currentUser?.username || 'Super Admin',
+            approvedAt: formatStampTimestamp(new Date())
+          });
+        } catch (e) {
+          showToast('Gagal menyimpan izin SPG ke Firebase. Periksa Firestore Rules.', 'error');
+          return;
+        }
+      }
+      if (typeof window.fbDeleteDoc === 'function') {
+        window.fbDeleteDoc(readFirebaseConfigInput(), 'user_requests', userObj.email).catch(() => {});
+      }
+      pendingUserRequests = pendingUserRequests.filter(r => String(r.email).toLowerCase() !== userObj.email);
+      saveState();
+      rtSyncMetaState();
+      renderPendingUserRequests();
+      renderMasterUsers();
+      showToast(`Akun SPG ${userObj.fullName} (${userObj.email}) berhasil disetujui!`);
+    }
+    async function rejectUserRequest(email) {
+      if (!isSuperAdminUser()) return;
+      const eLow = String(email).toLowerCase();
+      if (typeof window.fbDeleteDoc === 'function') {
+        await window.fbDeleteDoc(readFirebaseConfigInput(), 'user_requests', eLow).catch(() => {});
+      }
+      pendingUserRequests = pendingUserRequests.filter(r => String(r.email).toLowerCase() !== eLow);
+      renderPendingUserRequests();
+      showToast(`Permintaan akses ${eLow} ditolak & dihapus.`);
+    }
     function renderMasterUsers() {
+      renderPendingUserRequests();
       const box = document.getElementById('masterUsersList');
       if (!box) return;
       const q = (document.getElementById('masterUserSearch')?.value || '').trim().toLowerCase();
@@ -5399,6 +5545,10 @@
     function deleteMasterUser(uname) {
       if (!guardFeature('master.users.manage')) return;
       openConfirmModal('Hapus Pengguna', `Hapus akun @${uname}?`, () => {
+        const deletedObj = (state.users || []).find(u => u.username === uname);
+        if (deletedObj?.email && typeof window.fbDeleteAllowedUser === 'function' && isFirebaseRealtimeEnabled()) {
+          window.fbDeleteAllowedUser(readFirebaseConfigInput(), String(deletedObj.email).toLowerCase()).catch(() => {});
+        }
         state.users = state.users.filter(u => u.username !== uname);
         saveState();
         rtSyncMetaState();
@@ -6013,6 +6163,52 @@
       const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, String(docId));
       await setDoc(ref, { ...payload, _updatedAt: serverTimestamp() }, { merge: true });
       reportStatus('LIVE');
+    };
+
+
+    window.fbSubmitUserRequest = async function (customConfig, payload) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const emailKey = String(payload?.email || '').trim().toLowerCase();
+      if (!emailKey) throw new Error('Email kosong.');
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'user_requests', emailKey);
+      await withTimeout(setDoc(ref, { ...payload, email: emailKey, updatedAt: serverTimestamp() }, { merge: true }), 15000, 'Timeout mengirim permintaan akses.');
+    };
+
+    window.fbGetAllowedUser = async function (customConfig, email) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const emailKey = String(email || '').trim().toLowerCase();
+      if (!emailKey) return null;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'allowed_users', emailKey);
+      const snap = await withTimeout(getDoc(ref), 15000, 'Timeout cek izin akun.');
+      return snap.exists() ? snap.data() : null;
+    };
+
+    window.fbWriteAllowedUser = async function (customConfig, email, payload) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const emailKey = String(email || '').trim().toLowerCase();
+      if (!emailKey) throw new Error('Email kosong.');
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'allowed_users', emailKey);
+      await withTimeout(setDoc(ref, { ...payload, email: emailKey, updatedAt: serverTimestamp() }, { merge: true }), 15000, 'Timeout menyimpan izin akun.');
+    };
+
+    window.fbDeleteAllowedUser = async function (customConfig, email) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const emailKey = String(email || '').trim().toLowerCase();
+      if (!emailKey) return;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'allowed_users', emailKey);
+      await withTimeout(deleteDoc(ref), 15000, 'Timeout mencabut izin akun.');
+    };
+
+    let activeUserReqUnsub = null;
+    window.startUserRequestsListener = async function (customConfig, onListChange) {
+      if (activeUserReqUnsub) { try { activeUserReqUnsub(); } catch (e) {} activeUserReqUnsub = null; }
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'user_requests');
+      activeUserReqUnsub = onSnapshot(colRef, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        if (typeof onListChange === 'function') onListChange(list);
+      }, () => {});
     };
 
     window.fbDeleteDoc = async function (customConfig, colName, docId) {
