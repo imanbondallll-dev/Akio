@@ -3450,6 +3450,9 @@
       } else if (typeof window.stopFirebaseRealtimeListeners === 'function') {
         window.stopFirebaseRealtimeListeners();
       }
+      if (typeof window.stopUserRequestsListener === 'function') window.stopUserRequestsListener();
+      pendingUserRequests = [];
+      try { renderPendingUserRequests(); } catch (e) {}
       stopBarcodeScanner();
       closeDirectCamera();
       currentUser = null;
@@ -3777,28 +3780,83 @@
       });
       renderInventoryTab();
     }
-    function getStockQtyAsOf(storeId, productId, asOfDate) {
+    let asOfFetchedSinceDate = '';
+    let asOfMovementsCache = [];
+    let asOfFetchBusy = false;
+    let asOfFetchError = '';
+
+    async function ensureAsOfMovementsLoaded(asOfDate) {
+      if (!asOfDate || asOfDate >= todayISO()) {
+        asOfFetchError = '';
+        return;
+      }
+      if (asOfFetchedSinceDate && asOfFetchedSinceDate <= asOfDate && !asOfFetchError) return;
+      if (typeof window.fbFetchMovementsSince !== 'function' || !isFirebaseRealtimeEnabled()) return;
+      if (asOfFetchBusy) return;
+      asOfFetchBusy = true;
+      asOfFetchError = '';
+      const hint = document.getElementById('inventoryAsOfHint');
+      if (hint) hint.textContent = `Memuat seluruh riwayat mutasi setelah ${asOfDate} dari Firebase...`;
+      try {
+        const docs = await window.fbFetchMovementsSince(readFirebaseConfigInput(), asOfDate);
+        asOfMovementsCache = Array.isArray(docs) ? docs : [];
+        asOfFetchedSinceDate = asOfDate;
+      } catch (e) {
+        asOfFetchError = 'Gagal memuat seluruh mutasi lama; memakai data yang tersimpan di perangkat.';
+      } finally {
+        asOfFetchBusy = false;
+        if (document.getElementById('inventoryAsOfDate')?.value === asOfDate) {
+          renderInventoryTab(true);
+        }
+      }
+    }
+
+    function getCombinedMovementsAfter(asOfDate) {
+      const byId = new Map();
+      (state.movements || []).forEach(m => { if (m && m.id && m.date > asOfDate) byId.set(String(m.id), m); });
+      (asOfMovementsCache || []).forEach(m => { if (m && m.id && m.date > asOfDate) byId.set(String(m.id), m); });
+      return Array.from(byId.values());
+    }
+
+    function getStockQtyAsOf(storeId, productId, asOfDate, cachedAfterList = null) {
       let qty = getStockQty(storeId, productId);
       if (!asOfDate || asOfDate >= todayISO()) return qty;
-      // Estimasi mundur berdasarkan pergerakan setelah tanggal asOfDate
-      (state.movements || []).forEach(m => {
-        if (m.date > asOfDate && String(m.storeId) === String(storeId) && String(m.productId) === String(productId)) {
+      const list = cachedAfterList || getCombinedMovementsAfter(asOfDate);
+      list.forEach(m => {
+        if (String(m.storeId) === String(storeId) && String(m.productId) === String(productId)) {
           qty -= Number(m.qtyChange || 0);
         }
       });
       return Math.max(0, qty);
     }
-    function renderInventoryTab() {
+
+    function renderInventoryTab(skipFetch = false) {
       const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const asOfDate = document.getElementById('inventoryAsOfDate')?.value || '';
       const q = (document.getElementById('inventorySearchInput')?.value || '').trim().toLowerCase();
       const targetStores = storeF === 'ALL' ? getAccessibleStores().map(s => s.id) : [storeF];
 
+      const isPastDate = Boolean(asOfDate && asOfDate < todayISO());
+      if (isPastDate && !skipFetch && (!asOfFetchedSinceDate || asOfFetchedSinceDate > asOfDate)) {
+        ensureAsOfMovementsLoaded(asOfDate);
+      }
+      const afterMovements = isPastDate ? getCombinedMovementsAfter(asOfDate) : [];
+
       const hint = document.getElementById('inventoryAsOfHint');
       if (hint) {
-        hint.textContent = asOfDate
-          ? `Menampilkan estimasi saldo stok per tanggal ${asOfDate}.`
-          : 'Pilih tanggal untuk melihat estimasi saldo stok pada tanggal tersebut.';
+        if (!asOfDate) {
+          hint.textContent = 'Pilih tanggal untuk melihat saldo stok akurat pada tanggal tersebut.';
+        } else if (!isPastDate) {
+          hint.textContent = `Menampilkan saldo stok aktif saat ini (${asOfDate}).`;
+        } else if (asOfFetchBusy) {
+          hint.textContent = `Memuat seluruh riwayat mutasi setelah ${asOfDate}...`;
+        } else if (asOfFetchError) {
+          hint.textContent = `${asOfFetchError}`;
+        } else if (asOfFetchedSinceDate && asOfFetchedSinceDate <= asOfDate) {
+          hint.textContent = `Saldo akurat per ${asOfDate} (${afterMovements.length} mutasi setelah tanggal ini dihitung mundur).`;
+        } else {
+          hint.textContent = `Menampilkan estimasi saldo stok per ${asOfDate} (menggunakan mutasi di perangkat).`;
+        }
       }
 
       let totalUnits = 0, totalVal = 0, lowCount = 0, outCount = 0;
@@ -3806,7 +3864,7 @@
 
       (state.products || []).forEach(p => {
         if (q && !p.name.toLowerCase().includes(q) && !String(p.barcode || '').toLowerCase().includes(q) && !String(p.id).toLowerCase().includes(q)) return;
-        const qty = targetStores.reduce((sum, sid) => sum + getStockQtyAsOf(sid, p.id, asOfDate), 0);
+        const qty = targetStores.reduce((sum, sid) => sum + getStockQtyAsOf(sid, p.id, asOfDate, afterMovements), 0);
         totalUnits += qty;
         totalVal += qty * Number(p.price || 0);
         if (qty === 0) outCount++;
@@ -6257,8 +6315,11 @@
     };
 
     let activeUserReqUnsub = null;
-    window.startUserRequestsListener = async function (customConfig, onListChange) {
+    window.stopUserRequestsListener = function () {
       if (activeUserReqUnsub) { try { activeUserReqUnsub(); } catch (e) {} activeUserReqUnsub = null; }
+    };
+    window.startUserRequestsListener = async function (customConfig, onListChange) {
+      window.stopUserRequestsListener();
       const { db, appId } = await getFirebaseContext(customConfig);
       const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'user_requests');
       activeUserReqUnsub = onSnapshot(colRef, (snap) => {
@@ -6266,6 +6327,17 @@
         snap.forEach(d => list.push(d.data()));
         if (typeof onListChange === 'function') onListChange(list);
       }, () => {});
+    };
+
+
+    window.fbFetchMovementsSince = async function (customConfig, sinceDate) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'movements');
+      const qRef = query(colRef, where('date', '>', String(sinceDate || '')));
+      const snap = await withTimeout(getDocs(qRef), 20000, 'Timeout menarik riwayat mutasi.');
+      const list = [];
+      snap.forEach(d => list.push(d.data()));
+      return list;
     };
 
     window.fbDeleteDoc = async function (customConfig, colName, docId) {
