@@ -145,6 +145,27 @@
         <p class="text-center text-[10.5px] text-slate-400 pt-1">Akses khusus staf &amp; mitra terdaftar</p>
       </form>
 
+      <form id="spgRegisterBox" onsubmit="submitSpgRegistrationRequest(event)" class="hidden space-y-3.5 text-left">
+        <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-center">
+          <p class="text-[11px] font-extrabold text-indigo-900">Lengkapi Pengajuan Akun SPG</p>
+          <p id="spgRegEmailLabel" class="text-[10.5px] font-mono text-indigo-700 truncate mt-0.5">-</p>
+        </div>
+        <div class="space-y-1">
+          <label for="spgRegNameInput" class="block text-[11px] font-semibold text-slate-600">Nama Lengkap</label>
+          <input type="text" id="spgRegNameInput" required placeholder="Nama lengkap Anda" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal" />
+        </div>
+        <div class="space-y-1">
+          <label for="spgRegStoreNoteInput" class="block text-[11px] font-semibold text-slate-600">Toko yang Akan Ditempati</label>
+          <input type="text" id="spgRegStoreNoteInput" required list="spgRegStoresDatalist" placeholder="Contoh: Toko Akio Cabang Bandung" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal" />
+          <datalist id="spgRegStoresDatalist"></datalist>
+        </div>
+        <p id="spgRegMsg" class="text-center text-[11px] font-semibold min-h-[16px] empty:hidden"></p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="cancelSpgRegistration()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Batal</button>
+          <button type="submit" class="py-2.5 rounded-xl bg-gradient-to-b from-[#1a243d] to-[#0d1322] hover:from-[#222f4d] hover:to-[#11192d] text-white font-bold text-xs transition">Kirim Pengajuan</button>
+        </div>
+      </form>
+
     </div>
   </div>
 
@@ -3191,6 +3212,50 @@
       }
       return pinFail('Username atau PIN yang Anda masukkan salah.');
     }
+    let pendingSpgGoogleUser = null;
+    function cancelSpgRegistration() {
+      pendingSpgGoogleUser = null;
+      document.getElementById('spgRegisterBox')?.classList.add('hidden');
+      document.getElementById('pinUserForm')?.classList.remove('hidden');
+      pinMsg('', '');
+    }
+    async function submitSpgRegistrationRequest(e) {
+      e.preventDefault();
+      if (!pendingSpgGoogleUser?.email) { cancelSpgRegistration(); return; }
+      const fullName = (document.getElementById('spgRegNameInput')?.value || '').trim();
+      const storeNote = (document.getElementById('spgRegStoreNoteInput')?.value || '').trim();
+      const msgEl = document.getElementById('spgRegMsg');
+      if (!fullName || !storeNote) {
+        if (msgEl) { msgEl.textContent = 'Nama lengkap dan toko yang akan ditempati wajib diisi.'; msgEl.className = 'text-center text-[11px] font-semibold text-rose-600'; }
+        return;
+      }
+      if (msgEl) { msgEl.textContent = 'Mengirim pengajuan akses...'; msgEl.className = 'text-center text-[11px] font-semibold text-indigo-600'; }
+      const reqPayload = {
+        email: pendingSpgGoogleUser.email,
+        fullName,
+        storeNote,
+        photoURL: pendingSpgGoogleUser.photoURL || '',
+        role: 'SPG',
+        status: 'PENDING',
+        requestedAt: formatStampTimestamp(new Date())
+      };
+      if (typeof window.fbSubmitUserRequest === 'function') {
+        try {
+          await window.fbSubmitUserRequest(readFirebaseConfigInput(), reqPayload);
+          const submittedEmail = pendingSpgGoogleUser.email;
+          pendingSpgGoogleUser = null;
+          document.getElementById('spgRegisterBox')?.classList.add('hidden');
+          document.getElementById('pinUserForm')?.classList.remove('hidden');
+          pinMsg(`Pengajuan terkirim (${storeNote})! Menunggu persetujuan Super Admin.`, 'text-emerald-700');
+          showToast(`Pengajuan akses ${submittedEmail} berhasil dikirim.`, 'success');
+          return;
+        } catch (err) {
+          if (msgEl) { msgEl.textContent = 'Gagal mengirim pengajuan. Periksa koneksi & coba lagi.'; msgEl.className = 'text-center text-[11px] font-semibold text-rose-600'; }
+          return;
+        }
+      }
+      if (msgEl) { msgEl.textContent = 'Modul Firebase belum siap, coba beberapa saat lagi.'; msgEl.className = 'text-center text-[11px] font-semibold text-rose-600'; }
+    }
     async function handleGoogleLoginClick() {
       if (typeof window.signInWithGooglePopup !== 'function') {
         showToast('Modul Google Login belum siap, coba sebentar lagi.', 'warn');
@@ -3224,24 +3289,23 @@
           } catch (e) {}
         }
         if (!matched) {
-          const reqPayload = {
+          pendingSpgGoogleUser = {
             email,
-            fullName: String(gUser?.displayName || email.split('@')[0]).trim(),
-            photoURL: String(gUser?.photoURL || ''),
-            role: 'SPG',
-            status: 'PENDING',
-            requestedAt: formatStampTimestamp(new Date())
+            displayName: String(gUser?.displayName || email.split('@')[0]).trim(),
+            photoURL: String(gUser?.photoURL || '')
           };
-          if (typeof window.fbSubmitUserRequest === 'function') {
-            try {
-              await window.fbSubmitUserRequest(readFirebaseConfigInput(), reqPayload);
-              pinMsg('Akun terdaftar! Menunggu persetujuan Super Admin (Kepala Gudang).', 'text-amber-700');
-              showToast(`Permintaan akses untuk ${email} sudah dikirim ke Super Admin.`, 'success');
-              return;
-            } catch (e) {}
+          document.getElementById('spgRegEmailLabel').textContent = email;
+          document.getElementById('spgRegNameInput').value = pendingSpgGoogleUser.displayName;
+          document.getElementById('spgRegStoreNoteInput').value = '';
+          const dl = document.getElementById('spgRegStoresDatalist');
+          if (dl) {
+            dl.innerHTML = (state.stores || []).filter(st => st.id !== 'WH-PUSAT').map(st => `<option value="${escapeHtml(st.name)}"></option>`).join('');
           }
-          pinMsg(`Email ${email} belum aktif. Hubungi Super Admin untuk menyetujui.`, 'text-rose-600');
-          showToast(`Email ${email} belum terdaftar di sistem.`, 'error');
+          document.getElementById('spgRegMsg').textContent = '';
+          document.getElementById('pinUserForm')?.classList.add('hidden');
+          document.getElementById('spgRegisterBox')?.classList.remove('hidden');
+          pinMsg('', '');
+          document.getElementById('spgRegStoreNoteInput')?.focus();
           return;
         }
         pinSuccess(matched);
@@ -5399,6 +5463,7 @@
           <div class="min-w-0">
             <p class="font-extrabold text-slate-900 truncate">${escapeHtml(r.fullName || r.email)}</p>
             <p class="text-[10.5px] font-mono text-slate-500 truncate">${escapeHtml(r.email)} • ${escapeHtml(r.requestedAt || 'Baru')}</p>
+            ${r.storeNote ? `<p class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[10.5px] font-bold">Toko diajukan: ${escapeHtml(r.storeNote)}</p>` : ''}
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <select id="approveStoreSel_${i}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50">
