@@ -1754,14 +1754,11 @@
 
     function buildInitialUsers() {
       return [
-        { username: 'iman', pin: '123456', fullName: 'Kepala Gudang Iman (Super Admin)', role: 'SUPERADMIN', storeId: 'ALL', areaScope: 'ALL', email: '' },
-        { username: 'kepala_gudang', pin: '123456', fullName: 'Kepala Gudang Iman (Super Admin)', role: 'SUPERADMIN', storeId: 'ALL', areaScope: 'ALL', email: '' },
+        { username: 'iman', pin: '123456', fullName: 'Iman Bondall', role: 'SUPERADMIN', storeId: 'ALL', areaScope: 'ALL', email: 'imanbondallll@gmail.com' },
         { username: 'valen', pin: '123456', fullName: 'Admin Valen (Dalam Kota • 28 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'DALAM_KOTA', email: 'vw.bondall@gmail.com' },
-        { username: 'sholeh', pin: '123456', fullName: 'Admin Sholeh (Luar Kota • 54 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'LUAR_KOTA', email: '' },
+        { username: 'sholeh', pin: '123456', fullName: 'Admin Sholeh (Luar Kota • 54 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'LUAR_KOTA', email: 'sholeh88.bondall@gmail.com' },
         { username: 'gale', pin: '123456', fullName: 'Gally Ramadhan', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'gallybondall@gmail.com' },
-        { username: 'gio', pin: '123456', fullName: 'Giovanni Bondall', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'giovannibondall@gmail.com' },
-        { username: 'agung', pin: '123456', fullName: 'Supervisor Agung', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: '' },
-        { username: 'arift', pin: '123456', fullName: 'Supervisor Arift', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: '' }
+        { username: 'gio', pin: '123456', fullName: 'Giovanni Bondall', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'giovannibondall@gmail.com' }
       ];
     }
 
@@ -2179,15 +2176,27 @@
         merged.users = (merged.users || []).filter(u => String(u.role || '').toUpperCase() !== 'SPG');
         merged._spgPurgedV1 = true;
       }
-      const _coreUserUpdates = {
-        valen: { email: 'vw.bondall@gmail.com' },
-        gio: { fullName: 'Giovanni Bondall', email: 'giovannibondall@gmail.com' },
-        gale: { fullName: 'Gally Ramadhan', email: 'gallybondall@gmail.com' }
-      };
-      (merged.users || []).forEach(u => {
-        const key = String(u.username || '').toLowerCase();
-        if (_coreUserUpdates[key]) Object.assign(u, _coreUserUpdates[key]);
-      });
+      if (!merged._defaultUsersV2) {
+        const _removedDefaults = new Set(['kepala_gudang', 'agung', 'arift']);
+        merged.users = (merged.users || []).filter(u => {
+          const key = String(u.username || '').toLowerCase();
+          return !_removedDefaults.has(key) && String(u.role || '').toUpperCase() !== 'SPG';
+        });
+        const _initialDefaults = buildInitialUsers();
+        _initialDefaults.forEach(defU => {
+          const existing = merged.users.find(u => String(u.username || '').toLowerCase() === defU.username);
+          if (existing) {
+            existing.fullName = defU.fullName;
+            existing.email = defU.email;
+            existing.role = defU.role;
+            existing.areaScope = defU.areaScope;
+            existing.storeId = defU.storeId;
+          } else {
+            merged.users.push(defU);
+          }
+        });
+        merged._defaultUsersV2 = true;
+      }
       if (!merged.userRbacOverrides || typeof merged.userRbacOverrides !== 'object') merged.userRbacOverrides = {};
       return merged;
     }
