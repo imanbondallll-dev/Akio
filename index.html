@@ -256,43 +256,6 @@
           </div>
 
           <!-- PIN VIEW -->
-          <div id="pinView" class="hidden space-y-5 bg-[#f4f4f5] rounded-2xl p-5 shadow-xl">
-            <div class="flex flex-col items-center gap-1">
-              <div id="pinAvatar" class="w-11 h-11 rounded-full bg-slate-950 text-[#ead09b] flex items-center justify-center font-bold text-xs tracking-wide shadow-sm">BD</div>
-              <p id="pinUserName" class="text-sm font-bold text-slate-900 mt-1">Pengguna</p>
-              <span id="pinRole" class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">AKUN</span>
-            </div>
-            <div class="space-y-3">
-              <p class="text-center text-[11px] font-medium text-slate-500">Masukkan 6 digit PIN keamanan</p>
-              <div id="pinDots" class="flex justify-center gap-3.5"></div>
-              <p id="pinMsg" class="text-center text-xs font-medium min-h-[18px]"></p>
-            </div>
-            <div id="pinPad" class="grid grid-cols-3 gap-2.5 max-w-[276px] mx-auto"></div>
-            <button type="button" onclick="pinShowUserForm(true)" class="w-full text-center text-xs font-medium text-slate-500 hover:text-slate-900 transition flex items-center justify-center gap-1.5 pt-1">
-              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-              <span>Ganti akun (<span id="pinSwitchName" class="font-semibold">pengguna</span>)</span>
-            </button>
-
-            <div class="flex items-center gap-3 py-0.5">
-              <div class="flex-1 h-px bg-slate-100"></div>
-              <span class="text-[11px] font-medium text-slate-400">atau</span>
-              <div class="flex-1 h-px bg-slate-100"></div>
-            </div>
-
-            <button type="button" onclick="handleGoogleLoginClick()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition active:scale-[0.99]">
-              <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-              </span>
-              <span>Lanjutkan dengan Google</span>
-            </button>
-          </div>
-
-          <!-- PRIMARY MODERN GOOGLE LOGIN FORM -->
           <form id="pinUserForm" onsubmit="pinSubmitUser(event)" class="space-y-4">
             <div class="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
 
@@ -314,7 +277,7 @@
 
             <div class="pt-1 flex items-center justify-center gap-2 text-[10.5px] font-medium text-slate-400">
               <span class="w-1.5 h-1.5 rounded-full bg-[#d91620] shadow-[0_0_8px_rgba(190,18,60,0.7)]"></span>
-              <span>Akses khusus staf &amp; mitra terdaftar</span>
+              <span>Login wajib menggunakan akun Google terdaftar</span>
             </div>
           </form>
 
@@ -1501,6 +1464,17 @@
               <div class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-600">Harga Jual Konsinyasi (Rp)</label>
                 <input type="number" id="masterProdPrice" placeholder="75000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
+              </div>
+                            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-600">Foto Produk (Opsional)</label>
+                <div class="flex items-center gap-3">
+                  <div id="masterProdPhotoPreview" class="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 text-[10px] font-bold text-slate-400">Foto</div>
+                  <div class="flex-1 min-w-0 space-y-1.5">
+                    <input type="file" id="masterProdPhotoInput" accept="image/*" onchange="handleMasterProdPhotoSelect(this)" class="block w-full text-[10.5px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[10.5px] file:font-bold file:bg-[#0b2545] file:text-white hover:file:bg-[#e31e24] cursor-pointer" />
+                    <input type="hidden" id="masterProdImageUrl" />
+                    <button type="button" id="masterProdClearPhotoBtn" onclick="clearMasterProdPhoto()" class="hidden text-[10px] font-bold text-rose-600 hover:underline">Hapus foto</button>
+                  </div>
+                </div>
               </div>
               <button type="button" onclick="handleSaveProduct()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs transition">Simpan Produk</button>
             </div>
@@ -3288,7 +3262,7 @@
       try {
         const pulled = await window.pullStateFromFirebase(readFirebaseConfigInput(), appendFirebaseLog);
         const payload = pulled || state;
-        downloadJsonFile(payload, `akio_firebase_backup_${todayISO()}.json`);
+        downloadJsonFile(payload, `bondall_firebase_backup_${todayISO()}.json`);
         showToast('File backup Firebase (JSON) berhasil diunduh!');
       } catch (err) {
         appendFirebaseLog('ERROR Backup: ' + (err.message || err), 'text-rose-400');
@@ -3384,23 +3358,16 @@
     function pinPress(d) { if (pinBusy || pinVal.length >= 6) return; pinVal += d; pinMsg(''); pinRender(); if (pinVal.length === 6) pinVerify(); }
     function pinDel() { if (pinBusy) return; pinVal = pinVal.slice(0, -1); pinMsg(''); pinRender(); }
     function pinShowUserForm(show) {
-      document.getElementById('pinView')?.classList.toggle('hidden', show);
-      document.getElementById('pinUserForm')?.classList.toggle('hidden', !show);
+      document.getElementById('pinView')?.classList.add('hidden');
+      document.getElementById('pinUserForm')?.classList.remove('hidden');
       pinMsg('', '');
-
       safeRenderIcons();
     }
-    function pinQuickSelectUser(uname) {
-      pinUser = String(uname || '').trim().toLowerCase();
-      if (!pinUser) return;
-      try { localStorage.setItem('akio_last_user', pinUser); } catch (err) {}
-      pinReset();
-      pinRenderUser();
-      pinShowUserForm(false);
-      showToast(`Pengguna aktif: @${pinUser}`);
+    function pinQuickSelectUser() {
+      pinShowUserForm(true);
     }
     function pinSubmitUser(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       handleGoogleLoginClick();
     }
     function pinFail(msg) {
@@ -3422,19 +3389,9 @@
       }, 300);
     }
     async function pinVerify() {
-      pinBusy = true;
-      const entered = pinVal;
-      const matchedUser = pinFindUser(pinUser);
-      if (matchedUser) {
-        if (matchedUser.pinHash) {
-          const enteredHash = await sha256Hex(entered);
-          if (enteredHash && enteredHash === matchedUser.pinHash) return pinSuccess(matchedUser);
-        }
-        const localPin = String(matchedUser.pin || matchedUser.password || '');
-        if (localPin && localPin === entered) return pinSuccess(matchedUser);
-        if (!matchedUser.pinHash && !localPin && entered === '123456') return pinSuccess(matchedUser);
-      }
-      return pinFail('Username atau PIN yang Anda masukkan salah.');
+      const m = document.getElementById('pinUserMsg');
+      if (m) m.textContent = 'Login wajib menggunakan akun Google.';
+      pinShowUserForm(true);
     }
     let pendingSpgGoogleUser = null;
     function cancelSpgRegistration() {
@@ -3984,12 +3941,12 @@
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Laporan_Penjualan');
-        XLSX.writeFile(wb, `Laporan_Penjualan_Akio_${todayISO()}.xlsx`);
+        XLSX.writeFile(wb, `Laporan_Penjualan_Bondall_${todayISO()}.xlsx`);
         showToast('File Excel laporan penjualan berhasil diunduh!');
       } else {
         const headers = Object.keys(rows[0]);
         const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))].join('\n');
-        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `Laporan_Penjualan_Akio_${todayISO()}.csv`);
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `Laporan_Penjualan_Bondall_${todayISO()}.csv`);
         showToast('File CSV laporan penjualan berhasil diunduh!');
       }
     }
@@ -4055,6 +4012,139 @@
       return Math.max(0, qty);
     }
 
+    
+    function detectBondallProductVisual(name) {
+      const u = String(name || '').toUpperCase();
+      let color = '#0b2545';
+      if (u.includes('ABU') || u.includes('GREY') || u.includes('GRAY')) color = '#64748b';
+      else if (u.includes('HIJAU') || u.includes('GREEN')) color = '#16a34a';
+      else if (u.includes('HITAM') || u.includes('BLACK')) color = '#1e293b';
+      else if (u.includes('PUTIH') || u.includes('WHITE')) color = '#e2e8f0';
+      else if (u.includes('BIRU') || u.includes('BLUE')) color = '#2563eb';
+      else if (u.includes('MERAH') || u.includes('RED') || u.includes('BRICK')) color = '#dc2626';
+      else if (u.includes('MAROON')) color = '#7f1d1d';
+      else if (u.includes('COKELAT') || u.includes('COKLAT') || u.includes('BROWN')) color = '#78350f';
+      else if (u.includes('ORANGE')) color = '#ea580c';
+      else if (u.includes('CREAM') || u.includes('BEIGE') || u.includes('KRIM')) color = '#d6c3a5';
+      else if (u.includes('CLEAR') || u.includes('TRANS')) color = '#bae6fd';
+      const isDark = ['#0b2545','#1e293b','#7f1d1d','#78350f','#2563eb','#dc2626','#16a34a','#64748b','#ea580c'].includes(color);
+      const sizeMatch = u.match(/\b(\d+(?:[.,]\d+)?\s*(?:KG|GRAM|GR|ML|L|LTR|LITER))\b/);
+      const sizeTag = sizeMatch ? sizeMatch[1].replace(/\s+/g, '').replace('GRAM', 'GR') : 'BD';
+      let shape = 'can';
+      if (u.includes('MAXSEAL') || u.includes('SANITAIR') || u.includes('CAULK') || u.includes('B-SEAL') || u.includes('B-BOND') || u.includes('FULLER')) shape = 'tube';
+      else if (u.includes('B-STONE') || u.includes('RANEX') || u.includes('FUNGICIDAL') || u.includes('BEAT') || u.includes('HYDROCRETE') || u.includes('B-TON') || u.includes('SILASEC') || u.includes('BONDCRETE')) shape = 'bottle';
+      else if (u.includes('18 KG') || u.includes('20 KG')) shape = 'drum';
+      return { color, isDark, sizeTag, shape };
+    }
+    function buildBondallProductSvg(name) {
+      const { color, sizeTag, shape } = detectBondallProductVisual(name);
+      const strokeCol = color === '#e2e8f0' ? '#94a3b8' : 'rgba(15,23,42,0.18)';
+      if (shape === 'tube') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="12" fill="#f1f5f9"/><path d="M29 9H35L33 17H31L29 9Z" fill="#cbd5e1"/><rect x="23" y="17" width="18" height="36" rx="3" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="23" y="29" width="18" height="10" fill="#e31e24"/><text x="32" y="36.2" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="6.2" font-weight="800">bondall</text><rect x="23" y="39" width="18" height="1.8" fill="#fff"/><rect x="22" y="51" width="20" height="4" rx="1.5" fill="#94a3b8"/></svg>`;
+      }
+      if (shape === 'bottle') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="12" fill="#f1f5f9"/><rect x="26" y="10" width="12" height="6" rx="2" fill="#e31e24"/><path d="M24 16H40L44 24V52C44 54 42.5 55 40.5 55H23.5C21.5 55 20 54 20 52V24L24 16Z" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="20" y="31" width="24" height="12" fill="#ffffff"/><rect x="20" y="31" width="24" height="7.5" fill="#e31e24"/><text x="32" y="36.8" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="5.8" font-weight="800">bondall</text><text x="32" y="42" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.6" font-weight="800">${sizeTag}</text></svg>`;
+      }
+      if (shape === 'drum') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="12" fill="#f1f5f9"/><path d="M18 19C18 13 46 13 46 19" stroke="#64748b" stroke-width="2" fill="none"/><rect x="14" y="18" width="36" height="35" rx="4" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="12" y="15" width="40" height="5.5" rx="2.5" fill="#0b2545"/><rect x="14" y="29" width="36" height="13" fill="#ffffff"/><rect x="14" y="29" width="36" height="8" fill="#e31e24"/><text x="32" y="35" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="7.2" font-weight="800">bondall</text><text x="32" y="41" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="5" font-weight="800">${sizeTag}</text></svg>`;
+      }
+      return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="12" fill="#f1f5f9"/><path d="M21 20C21 15 43 15 43 20" stroke="#64748b" stroke-width="1.8" fill="none"/><rect x="17" y="20" width="30" height="32" rx="4" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="15" y="18" width="34" height="5" rx="2" fill="#cbd5e1"/><rect x="17" y="30" width="30" height="12" fill="#ffffff"/><rect x="17" y="30" width="30" height="7.5" fill="#e31e24"/><text x="32" y="35.6" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="6.4" font-weight="800">bondall</text><text x="32" y="41" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.8" font-weight="800">${sizeTag}</text></svg>`;
+    }
+    function getRealBondallPhotoUrl(p) {
+      return (p && p.imageUrl && String(p.imageUrl).startsWith('data:image')) ? String(p.imageUrl) : '';
+    }
+
+    function extractProductSizeBadge(name) {
+      const m = String(name || '').toUpperCase().match(/\b(\d+(?:[.,]\d+)?\s*(?:KG|GRAM|GR|ML|L|LTR|LITER))\b/);
+      return m ? m[1].replace(/\s+/g, '').replace('GRAM', 'GR') : '';
+    }
+    function getProductThumbHtml(p, sizeClass = 'w-14 h-14') {
+      const url = getRealBondallPhotoUrl(p);
+      const safeName = escapeHtml(p?.name || '');
+      const badge = extractProductSizeBadge(p?.name || '');
+      const badgeHtml = (badge && !sizeClass.includes('w-10'))
+        ? `<span class="absolute bottom-0.5 right-0.5 px-1 py-0.5 rounded bg-[#0b2545]/90 text-white text-[7.5px] font-extrabold leading-none tracking-tight shadow-sm">${escapeHtml(badge)}</span>`
+        : '';
+      const inner = url
+        ? `<img src="${escapeHtml(url)}" alt="${safeName}" loading="lazy" referrerpolicy="no-referrer" onerror="handleProductImgError(this, '${safeName.replace(/'/g, '')}')" class="w-full h-full object-contain bg-white p-0.5" />`
+        : buildBondallProductSvg(p?.name || '');
+      const pid = escapeHtml(p?.id || '');
+      return `<button type="button" onclick="openProductPhotoPreview('${pid}')" title="Lihat foto produk" class="relative ${sizeClass} rounded-xl overflow-hidden bg-white border border-slate-200/80 shrink-0 hover:ring-2 hover:ring-[#e31e24]/40 transition cursor-pointer">${inner}${badgeHtml}</button>`;
+    }
+    function openProductPhotoPreview(productId) {
+      const p = (state.products || []).find(x => String(x.id) === String(productId));
+      if (!p) return;
+      let modal = document.getElementById('productPhotoPreviewModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'productPhotoPreviewModal';
+        modal.className = 'fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-4';
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        modal.innerHTML = `<div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 relative" onclick="event.stopPropagation()">
+          <button type="button" onclick="document.getElementById('productPhotoPreviewModal').classList.add('hidden');document.getElementById('productPhotoPreviewModal').classList.remove('flex');" class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">×</button>
+          <div id="prodPreviewImgBox" class="w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center"></div>
+          <div class="space-y-0.5 pr-6">
+            <h4 id="prodPreviewName" class="text-sm font-extrabold text-slate-900"></h4>
+            <p id="prodPreviewMeta" class="text-[11px] font-mono text-slate-500"></p>
+            <p id="prodPreviewPrice" class="text-sm font-extrabold text-[#c8102e] pt-1"></p>
+          </div>
+        </div>`;
+        document.body.appendChild(modal);
+      }
+      const realUrl = getRealBondallPhotoUrl(p);
+      const safeName = escapeHtml(p.name || '');
+      document.getElementById('prodPreviewImgBox').innerHTML = realUrl
+        ? `<img src="${escapeHtml(realUrl)}" alt="${safeName}" referrerpolicy="no-referrer" onerror="handleProductImgError(this, '${safeName.replace(/'/g, '')}')" class="w-full h-full object-contain bg-white" />`
+        : buildBondallProductSvg(p.name);
+      document.getElementById('prodPreviewName').textContent = p.name;
+      document.getElementById('prodPreviewMeta').textContent = `${p.id} • ${p.barcode || 'Tanpa Barcode'}`;
+      document.getElementById('prodPreviewPrice').textContent = formatRupiah(p.price);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function setMasterProdPhotoPreview(dataUrl) {
+      const box = document.getElementById('masterProdPhotoPreview');
+      const hidden = document.getElementById('masterProdImageUrl');
+      const clearBtn = document.getElementById('masterProdClearPhotoBtn');
+      if (hidden) hidden.value = dataUrl || '';
+      if (box) {
+        box.innerHTML = dataUrl
+          ? `<img src="${escapeHtml(dataUrl)}" class="w-full h-full object-cover" />`
+          : 'Foto';
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', !dataUrl);
+    }
+    function clearMasterProdPhoto() {
+      const inp = document.getElementById('masterProdPhotoInput');
+      if (inp) inp.value = '';
+      setMasterProdPhotoPreview('');
+    }
+    function handleMasterProdPhotoSelect(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 360;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          setMasterProdPhotoPreview(c.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function renderInventoryTab(skipFetch = false) {
       const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const asOfDate = document.getElementById('inventoryAsOfDate')?.value || '';
@@ -4116,13 +4206,16 @@
             const stCls = item.qty === 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : item.qty <= 5 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
             const stLabel = item.qty === 0 ? 'Kosong' : item.qty <= 5 ? 'Menipis' : 'Tersedia';
             return `
-              <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 hover:border-indigo-200 transition space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#e31e24]/40 hover:shadow-sm transition space-y-2.5">
+                <div class="flex items-start gap-3">
+                  ${getProductThumbHtml(item, 'w-14 h-14')}
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <p class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
+                      <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${stLabel}</span>
+                    </div>
                     <p class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(item.barcode || item.id)}</p>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${stLabel}</span>
                 </div>
                 <div class="flex items-end justify-between pt-2 border-t border-slate-200/60">
                   <div>
@@ -5252,7 +5345,7 @@
     function downloadFullDataBackup() {
       const clean = JSON.parse(JSON.stringify(state));
       (clean.users || []).forEach(u => { delete u.pin; delete u.password; delete u.pinHash; });
-      downloadJsonFile(clean, `akio_consignment_backup_${todayISO()}.json`);
+      downloadJsonFile(clean, `bondall_consignment_backup_${todayISO()}.json`);
       showToast('Backup JSON lengkap berhasil diunduh!');
     }
     function restoreFullDataBackup() {
@@ -5663,10 +5756,13 @@
       const q = (document.getElementById('masterProductSearch')?.value || '').trim().toLowerCase();
       const list = (state.products || []).filter(p => !q || p.name.toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
       box.innerHTML = list.map(p => `
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <p class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
-            <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong></p>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2.5 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${getProductThumbHtml(p, 'w-10 h-10')}
+            <div class="min-w-0">
+              <p class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+              <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong></p>
+            </div>
           </div>
           <div class="flex gap-1 shrink-0">
             <button type="button" onclick="editMasterProduct('${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold text-[10.5px]">Edit</button>
@@ -5682,6 +5778,7 @@
       document.getElementById('masterProdBarcode').value = p.barcode || '';
       document.getElementById('masterProdName').value = p.name;
       document.getElementById('masterProdPrice').value = p.price || 0;
+      setMasterProdPhotoPreview(p.imageUrl || '');
     }
     function handleSaveProduct() {
       if (!guardFeature('master.products.manage')) return;
@@ -5689,11 +5786,13 @@
       const name = (document.getElementById('masterProdName')?.value || '').trim();
       const price = Math.max(0, Number(document.getElementById('masterProdPrice')?.value || 0));
       if (!name) { showToast('Nama produk wajib diisi.', 'warn'); return; }
+      const imageUrl = (document.getElementById('masterProdImageUrl')?.value || '').trim();
       const obj = {
         id: editId || `PRD-${String(state.products.length + 1).padStart(3, '0')}`,
         barcode: (document.getElementById('masterProdBarcode')?.value || '').trim(),
         name,
-        price
+        price,
+        ...(imageUrl ? { imageUrl } : {})
       };
       if (editId) {
         const idx = state.products.findIndex(p => p.id === editId);
@@ -5705,6 +5804,7 @@
       document.getElementById('masterProdBarcode').value = '';
       document.getElementById('masterProdName').value = '';
       document.getElementById('masterProdPrice').value = '';
+      clearMasterProdPhoto();
       saveState();
       rtSyncMetaState();
       renderMasterProducts();
@@ -6018,7 +6118,7 @@
       return `
         <div class="flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-3">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">AKIO CONSIGNMENT</h2>
+            <h2 class="text-lg font-extrabold text-slate-900">BONDALL CONSIGNMENT</h2>
             <p class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">${escapeHtml(docTitle)}</p>
           </div>
           <div class="text-right text-[11px]">
@@ -6158,7 +6258,7 @@
             <div class="flex items-start gap-3">
               <div class="w-[210px] h-[48px] rounded-lg shrink-0 overflow-hidden bg-white"><svg viewBox="0 0 380 86" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_print" x1="0" y1="0" x2="170" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient><linearGradient id="bondallBg_print_gold" x1="205" y1="10" x2="275" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e6c875"/><stop offset="50%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#a88632"/></linearGradient></defs><rect x="6" y="13" width="154" height="60" rx="12" fill="url(#bondallBg_print)"/><text x="83" y="49" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="-1.3">bondall</text><rect x="6" y="57" width="154" height="4.8" fill="#ffffff"/><line x1="181" y1="10" x2="181" y2="76" stroke="url(#bondallBg_print_gold)" stroke-width="2" stroke-linecap="round"/><path d="M204 17 C216 17, 224 12, 232 9 C240 12, 248 17, 260 17 V42 C260 57, 247 68, 232 76 C217 68, 204 57, 204 42 Z" stroke="url(#bondallBg_print_gold)" stroke-width="5" stroke-linejoin="round" fill="none"/><text x="288" y="29" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">The</text><text x="288" y="49" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.4">Waterproofing</text><text x="288" y="69" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">Specialist.</text></svg></div>
               <div>
-                <p class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-indigo-700">AKIO RETAIL &amp; CONSIGNMENT ERP</p>
+                <p class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-indigo-700">BONDALL RETAIL &amp; CONSIGNMENT ERP</p>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-950 leading-tight tracking-tight">${escapeHtml(title)}</h2>
                 <p class="text-[10.5px] text-slate-500 mt-0.5">${escapeHtml(subtitle)}</p>
               </div>
