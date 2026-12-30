@@ -1465,17 +1465,6 @@
                 <label class="text-[11px] font-bold text-slate-600">Harga Jual Konsinyasi (Rp)</label>
                 <input type="number" id="masterProdPrice" placeholder="75000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
               </div>
-                            <div class="space-y-1.5">
-                <label class="text-[11px] font-bold text-slate-600">Foto Produk (Opsional)</label>
-                <div class="flex items-center gap-3">
-                  <div id="masterProdPhotoPreview" class="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 text-[10px] font-bold text-slate-400">Foto</div>
-                  <div class="flex-1 min-w-0 space-y-1.5">
-                    <input type="file" id="masterProdPhotoInput" accept="image/*" onchange="handleMasterProdPhotoSelect(this)" class="block w-full text-[10.5px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[10.5px] file:font-bold file:bg-[#0b2545] file:text-white hover:file:bg-[#e31e24] cursor-pointer" />
-                    <input type="hidden" id="masterProdImageUrl" />
-                    <button type="button" id="masterProdClearPhotoBtn" onclick="clearMasterProdPhoto()" class="hidden text-[10px] font-bold text-rose-600 hover:underline">Hapus foto</button>
-                  </div>
-                </div>
-              </div>
               <button type="button" onclick="handleSaveProduct()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs transition">Simpan Produk</button>
             </div>
             <div class="lg:col-span-7 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
@@ -4013,180 +4002,6 @@
     }
 
     
-    function detectBondallProductVisual(name) {
-      const u = String(name || '').toUpperCase();
-      let color = '#0b2545';
-      if (u.includes('ABU') || u.includes('GREY') || u.includes('GRAY')) color = '#64748b';
-      else if (u.includes('HIJAU') || u.includes('GREEN')) color = '#16a34a';
-      else if (u.includes('HITAM') || u.includes('BLACK')) color = '#1e293b';
-      else if (u.includes('PUTIH') || u.includes('WHITE')) color = '#e2e8f0';
-      else if (u.includes('BIRU') || u.includes('BLUE')) color = '#2563eb';
-      else if (u.includes('MERAH') || u.includes('RED') || u.includes('BRICK')) color = '#dc2626';
-      else if (u.includes('MAROON')) color = '#7f1d1d';
-      else if (u.includes('COKELAT') || u.includes('COKLAT') || u.includes('BROWN')) color = '#78350f';
-      else if (u.includes('ORANGE')) color = '#ea580c';
-      else if (u.includes('CREAM') || u.includes('BEIGE') || u.includes('KRIM')) color = '#d6c3a5';
-      else if (u.includes('CLEAR') || u.includes('TRANS')) color = '#bae6fd';
-      const isDark = ['#0b2545','#1e293b','#7f1d1d','#78350f','#2563eb','#dc2626','#16a34a','#64748b','#ea580c'].includes(color);
-      const sizeMatch = u.match(/\b(\d+(?:[.,]\d+)?\s*(?:KG|GRAM|GR|ML|L|LTR|LITER))\b/);
-      const sizeTag = sizeMatch ? sizeMatch[1].replace(/\s+/g, '').replace('GRAM', 'GR') : 'BD';
-      let shape = 'can';
-      if (u.includes('MAXSEAL') || u.includes('SANITAIR') || u.includes('CAULK') || u.includes('B-SEAL') || u.includes('B-BOND') || u.includes('FULLER')) shape = 'tube';
-      else if (u.includes('B-STONE') || u.includes('RANEX') || u.includes('FUNGICIDAL') || u.includes('BEAT') || u.includes('HYDROCRETE') || u.includes('B-TON') || u.includes('SILASEC') || u.includes('BONDCRETE')) shape = 'bottle';
-      else if (u.includes('18 KG') || u.includes('20 KG')) shape = 'drum';
-      return { color, isDark, sizeTag, shape };
-    }
-    function buildBondallProductSvg(name) {
-      const { color, sizeTag, shape } = detectBondallProductVisual(name);
-      const strokeCol = color === '#e2e8f0' ? '#94a3b8' : 'rgba(15,23,42,0.2)';
-      const bg = `<rect width="64" height="64" rx="12" fill="#f1f5f9"/>`;
-      // Subtle floor shadow for realistic scale comparison
-      const shadow = (rx) => `<ellipse cx="32" cy="54.5" rx="${rx}" ry="2.2" fill="rgba(15,23,42,0.12)"/>`;
-      if (shape === 'tube') {
-        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(10)}<path d="M29.5 8H34.5L33 17H31L29.5 8Z" fill="#cbd5e1"/><rect x="24" y="17" width="16" height="34" rx="3" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="24" y="27" width="16" height="11" fill="#fff"/><rect x="24" y="27" width="16" height="7" fill="#e31e24"/><text x="32" y="32.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="5.3" font-weight="800">bondall</text><text x="32" y="37" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.3" font-weight="800">${sizeTag}</text><rect x="23" y="49.5" width="18" height="4" rx="1.5" fill="#94a3b8"/></svg>`;
-      }
-      if (shape === 'bottle') {
-        const isSmall = sizeTag.includes('500') || sizeTag.includes('50GR') || sizeTag.includes('280');
-        const isLarge = sizeTag.includes('4KG') || sizeTag.includes('4L');
-        if (isSmall) {
-          return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(11)}<rect x="27" y="19" width="10" height="5" rx="1.5" fill="#e31e24"/><path d="M25 24H39L42 30V52C42 53.5 40.8 54.2 39.2 54.2H24.8C23.2 54.2 22 53.5 22 52V30L25 24Z" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="22" y="35" width="20" height="11" fill="#fff"/><rect x="22" y="35" width="20" height="6.8" fill="#e31e24"/><text x="32" y="40.3" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="5" font-weight="800">bondall</text><text x="32" y="45" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.3" font-weight="800">${sizeTag}</text></svg>`;
-        }
-        if (isLarge) {
-          return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(16)}<rect x="24" y="9" width="16" height="6" rx="2" fill="#e31e24"/><path d="M19 15H45L48 22V52C48 53.8 46.5 54.5 44.5 54.5H19.5C17.5 54.5 16 53.8 16 52V22L19 15Z" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="19" y="18" width="8" height="5" rx="2" fill="#f1f5f9"/><rect x="16" y="29" width="32" height="14" fill="#fff"/><rect x="16" y="29" width="32" height="8.5" fill="#e31e24"/><text x="32" y="35.3" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="6.8" font-weight="800">bondall</text><text x="32" y="41.7" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="5.2" font-weight="800">${sizeTag}</text></svg>`;
-        }
-        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(13)}<rect x="26" y="14" width="12" height="5.5" rx="2" fill="#e31e24"/><path d="M23 19.5H41L44 26V52C44 53.6 42.6 54.4 40.8 54.4H23.2C21.4 54.4 20 53.6 20 52V26L23 19.5Z" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="20" y="31" width="24" height="12.5" fill="#fff"/><rect x="20" y="31" width="24" height="7.5" fill="#e31e24"/><text x="32" y="36.8" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="5.8" font-weight="800">bondall</text><text x="32" y="42.2" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.8" font-weight="800">${sizeTag}</text></svg>`;
-      }
-      if (shape === 'drum') {
-        // Large 18KG / 20KG industrial pail
-        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(20)}<path d="M14 17C14 9 50 9 50 17" stroke="#64748b" stroke-width="2" fill="none"/><rect x="11" y="16" width="42" height="37.5" rx="4" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="9" y="12.5" width="46" height="6" rx="2.5" fill="#0b2545"/><rect x="11" y="28" width="42" height="14.5" fill="#fff"/><rect x="11" y="28" width="42" height="8.5" fill="#e31e24"/><text x="32" y="34.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="7.8" font-weight="800">bondall</text><text x="32" y="41" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="5.4" font-weight="800">${sizeTag}</text></svg>`;
-      }
-      // Can shape: distinguish compact 1KG vs medium 4KG visually!
-      const is4kg = sizeTag.includes('4KG') || sizeTag.includes('4L');
-      if (is4kg) {
-        return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(17)}<path d="M17 20C17 13 47 13 47 20" stroke="#64748b" stroke-width="2" fill="none"/><rect x="14" y="20" width="36" height="33.5" rx="4" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="12" y="17" width="40" height="5.5" rx="2.5" fill="#0b2545"/><rect x="14" y="30" width="36" height="13.5" fill="#fff"/><rect x="14" y="30" width="36" height="8" fill="#e31e24"/><text x="32" y="36" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="7.2" font-weight="800">bondall</text><text x="32" y="42" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="5.2" font-weight="800">${sizeTag}</text></svg>`;
-      }
-      // Compact 1KG / small can
-      return `<svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${bg}${shadow(12)}<path d="M22 27C22 21.5 42 21.5 42 27" stroke="#64748b" stroke-width="1.8" fill="none"/><rect x="19" y="27" width="26" height="26.5" rx="3.5" fill="${color}" stroke="${strokeCol}" stroke-width="1"/><rect x="17.5" y="24.5" width="29" height="4.8" rx="2" fill="#cbd5e1"/><rect x="19" y="35" width="26" height="11.5" fill="#fff"/><rect x="19" y="35" width="26" height="7" fill="#e31e24"/><text x="32" y="40.3" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="5.8" font-weight="800">bondall</text><text x="32" y="45.2" text-anchor="middle" fill="#0b2545" font-family="Arial,sans-serif" font-size="4.6" font-weight="800">${sizeTag}</text></svg>`;
-    }
-    function getRealBondallPhotoUrl(p) {
-      return (p && p.imageUrl && String(p.imageUrl).startsWith('data:image')) ? String(p.imageUrl) : '';
-    }
-
-    function extractProductSizeBadge(name) {
-      const m = String(name || '').toUpperCase().match(/\b(\d+(?:[.,]\d+)?\s*(?:KG|GRAM|GR|ML|L|LTR|LITER))\b/);
-      return m ? m[1].replace(/\s+/g, '').replace('GRAM', 'GR') : '';
-    }
-    function getProductThumbHtml(p, sizeClass = 'w-14 h-14') {
-      const url = getRealBondallPhotoUrl(p);
-      const safeName = escapeHtml(p?.name || '');
-      const badge = extractProductSizeBadge(p?.name || '');
-      const badgeHtml = (badge && !sizeClass.includes('w-10'))
-        ? `<span class="absolute bottom-0.5 right-0.5 px-1 py-0.5 rounded bg-[#0b2545]/90 text-white text-[7.5px] font-extrabold leading-none tracking-tight shadow-sm">${escapeHtml(badge)}</span>`
-        : '';
-      const inner = url
-        ? `<img src="${escapeHtml(url)}" alt="${safeName}" loading="lazy" referrerpolicy="no-referrer" onerror="handleProductImgError(this, '${safeName.replace(/'/g, '')}')" class="w-full h-full object-contain bg-white p-0.5" />`
-        : buildBondallProductSvg(p?.name || '');
-      const pid = escapeHtml(p?.id || '');
-      return `<button type="button" onclick="openProductPhotoPreview('${pid}')" title="Lihat foto produk" class="relative ${sizeClass} rounded-xl overflow-hidden bg-white border border-slate-200/80 shrink-0 hover:ring-2 hover:ring-[#e31e24]/40 transition cursor-pointer">${inner}${badgeHtml}</button>`;
-    }
-    function openProductPhotoPreview(productId) {
-      const p = (state.products || []).find(x => String(x.id) === String(productId));
-      if (!p) return;
-      let modal = document.getElementById('productPhotoPreviewModal');
-      if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'productPhotoPreviewModal';
-        modal.className = 'fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-4';
-        modal.onclick = (e) => {
-          if (e.target === modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-          }
-        };
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-          }
-        });
-        modal.innerHTML = `<div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 relative" onclick="event.stopPropagation()">
-          <button type="button" onclick="document.getElementById('productPhotoPreviewModal').classList.add('hidden');document.getElementById('productPhotoPreviewModal').classList.remove('flex');" class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">×</button>
-          <div id="prodPreviewImgBox" class="w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center"></div>
-          <div class="space-y-0.5 pr-6">
-            <h4 id="prodPreviewName" class="text-sm font-extrabold text-slate-900"></h4>
-            <p id="prodPreviewMeta" class="text-[11px] font-mono text-slate-500"></p>
-            <p id="prodPreviewPrice" class="text-sm font-extrabold text-[#c8102e] pt-1"></p>
-          </div>
-        </div>`;
-        document.body.appendChild(modal);
-      }
-      const realUrl = getRealBondallPhotoUrl(p);
-      const safeName = escapeHtml(p.name || '');
-      document.getElementById('prodPreviewImgBox').innerHTML = realUrl
-        ? `<img src="${escapeHtml(realUrl)}" alt="${safeName}" referrerpolicy="no-referrer" onerror="handleProductImgError(this, '${safeName.replace(/'/g, '')}')" class="w-full h-full object-contain bg-white" />`
-        : buildBondallProductSvg(p.name);
-      document.getElementById('prodPreviewName').textContent = p.name;
-      document.getElementById('prodPreviewMeta').textContent = `${p.id} • ${p.barcode || 'Tanpa Barcode'}`;
-      document.getElementById('prodPreviewPrice').textContent = formatRupiah(p.price);
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-    function setMasterProdPhotoPreview(dataUrl) {
-      const box = document.getElementById('masterProdPhotoPreview');
-      const hidden = document.getElementById('masterProdImageUrl');
-      const clearBtn = document.getElementById('masterProdClearPhotoBtn');
-      if (hidden) hidden.value = dataUrl || '';
-      if (box) {
-        box.innerHTML = dataUrl
-          ? `<img src="${escapeHtml(dataUrl)}" class="w-full h-full object-cover" />`
-          : 'Foto';
-      }
-      if (clearBtn) clearBtn.classList.toggle('hidden', !dataUrl);
-    }
-    function clearMasterProdPhoto() {
-      const inp = document.getElementById('masterProdPhotoInput');
-      if (inp) inp.value = '';
-      setMasterProdPhotoPreview('');
-    }
-    function handleMasterProdPhotoSelect(input) {
-      const file = input?.files?.[0];
-      if (!file) return;
-      if (!file.type || !file.type.startsWith('image/')) {
-        showToast('File harus berupa gambar (JPG, PNG, atau WebP).', 'warn');
-        input.value = '';
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('Ukuran gambar terlalu besar (maks. 5 MB).', 'warn');
-        input.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onerror = () => showToast('Gagal membaca file gambar.', 'warn');
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onerror = () => showToast('Gambar tidak valid atau rusak.', 'warn');
-        img.onload = () => {
-          const maxSide = 360;
-          let w = img.width, h = img.height;
-          if (w > maxSide || h > maxSide) {
-            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
-            else { w = Math.round(w * maxSide / h); h = maxSide; }
-          }
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          setMasterProdPhotoPreview(c.toDataURL('image/jpeg', 0.78));
-          showToast('Foto produk siap disimpan. Klik Simpan Produk.', 'ok');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
     function renderInventoryTab(skipFetch = false) {
       const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const asOfDate = document.getElementById('inventoryAsOfDate')?.value || '';
@@ -4248,16 +4063,13 @@
             const stCls = item.qty === 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : item.qty <= 5 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
             const stLabel = item.qty === 0 ? 'Kosong' : item.qty <= 5 ? 'Menipis' : 'Tersedia';
             return `
-              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#e31e24]/40 hover:shadow-sm transition space-y-2.5">
-                <div class="flex items-start gap-3">
-                  ${getProductThumbHtml(item, 'w-14 h-14')}
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-1.5">
-                      <p class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
-                      <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${stLabel}</span>
-                    </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#e31e24]/40 hover:shadow-sm transition space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
                     <p class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(item.barcode || item.id)}</p>
                   </div>
+                  <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0 ${stCls}">${stLabel}</span>
                 </div>
                 <div class="flex items-end justify-between pt-2 border-t border-slate-200/60">
                   <div>
@@ -5798,13 +5610,10 @@
       const q = (document.getElementById('masterProductSearch')?.value || '').trim().toLowerCase();
       const list = (state.products || []).filter(p => !q || p.name.toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
       box.innerHTML = list.map(p => `
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2.5 text-xs">
-          <div class="flex items-center gap-2.5 min-w-0">
-            ${getProductThumbHtml(p, 'w-10 h-10')}
-            <div class="min-w-0">
-              <p class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
-              <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong> • <span class="${(p.imageUrl && String(p.imageUrl).startsWith('data:image')) ? 'text-[#c8102e] font-bold' : 'text-slate-400'}">${(p.imageUrl && String(p.imageUrl).startsWith('data:image')) ? 'Foto Custom' : 'Kemasan Bawaan'}</span></p>
-            </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+            <p class="text-[10.5px] font-mono text-slate-500">${escapeHtml(p.id)} • ${escapeHtml(p.barcode || 'Tanpa Barcode')} • <strong class="text-emerald-700">${formatRupiah(p.price)}</strong></p>
           </div>
           <div class="flex gap-1 shrink-0">
             <button type="button" onclick="editMasterProduct('${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold text-[10.5px]">Edit</button>
@@ -5820,9 +5629,6 @@
       document.getElementById('masterProdBarcode').value = p.barcode || '';
       document.getElementById('masterProdName').value = p.name;
       document.getElementById('masterProdPrice').value = p.price || 0;
-      const fInp = document.getElementById('masterProdPhotoInput');
-      if (fInp) fInp.value = '';
-      setMasterProdPhotoPreview(p.imageUrl || '');
     }
     function handleSaveProduct() {
       if (!guardFeature('master.products.manage')) return;
@@ -5830,13 +5636,11 @@
       const name = (document.getElementById('masterProdName')?.value || '').trim();
       const price = Math.max(0, Number(document.getElementById('masterProdPrice')?.value || 0));
       if (!name) { showToast('Nama produk wajib diisi.', 'warn'); return; }
-      const imageUrl = (document.getElementById('masterProdImageUrl')?.value || '').trim();
       const obj = {
         id: editId || `PRD-${String(state.products.length + 1).padStart(3, '0')}`,
         barcode: (document.getElementById('masterProdBarcode')?.value || '').trim(),
         name,
-        price,
-        ...(imageUrl ? { imageUrl } : {})
+        price
       };
       if (editId) {
         const idx = state.products.findIndex(p => p.id === editId);
@@ -5848,7 +5652,6 @@
       document.getElementById('masterProdBarcode').value = '';
       document.getElementById('masterProdName').value = '';
       document.getElementById('masterProdPrice').value = '';
-      clearMasterProdPhoto();
       saveState();
       rtSyncMetaState();
       renderMasterProducts();
