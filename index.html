@@ -385,6 +385,10 @@
         <button type="button" data-tab="master" onclick="switchTab('master')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Master Data &amp; Sync</span>
         </button>
+        <button type="button" id="sidebarAiAgentBtn" onclick="toggleSuperAdminAi(true)" class="hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 transition">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-300"></i><span>AI Agent Super Admin</span>
+          <span id="sidebarAiAgentBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-indigo-400 text-slate-950 text-[10px] font-extrabold">0</span>
+        </button>
       </nav>
 
       <div class="p-4 border-t border-white/[0.07] space-y-2">
@@ -761,7 +765,7 @@
 
           <!-- Panel Bagikan Lokasi (Mode Supir) -->
           <div id="driverShareCard" class="soft-card rounded-3xl p-5 sm:p-6 border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-white space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-100">
+            <div id="driverShareHeaderBar" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-100">
               <div class="flex items-center gap-2.5">
                 <span class="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                   <i data-lucide="navigation" class="w-4 h-4"></i>
@@ -776,7 +780,7 @@
                 <span id="driverGpsShareStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Tidak Aktif</span>
               </div>
             </div>
-            <div class="p-3 rounded-2xl bg-white/90 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]">
+            <div id="driverAutoTrackInfoBox" class="hidden p-3 rounded-2xl bg-white/90 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]">
               <div class="space-y-0.5">
                 <p class="font-extrabold text-emerald-900">Pelacakan Otomatis Saat Login &amp; Kembali ke Aplikasi</p>
                 <p class="text-slate-600 leading-relaxed">Saat pertama login sebagai <strong>Driver</strong>, izinkan lokasi di browser (pilih <em>Izinkan saat mengunjungi situs</em>). Aplikasi akan otomatis menyalakan GPS, menjaga layar tetap aktif (Wake Lock), dan mengirim heartbeat tiap 20 detik. Jika Anda berpindah aplikasi, posisi terakhir tetap tampil realtime dan GPS langsung melanjutkan saat aplikasi dibuka kembali.</p>
@@ -3859,6 +3863,7 @@
         window.startUserRequestsListener(readFirebaseConfigInput(), (reqs) => {
           pendingUserRequests = Array.isArray(reqs) ? reqs.filter(r => r.status === 'PENDING') : [];
           renderPendingUserRequests();
+          if (typeof updateSuperAdminAiBadge === 'function') updateSuperAdminAiBadge();
         }).catch(() => {});
       }
     }
@@ -3889,13 +3894,19 @@
       toggleCard('salesCreateCard', 'sales.create');
       toggleCard('driverShareCard', 'tracking.share');
       const isSA = isSuperAdminUser(currentUser);
+      document.getElementById('driverShareHeaderBar')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverAutoTrackInfoBox')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
-      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', isSA);
+      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
       document.getElementById('trackingHeaderBar')?.classList.toggle('hidden', !isSA);
       if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
       document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
       document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
+      document.getElementById('sidebarAiAgentBtn')?.classList.toggle('hidden', !isSA);
+      document.getElementById('saAiFab')?.classList.toggle('hidden', !isSA);
+      if (!isSA) document.getElementById('saAiDrawer')?.classList.add('hidden');
+      if (isSA && typeof updateSuperAdminAiBadge === 'function') updateSuperAdminAiBadge();
       const showCoCreate = canCreateSubmission && hasFeatureAccess('requests.create');
       const showTransferCreate = canCreateSubmission && hasFeatureAccess('transfers.create');
       const showPulloutCreate = canCreateSubmission && hasFeatureAccess('pullouts.create');
@@ -4013,6 +4024,7 @@
       setBadge('sidebarPendingCoBadge', 'mobilePendingCoBadge', pendingCoCount);
       setBadge('sidebarPendingTransferBadge', 'mobilePendingTransferBadge', pendingTransferCount);
       setBadge('sidebarPendingPulloutBadge', 'mobilePendingPulloutBadge', pendingPulloutCount);
+      if (typeof updateSuperAdminAiBadge === 'function') updateSuperAdminAiBadge();
     }
 
     function refreshAllViews() {
@@ -4886,13 +4898,19 @@
     function renderTrackingTab() {
       populateTrackingDropdowns();
       const isSA = isSuperAdminUser(currentUser);
+      document.getElementById('driverShareHeaderBar')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverAutoTrackInfoBox')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
-      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', isSA);
+      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
       document.getElementById('trackingHeaderBar')?.classList.toggle('hidden', !isSA);
       if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
       document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
       document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
+      document.getElementById('sidebarAiAgentBtn')?.classList.toggle('hidden', !isSA);
+      document.getElementById('saAiFab')?.classList.toggle('hidden', !isSA);
+      if (!isSA) document.getElementById('saAiDrawer')?.classList.add('hidden');
+      if (isSA && typeof updateSuperAdminAiBadge === 'function') updateSuperAdminAiBadge();
       const allLocs = state.driverLocations || [];
       const onlineCount = allLocs.filter(isDriverOnline).length;
       const badge = document.getElementById('trackingOnlineCountBadge');
@@ -7687,5 +7705,515 @@
       };
     })();
   </script>
+
+  <!-- SUPER ADMIN AI AGENT (HANYA TAMPIL UNTUK SUPER ADMIN) -->
+  <button type="button" id="saAiFab" onclick="toggleSuperAdminAi()" aria-label="Buka AI Agent Super Admin" class="hidden fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-40 group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-[0_12px_32px_rgba(30,27,75,0.45)] border border-indigo-400/35 hover:scale-[1.03] active:scale-[0.98] transition-all">
+    <span class="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-inner">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900 animate-pulse"></span>
+    </span>
+    <div class="text-left leading-tight hidden sm:block">
+      <p class="text-[11px] font-extrabold tracking-tight text-white">AI Agent</p>
+      <p class="text-[9.5px] font-semibold text-indigo-200/90">Super Admin</p>
+    </div>
+    <span id="saAiFabBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
+  </button>
+
+  <aside id="saAiDrawer" class="hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-4 sm:w-[420px] h-[86vh] sm:h-auto z-50 flex flex-col rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_24px_64px_rgba(15,23,42,0.28)] overflow-hidden">
+    <div class="px-4 py-3.5 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h4 class="text-sm font-extrabold truncate">Bondall AI Agent</h4>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Live Data</span>
+          </div>
+          <p class="text-[10.5px] text-indigo-200/90 truncate">Asisten operasional khusus Super Admin</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="clearSuperAdminAiChat()" title="Bersihkan chat" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" onclick="toggleSuperAdminAi(false)" title="Tutup AI Agent" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="saAiMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/80 text-xs"></div>
+
+    <div class="px-3 py-2 bg-white border-t border-slate-200/80 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+      <button type="button" onclick="runSuperAdminAiQuick('Ringkasan eksekutif hari ini')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/80 text-[10.5px] font-bold transition">Ringkasan</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Cek semua approval pending')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-[10.5px] font-bold transition">Approval Pending</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Cek stok menipis dan kosong')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200/80 text-[10.5px] font-bold transition">Stok Kritis</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Status driver dan GPS live')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-[10.5px] font-bold transition">Driver GPS</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Laporan omzet hari ini dan bulan ini')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-[10.5px] font-bold transition">Omzet</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Ranking toko terlaris')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[10.5px] font-bold transition">Toko Terlaris</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Cek selisih stock opname')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 text-[10.5px] font-bold transition">Opname</button>
+      <button type="button" onclick="runSuperAdminAiQuick('Sinkron data Firebase sekarang')" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 text-[10.5px] font-bold transition">Sinkron</button>
+    </div>
+
+    <form id="saAiForm" onsubmit="return handleSuperAdminAiSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+      <input type="text" id="saAiInput" autocomplete="off" placeholder="Tanya omzet, stok kritis, driver, atau perintah..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs font-medium text-slate-900 placeholder:text-slate-400">
+      <button type="submit" class="px-3.5 py-2.5 rounded-2xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shrink-0">
+        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+      </button>
+    </form>
+  </aside>
+
+  <script>
+    (function () {
+      let saAiInitialized = false;
+      let saAiLastBriefingText = '';
+
+      function saAiGetTodayIso() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function saAiComputeAttentionCount() {
+        const pendingCo = (state.requests || []).filter(r => r.status === 'PENDING').length;
+        const pendingTf = (state.transfers || []).filter(t => t.status === 'PENDING').length;
+        const pendingPo = (state.pullouts || []).filter(p => p.status === 'PENDING').length;
+        const pendingUsers = Array.isArray(pendingUserRequests) ? pendingUserRequests.length : 0;
+        return pendingCo + pendingTf + pendingPo + pendingUsers;
+      }
+
+      window.updateSuperAdminAiBadge = function () {
+        const isSA = typeof isSuperAdminUser === 'function' && isSuperAdminUser(currentUser);
+        const fabBadge = document.getElementById('saAiFabBadge');
+        const sideBadge = document.getElementById('sidebarAiAgentBadge');
+        if (!isSA) {
+          fabBadge?.classList.add('hidden');
+          sideBadge?.classList.add('hidden');
+          return;
+        }
+        const total = saAiComputeAttentionCount();
+        [fabBadge, sideBadge].forEach(el => {
+          if (!el) return;
+          el.textContent = String(total);
+          el.classList.toggle('hidden', total === 0);
+        });
+      };
+
+      function saAiAppendUser(text) {
+        const box = document.getElementById('saAiMessages');
+        if (!box) return;
+        const el = document.createElement('div');
+        el.className = 'flex justify-end';
+        el.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-slate-900 text-white font-medium leading-relaxed shadow-xs">${escapeHtml(text)}</div>`;
+        box.appendChild(el);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function saAiAppendBot(html, actions = [], copyText = '') {
+        const box = document.getElementById('saAiMessages');
+        if (!box) return;
+        if (copyText) saAiLastBriefingText = copyText;
+        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const actionButtons = [];
+        actions.forEach(a => {
+          if (a.type === 'tab') {
+            actionButtons.push(`<button type="button" onclick="saAiOpenTab('${escapeHtml(a.tab)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition">${escapeHtml(a.label)}</button>`);
+          } else if (a.type === 'sync') {
+            actionButtons.push(`<button type="button" onclick="forceRealtimeResync()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold transition">${escapeHtml(a.label)}</button>`);
+          }
+        });
+        if (copyText) {
+          actionButtons.push(`<button type="button" onclick="saAiCopyLastBriefing()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[10.5px] font-bold transition">Salin Ringkasan</button>`);
+        }
+        const actionsHtml = actionButtons.length
+          ? `<div class="flex flex-wrap gap-1.5 pt-2 mt-2 border-t border-slate-100">${actionButtons.join('')}</div>`
+          : '';
+        const el = document.createElement('div');
+        el.className = 'flex items-start gap-2';
+        el.innerHTML = `
+          <span class="w-7 h-7 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span>
+          <div class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl rounded-tl-md bg-white border border-slate-200/90 text-slate-800 leading-relaxed shadow-2xs">
+            ${html}
+            ${actionsHtml}
+            <p class="text-[9.5px] text-slate-400 mt-1.5">${timeStr} • Analisis langsung dari data live</p>
+          </div>
+        `;
+        box.appendChild(el);
+        box.scrollTop = box.scrollHeight;
+        if (typeof safeRenderIcons === 'function') safeRenderIcons();
+      }
+
+      window.saAiOpenTab = function (tabId) {
+        if (!isSuperAdminUser(currentUser)) return;
+        if (typeof switchTab === 'function') switchTab(tabId);
+        if (window.innerWidth < 640) toggleSuperAdminAi(false);
+      };
+
+      window.saAiCopyLastBriefing = function () {
+        if (!isSuperAdminUser(currentUser) || !saAiLastBriefingText) return;
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = saAiLastBriefingText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Ringkasan berhasil disalin ke clipboard.', 'success'); }
+          catch (e) { showToast('Gagal menyalin ringkasan.', 'warn'); }
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(saAiLastBriefingText)
+            .then(() => showToast('Ringkasan berhasil disalin ke clipboard.', 'success'))
+            .catch(fallback);
+        } else {
+          fallback();
+        }
+      };
+
+      function saAiBuildLowStockStats() {
+        const stores = state.stores || [];
+        const products = state.products || [];
+        const critical = [];
+        const empty = [];
+        let totalUnits = 0;
+        stores.forEach(st => {
+          products.forEach(pr => {
+            const qty = Number(state.stocks?.[st.id]?.[pr.id] || 0);
+            totalUnits += qty;
+            if (qty === 0) empty.push({ store: st.name, storeId: st.id, product: pr.name, qty });
+            else if (qty <= 3) critical.push({ store: st.name, storeId: st.id, product: pr.name, qty });
+          });
+        });
+        critical.sort((a, b) => a.qty - b.qty);
+        return { totalUnits, critical, empty };
+      }
+
+      function saAiBuildBriefing() {
+        const today = saAiGetTodayIso();
+        const monthPrefix = today.slice(0, 7);
+        const sales = state.sales || [];
+        const todaySales = sales.filter(s => String(s.date || '').startsWith(today));
+        const monthSales = sales.filter(s => String(s.date || '').startsWith(monthPrefix));
+        const revToday = todaySales.reduce((acc, s) => acc + Number(s.totalAmount || 0), 0);
+        const revMonth = monthSales.reduce((acc, s) => acc + Number(s.totalAmount || 0), 0);
+
+        const pendingCo = (state.requests || []).filter(r => r.status === 'PENDING').length;
+        const pendingTf = (state.transfers || []).filter(t => t.status === 'PENDING').length;
+        const pendingPo = (state.pullouts || []).filter(p => p.status === 'PENDING').length;
+        const pendingUsers = Array.isArray(pendingUserRequests) ? pendingUserRequests.length : 0;
+        const totalPending = pendingCo + pendingTf + pendingPo + pendingUsers;
+
+        const locs = state.driverLocations || [];
+        const onlineDrivers = locs.filter(l => typeof isDriverOnline === 'function' && isDriverOnline(l)).length;
+        const stockStats = saAiBuildLowStockStats();
+
+        const html = `
+          <p class="font-extrabold text-slate-900 mb-2">Ringkasan Eksekutif (${escapeHtml(today)})</p>
+          <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200/80">
+              <p class="text-[9.5px] font-bold text-emerald-700">Omzet Hari Ini</p>
+              <p class="text-xs font-extrabold text-emerald-950">${formatRupiah(revToday)}</p>
+              <p class="text-[9.5px] text-emerald-700/80">${todaySales.length} transaksi</p>
+            </div>
+            <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200/80">
+              <p class="text-[9.5px] font-bold text-indigo-700">Omzet Bulan Ini</p>
+              <p class="text-xs font-extrabold text-indigo-950">${formatRupiah(revMonth)}</p>
+              <p class="text-[9.5px] text-indigo-700/80">${monthSales.length} transaksi</p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 border border-amber-200/80">
+              <p class="text-[9.5px] font-bold text-amber-700">Approval Pending</p>
+              <p class="text-xs font-extrabold text-amber-950">${totalPending} item</p>
+              <p class="text-[9.5px] text-amber-800/80">CO ${pendingCo} • TF ${pendingTf} • Retur ${pendingPo} • User ${pendingUsers}</p>
+            </div>
+            <div class="p-2 rounded-xl bg-sky-50 border border-sky-200/80">
+              <p class="text-[9.5px] font-bold text-sky-700">Armada & Stok</p>
+              <p class="text-xs font-extrabold text-sky-950">${onlineDrivers}/${locs.length} Driver Online</p>
+              <p class="text-[9.5px] text-sky-800/80">${stockStats.totalUnits.toLocaleString('id-ID')} unit • ${stockStats.critical.length} menipis</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600">${totalPending > 0 ? `Prioritas utama: selesaikan <b>${totalPending} pengajuan pending</b> yang menunggu persetujuan Anda.` : 'Semua pengajuan saat ini sudah bersih (tidak ada antrean pending).'}</p>
+        `;
+
+        const copyText = [
+          `RINGKASAN BONDALL CONSIGNMENT (${today})`,
+          `- Omzet Hari Ini: ${formatRupiah(revToday)} (${todaySales.length} trx)`,
+          `- Omzet Bulan Ini: ${formatRupiah(revMonth)} (${monthSales.length} trx)`,
+          `- Approval Pending: ${totalPending} (CO: ${pendingCo}, Transfer: ${pendingTf}, Retur: ${pendingPo}, User Baru: ${pendingUsers})`,
+          `- Driver Online: ${onlineDrivers} dari ${locs.length} armada`,
+          `- Total Stok: ${stockStats.totalUnits.toLocaleString('id-ID')} unit | Stok Menipis (1-3): ${stockStats.critical.length} | Kosong: ${stockStats.empty.length}`
+        ].join('\n');
+
+        saAiAppendBot(html, [
+          { type: 'tab', tab: 'reports', label: 'Buka Laporan' },
+          { type: 'tab', tab: 'requests', label: 'Cek C.O' },
+          { type: 'tab', tab: 'tracking', label: 'Peta Driver' }
+        ], copyText);
+      }
+
+      function saAiCheckApprovals() {
+        const pCo = (state.requests || []).filter(r => r.status === 'PENDING');
+        const pTf = (state.transfers || []).filter(t => t.status === 'PENDING');
+        const pPo = (state.pullouts || []).filter(p => p.status === 'PENDING');
+        const pUs = Array.isArray(pendingUserRequests) ? pendingUserRequests : [];
+        const total = pCo.length + pTf.length + pPo.length + pUs.length;
+
+        if (total === 0) {
+          saAiAppendBot('<p class="font-bold text-emerald-700">Tidak ada pengajuan pending saat ini.</p><p class="text-[11px] text-slate-600 mt-1">Semua dokumen C.O, Transfer Cabang, Retur, dan pendaftaran akun sudah diproses.</p>');
+          return;
+        }
+
+        const listRows = [];
+        if (pCo.length) listRows.push(`<li><b>Pengajuan C.O (SPB):</b> ${pCo.length} dokumen (${pCo.slice(0, 3).map(r => escapeHtml(r.id)).join(', ')}${pCo.length > 3 ? '...' : ''})</li>`);
+        if (pTf.length) listRows.push(`<li><b>Tarik Antar Cabang:</b> ${pTf.length} dokumen (${pTf.slice(0, 3).map(t => escapeHtml(t.id)).join(', ')}${pTf.length > 3 ? '...' : ''})</li>`);
+        if (pPo.length) listRows.push(`<li><b>Tarik Barang (Retur):</b> ${pPo.length} dokumen (${pPo.slice(0, 3).map(p => escapeHtml(p.id)).join(', ')}${pPo.length > 3 ? '...' : ''})</li>`);
+        if (pUs.length) listRows.push(`<li><b>Akun User Baru:</b> ${pUs.length} menunggu ACC (${pUs.slice(0, 3).map(u => escapeHtml(u.fullName || u.email || 'User')).join(', ')})</li>`);
+
+        const actions = [];
+        if (pCo.length) actions.push({ type: 'tab', tab: 'requests', label: `C.O (${pCo.length})` });
+        if (pTf.length) actions.push({ type: 'tab', tab: 'transfers', label: `Transfer (${pTf.length})` });
+        if (pPo.length) actions.push({ type: 'tab', tab: 'pullouts', label: `Retur (${pPo.length})` });
+        if (pUs.length) actions.push({ type: 'tab', tab: 'master', label: `Master User (${pUs.length})` });
+
+        saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">Ada ${total} pengajuan menunggu persetujuan:</p><ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-700">${listRows.join('')}</ul>`, actions);
+      }
+
+      function saAiCheckLowStock(queryText = '') {
+        const qLower = queryText.toLowerCase();
+        const stats = saAiBuildLowStockStats();
+        const matchStore = (state.stores || []).find(st => qLower.includes(String(st.name || '').toLowerCase()) || qLower.includes(String(st.id || '').toLowerCase()));
+
+        let crit = stats.critical;
+        let emp = stats.empty;
+        if (matchStore) {
+          crit = crit.filter(x => x.storeId === matchStore.id);
+          emp = emp.filter(x => x.storeId === matchStore.id);
+        }
+
+        const topCrit = crit.slice(0, 6).map(x => `<li class="flex justify-between gap-2"><span class="truncate"><b>${escapeHtml(x.product)}</b> • ${escapeHtml(x.store)}</span><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold shrink-0">${x.qty}</span></li>`).join('');
+        const titleScope = matchStore ? ` di ${escapeHtml(matchStore.name)}` : ' di seluruh cabang';
+
+        const html = `
+          <p class="font-extrabold text-slate-900 mb-1">Analisis Stok Kritis${titleScope}</p>
+          <p class="text-[11px] text-slate-600 mb-2">Total stok aktif sistem: <b>${stats.totalUnits.toLocaleString('id-ID')} unit</b>. Ditemukan <b>${crit.length} item menipis (1–3 unit)</b> dan <b>${emp.length} kombinasi toko/produk kosong (0 unit)</b>.</p>
+          ${crit.length ? `<ul class="space-y-1 text-[11px]">${topCrit}</ul>` : '<p class="text-[11px] text-emerald-700 font-bold">Tidak ada item stok menipis (1–3 unit) pada filter ini.</p>'}
+          ${crit.length > 6 ? `<p class="text-[10px] text-slate-500 mt-1">...dan ${crit.length - 6} item menipis lainnya di menu Inventory.</p>` : ''}
+        `;
+        saAiAppendBot(html, [
+          { type: 'tab', tab: 'inventory', label: 'Buka Inventory' },
+          { type: 'tab', tab: 'requests', label: 'Ajukan C.O' }
+        ]);
+      }
+
+      function saAiCheckDrivers(queryText = '') {
+        const locs = state.driverLocations || [];
+        if (!locs.length) {
+          saAiAppendBot('<p class="font-bold text-slate-800">Belum ada data GPS driver.</p><p class="text-[11px] text-slate-600 mt-1">Data lokasi akan otomatis masuk begitu akun DRIVER login dan browser mengizinkan GPS.</p>', [
+            { type: 'tab', tab: 'tracking', label: 'Buka Peta GPS' }
+          ]);
+          return;
+        }
+        const qLower = queryText.toLowerCase();
+        const filtered = locs.filter(l => {
+          const name = String(l.driverName || '').toLowerCase();
+          return qLower.includes('status') || qLower.includes('semua') || qLower.includes('gps') || qLower.includes('driver') || qLower.includes('armada') || name.split(/\s+/).some(p => p.length >= 3 && qLower.includes(p));
+        });
+        const list = (filtered.length ? filtered : locs).slice(0, 8);
+        const onlineCount = locs.filter(l => typeof isDriverOnline === 'function' && isDriverOnline(l)).length;
+        const rows = list.map(l => {
+          const on = typeof isDriverOnline === 'function' && isDriverOnline(l);
+          const rel = typeof formatRelativeTimeId === 'function' ? formatRelativeTimeId(l.updatedAtMs) : '-';
+          const coords = (l.lat != null && l.lng != null) ? `${Number(l.lat).toFixed(4)}, ${Number(l.lng).toFixed(4)}` : '-';
+          return `<div class="p-2 rounded-xl border ${on ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900 truncate">${escapeHtml(l.driverName || 'Driver')}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${on ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}">${on ? 'ONLINE' : 'OFFLINE'}</span>
+            </div>
+            <p class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(l.status || 'Dalam Perjalanan')} • ${escapeHtml(rel)} • ${escapeHtml(coords)}</p>
+          </div>`;
+        }).join('');
+        saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">Status Armada GPS (${onlineCount}/${locs.length} Online)</p><div class="space-y-1.5">${rows}</div>`, [
+          { type: 'tab', tab: 'tracking', label: 'Buka Peta Live' }
+        ]);
+      }
+
+      function saAiCheckSales() {
+        const today = saAiGetTodayIso();
+        const monthPrefix = today.slice(0, 7);
+        const sales = state.sales || [];
+        const todaySales = sales.filter(s => String(s.date || '').startsWith(today));
+        const monthSales = sales.filter(s => String(s.date || '').startsWith(monthPrefix));
+        const revToday = todaySales.reduce((a, s) => a + Number(s.totalAmount || 0), 0);
+        const qtyToday = todaySales.reduce((a, s) => a + Number(s.totalQty || 0), 0);
+        const revMonth = monthSales.reduce((a, s) => a + Number(s.totalAmount || 0), 0);
+        const avgTrx = monthSales.length ? revMonth / monthSales.length : 0;
+
+        const prodMap = {};
+        monthSales.forEach(s => (s.items || []).forEach(it => {
+          const name = it.name || it.productId || 'Produk';
+          prodMap[name] = (prodMap[name] || 0) + Number(it.qty || 0);
+        }));
+        const topProds = Object.entries(prodMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const topHtml = topProds.length
+          ? `<ul class="list-disc pl-4 text-[11px] text-slate-700 mt-1">${topProds.map(([n, q]) => `<li><b>${escapeHtml(n)}</b>: ${q} unit</li>`).join('')}</ul>`
+          : '<p class="text-[11px] text-slate-500 mt-1">Belum ada data produk terjual bulan ini.</p>';
+
+        saAiAppendBot(`
+          <p class="font-extrabold text-slate-900 mb-1.5">Ringkasan Penjualan & Omzet</p>
+          <div class="space-y-1 text-[11px] text-slate-700">
+            <p>• Hari ini (${escapeHtml(today)}): <b>${formatRupiah(revToday)}</b> (${todaySales.length} trx, ${qtyToday} unit)</p>
+            <p>• Bulan ini: <b>${formatRupiah(revMonth)}</b> (${monthSales.length} trx)</p>
+            <p>• Rata-rata per transaksi: <b>${formatRupiah(avgTrx)}</b></p>
+          </div>
+          <p class="text-[10.5px] font-bold text-slate-900 mt-2">Produk Terlaris Bulan Ini:</p>
+          ${topHtml}
+        `, [{ type: 'tab', tab: 'reports', label: 'Buka Laporan Lengkap' }]);
+      }
+
+      function saAiCheckTopStores() {
+        const sales = state.sales || [];
+        if (!sales.length) {
+          saAiAppendBot('<p class="text-slate-700 font-bold">Belum ada data transaksi penjualan untuk diranking.</p>', [{ type: 'tab', tab: 'sales', label: 'Input Penjualan' }]);
+          return;
+        }
+        const map = {};
+        sales.forEach(s => {
+          const k = s.storeName || getStoreShortName(s.storeId) || s.storeId || 'Toko';
+          if (!map[k]) map[k] = { rev: 0, trx: 0 };
+          map[k].rev += Number(s.totalAmount || 0);
+          map[k].trx += 1;
+        });
+        const ranked = Object.entries(map).sort((a, b) => b[1].rev - a[1].rev).slice(0, 5);
+        const rows = ranked.map(([name, d], i) => `<li class="flex justify-between gap-2"><span class="truncate">${i + 1}. <b>${escapeHtml(name)}</b> (${d.trx} trx)</span><span class="font-extrabold text-emerald-700 shrink-0">${formatRupiah(d.rev)}</span></li>`).join('');
+        saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">Top Toko Berdasarkan Omzet</p><ol class="space-y-1 text-[11px] text-slate-700">${rows}</ol>`, [{ type: 'tab', tab: 'reports', label: 'Detail Laporan' }]);
+      }
+
+      function saAiCheckOpnames() {
+        const ops = state.stockOpnames || [];
+        if (!ops.length) {
+          saAiAppendBot('<p class="text-slate-700 font-bold">Belum ada catatan Stock Opname.</p>', [{ type: 'tab', tab: 'stockopname', label: 'Buka Stock Opname' }]);
+          return;
+        }
+        const recent = ops.slice(0, 5);
+        const rows = recent.map(o => {
+          const items = Array.isArray(o.items) ? o.items : [];
+          const diffs = items.filter(it => Number(it.diff || (Number(it.physicalQty || 0) - Number(it.systemQty || 0))) !== 0).length;
+          return `<li class="flex justify-between gap-2"><span class="truncate"><b>${escapeHtml(o.id || 'SO')}</b> • ${escapeHtml(o.storeName || getStoreShortName(o.storeId) || '-')}</span><span class="font-bold ${diffs > 0 ? 'text-rose-600' : 'text-emerald-700'} shrink-0">${diffs > 0 ? `${diffs} selisih` : 'Cocok'}</span></li>`;
+        }).join('');
+        saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">5 Stock Opname Terakhir (${ops.length} total)</p><ul class="space-y-1 text-[11px] text-slate-700">${rows}</ul>`, [{ type: 'tab', tab: 'stockopname', label: 'Buka Stock Opname' }]);
+      }
+
+      function saAiProcessQuery(raw) {
+        const q = String(raw || '').trim();
+        const l = q.toLowerCase();
+        if (!q) return;
+
+        if (/(sinkron|sync|refresh|muat ulang)/.test(l)) {
+          if (typeof forceRealtimeResync === 'function') forceRealtimeResync();
+          saAiAppendBot('<p class="font-bold text-emerald-700">Sinkronisasi Firebase dijalankan.</p><p class="text-[11px] text-slate-600 mt-1">Data terbaru sedang ditarik dari cloud dan tampilan diperbarui.</p>');
+          return;
+        }
+        if (/(buka|pergi|tampilkan|ke menu|pindah)\s+/.test(l)) {
+          const routes = [
+            { keys: ['laporan', 'report', 'omzet'], tab: 'reports', label: 'Laporan Penjualan' },
+            { keys: ['inventory', 'inventori', 'stok', 'stock'], tab: 'inventory', label: 'Stok & Inventory' },
+            { keys: ['lacak', 'tracking', 'gps', 'peta', 'driver'], tab: 'tracking', label: 'Lacak Driver (GPS)' },
+            { keys: ['pengiriman', 'kirim', 'shipment'], tab: 'shipments', label: 'Pengiriman & Terima' },
+            { keys: ['co', 'c.o', 'spb', 'request', 'pengajuan'], tab: 'requests', label: 'Pengajuan C.O (SPB)' },
+            { keys: ['transfer', 'cabang'], tab: 'transfers', label: 'Tarik Antar Cabang' },
+            { keys: ['retur', 'pullout', 'tarik barang'], tab: 'pullouts', label: 'Tarik Barang (Retur)' },
+            { keys: ['opname', 'audit'], tab: 'stockopname', label: 'Stock Opname' },
+            { keys: ['master', 'user', 'pengaturan', 'firebase'], tab: 'master', label: 'Master Data & Sync' },
+            { keys: ['jual', 'sales', 'kasir'], tab: 'sales', label: 'Input Penjualan' }
+          ];
+          const found = routes.find(r => r.keys.some(k => l.includes(k)));
+          if (found) {
+            if (typeof switchTab === 'function') switchTab(found.tab);
+            saAiAppendBot(`<p class="font-bold text-indigo-800">Membuka menu ${escapeHtml(found.label)}.</p>`);
+            return;
+          }
+        }
+
+        if (/(ringkas|briefing|status umum|dashboard|eksekutif|rekap|halo|hai|pagi|siang|sore|malam|bantu|help)/.test(l)) {
+          saAiBuildBriefing();
+        } else if (/(approval|pending|setuju|acc|antre|user baru|daftar|menunggu)/.test(l)) {
+          saAiCheckApprovals();
+        } else if (/(stok|stock|menipis|habis|kosong|kritis|restock)/.test(l)) {
+          saAiCheckLowStock(q);
+        } else if (/(driver|gps|armada|lacak|lokasi|supir|online|offline|fuji|agus|aldy|iday|sukron|nat)/.test(l)) {
+          saAiCheckDrivers(q);
+        } else if (/(toko|store|cabang|terlaris|ranking|terbaik)/.test(l)) {
+          saAiCheckTopStores();
+        } else if (/(opname|selisih|audit|hilang|kurang|lebih)/.test(l)) {
+          saAiCheckOpnames();
+        } else if (/(omzet|penjualan|sales|pendapatan|uang|trx|transaksi|jual)/.test(l)) {
+          saAiCheckSales();
+        } else {
+          saAiAppendBot(`
+            <p class="font-bold text-slate-900 mb-1">Saya siap membantu tugas Super Admin.</p>
+            <p class="text-[11px] text-slate-600">Coba tanyakan hal seperti:</p>
+            <ul class="list-disc pl-4 text-[11px] text-slate-700 mt-1 space-y-0.5">
+              <li>"Ringkasan eksekutif hari ini"</li>
+              <li>"Cek semua approval pending"</li>
+              <li>"Cek stok menipis" atau "Stok kosong di [nama toko]"</li>
+              <li>"Status driver dan GPS live"</li>
+              <li>"Ranking toko terlaris" atau "Cek selisih stock opname"</li>
+              <li>"Buka Master Data" atau "Sinkron data Firebase"</li>
+            </ul>
+          `, [
+            { type: 'tab', tab: 'reports', label: 'Laporan' },
+            { type: 'tab', tab: 'tracking', label: 'Peta Driver' },
+            { type: 'sync', label: 'Sinkron Firebase' }
+          ]);
+        }
+      }
+
+      window.toggleSuperAdminAi = function (forceOpen) {
+        if (typeof isSuperAdminUser !== 'function' || !isSuperAdminUser(currentUser)) return;
+        const drawer = document.getElementById('saAiDrawer');
+        if (!drawer) return;
+        const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
+        drawer.classList.toggle('hidden', !shouldOpen);
+        if (shouldOpen) {
+          if (!saAiInitialized) {
+            saAiInitialized = true;
+            saAiBuildBriefing();
+          }
+          setTimeout(() => document.getElementById('saAiInput')?.focus(), 120);
+          if (typeof safeRenderIcons === 'function') safeRenderIcons();
+        }
+      };
+
+      window.clearSuperAdminAiChat = function () {
+        if (!isSuperAdminUser(currentUser)) return;
+        const box = document.getElementById('saAiMessages');
+        if (box) box.innerHTML = '';
+        saAiInitialized = true;
+        saAiBuildBriefing();
+      };
+
+      window.runSuperAdminAiQuick = function (prompt) {
+        if (!isSuperAdminUser(currentUser)) return;
+        toggleSuperAdminAi(true);
+        saAiAppendUser(prompt);
+        saAiProcessQuery(prompt);
+      };
+
+      window.handleSuperAdminAiSubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!isSuperAdminUser(currentUser)) return false;
+        const input = document.getElementById('saAiInput');
+        if (!input) return false;
+        const text = input.value.trim();
+        if (!text) return false;
+        input.value = '';
+        saAiAppendUser(text);
+        saAiProcessQuery(text);
+        return false;
+      };
+    })();
+  </script>
+
 </body>
 </html>
