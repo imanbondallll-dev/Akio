@@ -15,6 +15,8 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -45,6 +47,28 @@
     .form-input:focus, input:focus, select:focus, textarea:focus { background-color:#fff; border-color:#c8102e; box-shadow:0 0 0 3.5px rgba(200,16,46,.14); outline:none; }
     .no-scrollbar::-webkit-scrollbar { display:none; }
     .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+    /* ===== DRIVER LIVE TRACKING MAP ===== */
+    #driverTrackingMap { height:420px; width:100%; border-radius:1.25rem; z-index:1; background:#e2e8f0; }
+    @media (max-width:640px) { #driverTrackingMap { height:320px; } }
+    .driver-marker-wrap { position:relative; display:flex; align-items:center; justify-content:center; width:38px; height:38px; }
+    .driver-marker-pulse {
+      position:absolute; inset:0; border-radius:9999px;
+      background:rgba(16,185,129,.35); animation:driverPulse 1.8s ease-out infinite;
+    }
+    .driver-marker-core {
+      position:relative; width:28px; height:28px; border-radius:9999px;
+      display:flex; align-items:center; justify-content:center;
+      border:2.5px solid #fff; box-shadow:0 4px 12px rgba(15,23,42,.35);
+      color:#fff; font-weight:800; font-size:11px;
+    }
+    .driver-marker-online .driver-marker-core { background:#059669; }
+    .driver-marker-offline .driver-marker-core { background:#64748b; }
+    .driver-marker-offline .driver-marker-pulse { display:none; }
+    @keyframes driverPulse {
+      0% { transform:scale(.75); opacity:.9; }
+      100% { transform:scale(1.65); opacity:0; }
+    }
+    .leaflet-popup-content-wrapper { border-radius:16px !important; box-shadow:0 12px 30px -10px rgba(15,23,42,.28) !important; font-family:'Plus Jakarta Sans',sans-serif !important; }
     /* ===== EXECUTIVE SLATE & BURGUNDY (MATTE 3D) ===== */
     .login-3d-stage { perspective: 1200px; }
     .login-3d-frame {
@@ -117,8 +141,6 @@
       transform: translateY(2px);
       box-shadow: 0 1px 0 #0c0a09, inset 0 1px 0 rgba(255,255,255,.1);
     }
-
-    /* Matte 3D Desktop Sidebar (Warm Charcoal #0b2545 & Burgundy #c8102e) */
     .nav-btn {
       position: relative;
       background: transparent;
@@ -148,8 +170,6 @@
       box-shadow: 0 1px 0 #8b0b1e, inset 0 1px 2px rgba(0,0,0,.35);
     }
     .nav-btn.active i, .nav-btn.active svg { color: #ffe4e6; }
-
-    /* Matte 3D Floating Mobile Bottom Dock */
     .bottom-dock-3d {
       background: linear-gradient(180deg, rgba(11,37,69,.98) 0%, rgba(20,17,15,.99) 100%);
       border-top: 1px solid rgba(200,16,46,.45);
@@ -231,18 +251,14 @@
 
   <!-- LOGIN VIEW -->
   <div id="loginScreen" class="login-3d-stage min-h-screen flex items-center justify-center p-5 sm:p-8 bg-[#0b2545] relative overflow-hidden">
-    <!-- Subtle floating 3D translucent geometric shapes -->
     <div class="orb-3d pointer-events-none absolute -top-12 -left-12 w-56 h-56 rounded-[3rem] rotate-12 bg-gradient-to-br from-[#c8102e]/30 to-transparent border border-[#e31e24]/25 blur-[1px]"></div>
     <div class="orb-3d pointer-events-none absolute -bottom-16 -right-10 w-64 h-64 rounded-full bg-gradient-to-tr from-[#13315c]/45 to-[#c8102e]/20 border border-white/10" style="animation-delay:-3s;"></div>
-    <!-- Ambient modern background layers -->
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(200,16,46,0.38),transparent_60%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(41,37,36,0.45),transparent_58%),radial-gradient(ellipse_50%_40%_at_90%_90%,rgba(227,30,36,0.22),transparent_60%)] pointer-events-none"></div>
     <div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(rgba(248,250,252,0.7) 1px, transparent 1px); background-size: 24px 24px;"></div>
 
     <div class="w-full max-w-[400px] relative z-10">
-      <!-- Outer subtle gold border glow -->
       <div id="loginCard3D" class="login-3d-frame rounded-[2rem] p-[1.5px] bg-gradient-to-b from-[#d6b88d]/45 via-[#c8102e]/40 to-[#13315c]/25">
         <div class="login-3d-card bg-gradient-to-b from-[#13315c]/94 to-[#171412]/97 backdrop-blur-2xl rounded-[1.95rem] p-7 sm:p-9 space-y-6">
-          <!-- Brand header -->
           <div class="text-center space-y-4">
             <div class="flex justify-center">
               <div class="logo-3d w-[290px] max-w-full h-[70px] rounded-2xl bg-white px-2.5 py-1 shrink-0 overflow-hidden ring-1 ring-white/40 shadow-[0_14px_30px_-10px_rgba(11,37,69,0.5)]">
@@ -255,7 +271,6 @@
             </div>
           </div>
 
-          <!-- PIN VIEW -->
           <form id="pinUserForm" onsubmit="pinSubmitUser(event)" class="space-y-4">
             <div class="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
 
@@ -281,7 +296,6 @@
             </div>
           </form>
 
-          <!-- REGISTRATION FORM (triggered automatically for new Google accounts) -->
           <form id="spgRegisterBox" onsubmit="submitSpgRegistrationRequest(event)" class="hidden space-y-3.5 text-left bg-[#f4f4f5] rounded-2xl p-5 shadow-xl">
             <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-center">
               <p class="text-[11px] font-extrabold text-indigo-900">Lengkapi Pengajuan Akun SPG</p>
@@ -332,6 +346,10 @@
         <button type="button" data-tab="shipments" onclick="switchTab('shipments')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="truck" class="w-4 h-4"></i><span>Pengiriman &amp; Terima</span>
           <span id="sidebarIncomingShipBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
+        </button>
+        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
+          <i data-lucide="map-pin" class="w-4 h-4"></i><span>Lacak Driver (Live)</span>
+          <span id="sidebarLiveDriverBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
         </button>
         <button type="button" data-tab="requests" onclick="switchTab('requests')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Pengajuan C.O (SPB)</span>
@@ -694,6 +712,134 @@
               </button>
             </div>
             <div id="receivedShipmentsHistoryList" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- 3C. TAB LACAK DRIVER (LIVE GPS) -->
+        <section id="tab-tracking" class="tab-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-slate-200/80">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 mb-0.5">Live Fleet GPS Tracking</p>
+              <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Lacak Posisi <span class="italic text-emerald-700">Driver Pengantar</span></h3>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau posisi armada secara realtime melalui peta GPS &amp; bagikan lokasi langsung dari HP supir</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <span id="trackingOnlineCountBadge" class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>0 Driver Aktif</span>
+              </span>
+              <button type="button" onclick="refreshTrackingView()" class="p-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition" title="Muat ulang peta & posisi">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Bagikan Lokasi (Mode Supir) -->
+          <div id="driverShareCard" class="soft-card rounded-3xl p-5 sm:p-6 border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-white space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-100">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="navigation" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Mode Supir — Bagikan Lokasi GPS Live</h4>
+                  <p class="text-[11px] text-slate-500">Pilih nama driver &amp; dokumen kiriman, lalu aktifkan pelacakan agar posisi tampil realtime di semua perangkat</p>
+                </div>
+              </div>
+              <span id="driverGpsShareStatusBadge" class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Tidak Aktif</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="space-y-1">
+                <label for="trackDriverNameSelect" class="text-[11px] font-bold text-slate-600">Nama Supir / Armada</label>
+                <select id="trackDriverNameSelect" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800"></select>
+              </div>
+              <div class="space-y-1">
+                <label for="trackVehiclePlateInput" class="text-[11px] font-bold text-slate-600">Plat Nomor / Kendaraan</label>
+                <input type="text" id="trackVehiclePlateInput" placeholder="Contoh: B 9123 KXS (Grandmax)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800" />
+              </div>
+              <div class="space-y-1">
+                <label for="trackActiveDocSelect" class="text-[11px] font-bold text-slate-600">Dokumen Pengiriman Aktif</label>
+                <select id="trackActiveDocSelect" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800"></select>
+              </div>
+              <div class="space-y-1">
+                <label for="trackDriverStatusSelect" class="text-[11px] font-bold text-slate-600">Status Perjalanan</label>
+                <select id="trackDriverStatusSelect" onchange="pushCurrentDriverStatusIfSharing()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+                  <option value="ON_DELIVERY">Dalam Perjalanan</option>
+                  <option value="LOADING">Muat Barang di Gudang</option>
+                  <option value="ARRIVED">Tiba di Lokasi Toko</option>
+                  <option value="RESTING">Istirahat / Transit</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnToggleDriverGps" onclick="toggleDriverGpsSharing()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition">
+                  <i data-lucide="radio" class="w-4 h-4"></i>
+                  <span>Mulai Bagikan GPS Live</span>
+                </button>
+                <button type="button" onclick="sendDriverGpsOnce()" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <span>Kirim Posisi Sekarang</span>
+                </button>
+              </div>
+              <p id="driverGpsLiveInfo" class="text-[11px] font-mono text-slate-500">Belum ada koordinat dikirim.</p>
+            </div>
+
+            <details class="text-[11px] text-slate-600 bg-white/80 border border-slate-200/80 rounded-2xl px-3.5 py-2.5">
+              <summary class="font-bold text-slate-700 cursor-pointer select-none">Input Koordinat Manual (Cadangan jika GPS browser diblokir / uji coba)</summary>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-3 items-end">
+                <div>
+                  <label for="manualDriverLat" class="text-[10.5px] font-bold text-slate-600">Latitude</label>
+                  <input type="number" step="any" id="manualDriverLat" placeholder="-6.2146" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                </div>
+                <div>
+                  <label for="manualDriverLng" class="text-[10.5px] font-bold text-slate-600">Longitude</label>
+                  <input type="number" step="any" id="manualDriverLng" placeholder="106.8451" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                </div>
+                <div>
+                  <label for="manualDriverNote" class="text-[10.5px] font-bold text-slate-600">Catatan Lokasi</label>
+                  <input type="text" id="manualDriverNote" placeholder="Contoh: Tol JORR KM 14" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                </div>
+                <button type="button" onclick="submitManualDriverLocation()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-indigo-900 text-white font-bold text-xs transition">Update Posisi</button>
+              </div>
+            </details>
+          </div>
+
+          <!-- Peta Live Leaflet -->
+          <div class="soft-card rounded-3xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="trackFilterDriver" onchange="renderTrackingTab()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+                  <option value="ALL">Semua Driver</option>
+                </select>
+                <select id="trackFilterStatus" onchange="renderTrackingTab()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+                  <option value="ALL">Semua Status</option>
+                  <option value="ONLINE">Online (&le; 10 menit)</option>
+                  <option value="OFFLINE">Offline / Terakhir</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnMapLayerTopo" onclick="switchTrackingMapLayer('topo')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold">Peta Jalan</button>
+                <button type="button" id="btnMapLayerSat" onclick="switchTrackingMapLayer('sat')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Satelit</button>
+                <button type="button" onclick="fitAllDriverMarkers()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1">
+                  <i data-lucide="maximize-2" class="w-3 h-3"></i><span>Semua</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="driverTrackingMap" class="border border-slate-200 shadow-inner"></div>
+            <p class="text-[10.5px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+              <span>Status <strong>Online</strong> = lokasi diperbarui dalam 10 menit terakhir. Peta menggunakan ArcGIS World Map.</span>
+              <span id="trackingLastUpdatedText" class="font-mono">-</span>
+            </p>
+          </div>
+
+          <!-- Daftar Kartu Driver -->
+          <div class="soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+            <h4 class="text-sm font-extrabold text-slate-900">Daftar Posisi Armada &amp; Driver</h4>
+            <div id="driverLocationsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </div>
         </section>
 
@@ -1108,7 +1254,6 @@
             <button type="button" onclick="switchMasterSubTab('products')" data-subtab="products" class="master-sub-btn px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0">Katalog Produk</button>
           </div>
 
-          <!-- Sub-tab INSTAL DATABASE OTOMATIS & BACKUP/RESTORE FIREBASE -->
           <div id="master-sub-firebase" class="master-sub-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-6 soft-card rounded-3xl p-5 sm:p-6 space-y-4 self-start">
               <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -1147,7 +1292,7 @@
                 </div>
                 <div class="flex justify-between gap-2">
                   <span class="text-slate-400">Koleksi Aktif:</span>
-                  <span class="font-semibold text-amber-300">sales, requests, transfers, pullouts, stockOpnames, stocks, movements, meta_state</span>
+                  <span class="font-semibold text-amber-300">sales, requests, transfers, pullouts, stockOpnames, stocks, movements, driver_locations, meta_state</span>
                 </div>
               </div>
 
@@ -1162,7 +1307,6 @@
                 </button>
               </div>
 
-              <!-- Backup & Restore Firebase (JSON) -->
               <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Backup &amp; Restore Firebase (JSON)</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1188,84 +1332,79 @@
               </div>
             </div>
 
-            <!-- PANEL PEMBERSIHAN RIWAYAT TRANSAKSI -->
             <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 border border-rose-200 bg-rose-50/40 space-y-3">
-            <div class="flex items-start gap-3">
-              <span class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></span>
-              <div class="min-w-0 flex-1">
-                <h4 class="text-sm font-extrabold text-rose-900">Bersihkan History Input / Transaksi</h4>
-                <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, stock opname, dan pergerakan stok dari aplikasi serta database realtime Firebase di semua perangkat.</p>
-                <p class="text-[11px] text-slate-600 mt-1">Saldo stok seluruh toko dan gudang juga direset menjadi 0. Data master produk, toko/gudang, akun pengguna, hak akses, dan region tetap dipertahankan.</p>
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></span>
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-sm font-extrabold text-rose-900">Bersihkan History Input / Transaksi</h4>
+                  <p class="text-xs text-rose-800 mt-1">Menghapus riwayat penjualan, pengajuan C.O, transfer cabang, pullout/retur, stock opname, dan pergerakan stok dari aplikasi serta database realtime Firebase di semua perangkat.</p>
+                  <p class="text-[11px] text-slate-600 mt-1">Saldo stok seluruh toko dan gudang juga direset menjadi 0. Data master produk, toko/gudang, akun pengguna, hak akses, dan region tetap dipertahankan.</p>
+                </div>
               </div>
-            </div>
-            <button type="button" id="clearTransactionHistoryBtn" onclick="clearTransactionHistory()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
-              <i data-lucide="trash-2" class="w-4 h-4"></i><span>Bersihkan Semua History Input</span>
-            </button>
-            <p class="text-[10px] text-slate-500">Aksi ini permanen. Pastikan laporan lama sudah diunduh bila masih diperlukan.</p>
-          </div>
-
-          <!-- BACKUP DATA APLIKASI -->
-            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <div class="flex items-start gap-3">
-              <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="database-backup" class="w-5 h-5"></i></span>
-              <div class="min-w-0 flex-1">
-                <h4 class="text-sm font-extrabold text-slate-900">Backup Data Bondall Consignment</h4>
-                <p class="text-xs text-slate-600 mt-1">Unduh salinan lengkap database aplikasi dalam format JSON, termasuk master toko, produk, pengguna, hak akses, saldo stok, transaksi, dan riwayat import.</p>
-              </div>
-            </div>
-            <button type="button" onclick="downloadFullDataBackup()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
-              <i data-lucide="download" class="w-4 h-4"></i><span>Backup Semua Data (JSON)</span>
-            </button>
-            <p class="text-[10px] text-slate-500">Simpan file backup di lokasi aman. PIN dan kredensial pengguna tidak disertakan dalam file backup.</p>
-          </div>
-
-          <!-- IMPORT SNAPSHOT STOCK INVENTORY -->
-            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="downloadInventoryImportTemplate()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="file-down" class="w-4 h-4"></i><span>Download Template Import Stock</span>
+              <button type="button" id="clearTransactionHistoryBtn" onclick="clearTransactionHistory()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-4 h-4"></i><span>Bersihkan Semua History Input</span>
               </button>
+              <p class="text-[10px] text-slate-500">Aksi ini permanen. Pastikan laporan lama sudah diunduh bila masih diperlukan.</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-              <div class="space-y-1">
-                <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
-                <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
-              </div>
-              <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
-                <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
-              </button>
-            </div>
-            <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Kolom Toko wajib diisi menggunakan nama toko atau ID toko agar saldo masuk ke lokasi yang benar.</p>
-          </div>
 
-          <!-- RESTORE DATA APLIKASI -->
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="database-backup" class="w-5 h-5"></i></span>
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-sm font-extrabold text-slate-900">Backup Data Bondall Consignment</h4>
+                  <p class="text-xs text-slate-600 mt-1">Unduh salinan lengkap database aplikasi dalam format JSON, termasuk master toko, produk, pengguna, hak akses, saldo stok, transaksi, dan riwayat import.</p>
+                </div>
+              </div>
+              <button type="button" onclick="downloadFullDataBackup()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm flex items-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i><span>Backup Semua Data (JSON)</span>
+              </button>
+              <p class="text-[10px] text-slate-500">Simpan file backup di lokasi aman. PIN dan kredensial pengguna tidak disertakan dalam file backup.</p>
+            </div>
+
+            <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Import Data Stock Inventory</h4>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Upload file Excel (.xlsx/.xls) atau CSV. Import berikutnya menggantikan seluruh saldo stok sebelumnya, bukan menambahkan.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">Mode Replace / Snapshot</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="downloadInventoryImportTemplate()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                  <i data-lucide="file-down" class="w-4 h-4"></i><span>Download Template Import Stock</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+                <div class="space-y-1">
+                  <label for="inventoryImportFile" class="text-[11px] font-bold text-slate-600">Pilih file stok</label>
+                  <input type="file" id="inventoryImportFile" accept=".xlsx,.xls,.csv" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+                </div>
+                <button type="button" onclick="importInventorySnapshot()" class="py-2.5 px-5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2">
+                  <i data-lucide="upload" class="w-4 h-4"></i><span>Import &amp; Ganti Stok</span>
+                </button>
+              </div>
+              <p class="text-[10.5px] text-slate-500">Kolom wajib: Nama Barang / Barcode / Kode Produk dan Qty / Stok. Sertakan kolom Toko / Store untuk import banyak lokasi. Kolom Toko wajib diisi menggunakan nama toko atau ID toko agar saldo masuk ke lokasi yang benar.</p>
+            </div>
+
             <div class="lg:col-span-12 soft-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-200/80">
-            <div class="flex items-start gap-3">
-              <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="history" class="w-5 h-5"></i></span>
-              <div class="min-w-0 flex-1">
-                <h4 class="text-sm font-extrabold text-slate-900">Restore Data Bondall Consignment</h4>
-                <p class="text-xs text-slate-600 mt-1">Pulihkan database aplikasi dari file backup JSON yang sebelumnya diunduh melalui menu Backup. Data aplikasi saat ini akan diganti sesuai isi backup.</p>
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="history" class="w-5 h-5"></i></span>
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-sm font-extrabold text-slate-900">Restore Data Bondall Consignment</h4>
+                  <p class="text-xs text-slate-600 mt-1">Pulihkan database aplikasi dari file backup JSON yang sebelumnya diunduh melalui menu Backup. Data aplikasi saat ini akan diganti sesuai isi backup.</p>
+                </div>
               </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-              <div class="space-y-1">
-                <label for="restoreBackupFile" class="text-[11px] font-bold text-slate-600">Pilih file backup (.json)</label>
-                <input type="file" id="restoreBackupFile" accept=".json,application/json" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+              <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+                <div class="space-y-1">
+                  <label for="restoreBackupFile" class="text-[11px] font-bold text-slate-600">Pilih file backup (.json)</label>
+                  <input type="file" id="restoreBackupFile" accept=".json,application/json" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700" />
+                </div>
+                <button type="button" onclick="restoreFullDataBackup()" class="py-2.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2">
+                  <i data-lucide="history" class="w-4 h-4"></i><span>Restore Data</span>
+                </button>
               </div>
-              <button type="button" onclick="restoreFullDataBackup()" class="py-2.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2">
-                <i data-lucide="history" class="w-4 h-4"></i><span>Restore Data</span>
-              </button>
+              <p class="text-[10.5px] text-amber-800">Khusus Super Admin. Pastikan membuat backup terbaru sebelum restore. PIN/kredensial akun yang sedang tersimpan akan dipertahankan.</p>
             </div>
-            <p class="text-[10.5px] text-amber-800">Khusus Super Admin. Pastikan membuat backup terbaru sebelum restore. PIN/kredensial akun yang sedang tersimpan akan dipertahankan.</p>
-          </div>
-
           </div>
 
           <!-- Sub-tab REGION & JALUR KIRIMAN SUPIR -->
@@ -1561,6 +1700,11 @@
           <i data-lucide="truck" class="w-4 h-4"></i>
           <span class="text-[9px] font-bold">Terima</span>
           <span id="mobileIncomingShipBadge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="bottom-nav-btn relative flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span class="text-[9px] font-bold">Lacak</span>
+          <span id="mobileLiveDriverBadge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400"></span>
         </button>
         <button type="button" data-tab="requests" onclick="switchTab('requests')" class="bottom-nav-btn relative flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i>
@@ -1988,6 +2132,7 @@
       { menuId: 'reports', menuLabel: 'Laporan & Omzet', icon: 'bar-chart-3', features: [{ id: 'reports.view', label: 'Lihat KPI & Rincian Omzet', desc: 'Melihat ringkasan omzet & daftar nota' }, { id: 'reports.export', label: 'Ekspor CSV / Excel', desc: 'Unduh file rekapitulasi penjualan' }, { id: 'reports.print', label: 'Cetak Laporan / PDF', desc: 'Cetak rekap laporan penjualan resmi' }, { id: 'reports.receipt', label: 'Cetak Ulang Struk Nota', desc: 'Tombol cetak struk pada rincian transaksi' }] },
       { menuId: 'inventory', menuLabel: 'Stok Inventory', icon: 'warehouse', features: [{ id: 'inventory.view', label: 'Lihat Saldo Stok Toko', desc: 'Pantau sisa stok on-hand per produk' }, { id: 'inventory.warehouse', label: 'Lihat Stok Gudang Pusat', desc: 'Akses saldo stok di Gudang Bondall Pusat' }] },
       { menuId: 'shipments', menuLabel: 'Pengiriman & Terima', icon: 'truck', features: [{ id: 'shipments.schedule', label: 'Atur Jadwal & Supir Kirim', desc: 'Input & ubah tanggal kirim serta kontak armada' }, { id: 'shipments.receive', label: 'Cek Fisik & Konfirmasi Terima', desc: 'Verifikasi barang masuk & tambah saldo stok toko' }, { id: 'shipments.bapb', label: 'Cetak BAPB / BAPAC / PDF Terima', desc: 'Cetak Berita Acara Penerimaan Barang' }] },
+      { menuId: 'tracking', menuLabel: 'Lacak Driver (Live)', icon: 'map-pin', features: [{ id: 'tracking.view', label: 'Lihat Peta & Lokasi Driver', desc: 'Pantau posisi armada pengiriman secara realtime' }, { id: 'tracking.share', label: 'Bagikan Lokasi GPS Driver', desc: 'Aktifkan pelacakan GPS live dari perangkat supir' }] },
       { menuId: 'requests', menuLabel: 'Pengajuan C.O (SPB)', icon: 'clipboard-list', features: [{ id: 'requests.create', label: 'Buat Pengajuan C.O Baru', desc: 'Mengajukan SPB permintaan barang konsinyasi' }, { id: 'requests.approve', label: 'Verifikasi & Setujui SPV', desc: 'Menyetujui atau menolak pengajuan C.O' }, { id: 'requests.print', label: 'Cetak SPB / PDF', desc: 'Cetak Surat Permintaan Barang dengan stempel' }, { id: 'requests.whatsapp', label: 'Kirim Info ke WhatsApp', desc: 'Bagikan ringkasan C.O langsung ke WA' }] },
       { menuId: 'transfers', menuLabel: 'Tarik Antar Cabang', icon: 'arrow-left-right', features: [{ id: 'transfers.create', label: 'Ajukan Penarikan Antar Cabang', desc: 'Membuat permohonan transfer stok antar cabang' }, { id: 'transfers.approve', label: 'Verifikasi & Setujui SPV', desc: 'Menyetujui transfer & potong stok cabang asal' }, { id: 'transfers.receive', label: 'Konfirmasi Terima Cabang Tujuan', desc: 'Verifikasi fisik masuk & tambah stok cabang tujuan' }, { id: 'transfers.print', label: 'Cetak BAPAC / PDF', desc: 'Cetak Berita Acara Penarikan Antar Cabang' }, { id: 'transfers.whatsapp', label: 'Kirim Info Transfer ke WA', desc: 'Bagikan rincian BAPAC langsung ke WhatsApp' }] },
       { menuId: 'pullouts', menuLabel: 'Tarik Barang (Retur)', icon: 'package-minus', features: [{ id: 'pullouts.create', label: 'Ajukan Penarikan / Retur Barang', desc: 'Mengajukan permohonan tarik barang & terbitkan stempel' }, { id: 'pullouts.approve', label: 'Verifikasi & Setujui SPV', desc: 'Menyetujui atau menolak pengajuan tarik barang' }, { id: 'pullouts.complete', label: 'Konfirmasi Selesai Ditarik', desc: 'Selesaikan penarikan fisik & potong saldo stok toko' }, { id: 'pullouts.photo', label: 'Ambil / Unggah Foto Bukti', desc: 'Lampiran foto kamera/galeri pada form retur' }, { id: 'pullouts.print', label: 'Cetak Surat Jalan Tarik (SJT)', desc: 'Cetak / simpan PDF dokumen SJT' }, { id: 'pullouts.whatsapp', label: 'Kirim Info Tarik ke WA', desc: 'Bagikan rincian SJT ke WhatsApp' }] },
@@ -1999,16 +2144,16 @@
       SUPERADMIN: buildFullPermissionSet(),
       ADMIN: buildAreaAdminPermissionSet(),
       SPV: {
-        menus: ['reports', 'inventory', 'shipments', 'requests', 'transfers', 'pullouts', 'stockopname'],
-        features: ['reports.view', 'reports.export', 'reports.print', 'reports.receipt', 'inventory.view', 'inventory.warehouse', 'shipments.bapb', 'requests.approve', 'requests.print', 'requests.whatsapp', 'transfers.approve', 'transfers.print', 'transfers.whatsapp', 'pullouts.approve', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
+        menus: ['reports', 'inventory', 'shipments', 'tracking', 'requests', 'transfers', 'pullouts', 'stockopname'],
+        features: ['reports.view', 'reports.export', 'reports.print', 'reports.receipt', 'inventory.view', 'inventory.warehouse', 'shipments.bapb', 'tracking.view', 'requests.approve', 'requests.print', 'requests.whatsapp', 'transfers.approve', 'transfers.print', 'transfers.whatsapp', 'pullouts.approve', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
       },
       WAREHOUSE_BLESINDO: {
-        menus: ['inventory', 'shipments', 'requests', 'transfers', 'pullouts', 'stockopname'],
-        features: ['inventory.view', 'inventory.warehouse', 'shipments.schedule', 'shipments.bapb', 'requests.print', 'requests.whatsapp', 'transfers.print', 'transfers.whatsapp', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
+        menus: ['inventory', 'shipments', 'tracking', 'requests', 'transfers', 'pullouts', 'stockopname'],
+        features: ['inventory.view', 'inventory.warehouse', 'shipments.schedule', 'shipments.bapb', 'tracking.view', 'tracking.share', 'requests.print', 'requests.whatsapp', 'transfers.print', 'transfers.whatsapp', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
       },
       SPG: {
-        menus: ['sales', 'inventory', 'shipments', 'requests', 'transfers', 'pullouts', 'stockopname'],
-        features: ['sales.create', 'sales.receipt', 'inventory.view', 'shipments.receive', 'shipments.bapb', 'requests.create', 'requests.print', 'requests.whatsapp', 'transfers.create', 'transfers.receive', 'transfers.print', 'transfers.whatsapp', 'pullouts.create', 'pullouts.complete', 'pullouts.photo', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.create', 'stockopname.scanner', 'stockopname.photo', 'stockopname.print']
+        menus: ['sales', 'inventory', 'shipments', 'tracking', 'requests', 'transfers', 'pullouts', 'stockopname'],
+        features: ['sales.create', 'sales.receipt', 'inventory.view', 'shipments.receive', 'shipments.bapb', 'tracking.view', 'requests.create', 'requests.print', 'requests.whatsapp', 'transfers.create', 'transfers.receive', 'transfers.print', 'transfers.whatsapp', 'pullouts.create', 'pullouts.complete', 'pullouts.photo', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.create', 'stockopname.scanner', 'stockopname.photo', 'stockopname.print']
       }
     };
 
@@ -2161,10 +2306,9 @@
       stockOpnames: [],
       inventoryImports: [],
       customDrivers: [],
-      movements: []
+      movements: [],
+      driverLocations: []
     };
-
-    // Tidak mengisi data demo otomatis; saldo awal dikelola melalui Sinkronisasi atau Import Stock
 
     let state = loadState();
     let isSyncingNow = false;
@@ -2197,6 +2341,17 @@
     let directCameraFacing = 'environment';
     let currentPrintDocTitle = 'Dokumen_Bondall';
 
+    // Driver Live GPS Tracking state
+    let trackingMap = null;
+    let trackingTileTopo = null;
+    let trackingTileSat = null;
+    let trackingMarkers = {};
+    let trackingWatchId = null;
+    let trackingLastSentAtMs = 0;
+    let trackingFocusedDriverId = null;
+    let trackingAutoFitDone = false;
+    const DRIVER_ONLINE_WINDOW_MS = 10 * 60 * 1000; // 10 menit
+
     // ==================== HELPERS & STATE ====================
     function todayISO() {
       const d = new Date();
@@ -2211,6 +2366,32 @@
       const d = todayISO().replace(/-/g, '').slice(2);
       const rand = Math.floor(1000 + Math.random() * 9000);
       return `${prefix}-${d}-${rand}`;
+    }
+    function driverNameToId(name) {
+      return String(name || 'driver').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'driver';
+    }
+    function isDriverOnline(loc) {
+      if (!loc || !loc.updatedAtMs) return false;
+      return (Date.now() - Number(loc.updatedAtMs)) <= DRIVER_ONLINE_WINDOW_MS;
+    }
+    function formatRelativeTimeId(ms) {
+      if (!ms) return '-';
+      const diffSec = Math.max(0, Math.round((Date.now() - Number(ms)) / 1000));
+      if (diffSec < 60) return `${diffSec} dtk lalu`;
+      const diffMin = Math.round(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} mnt lalu`;
+      const diffHr = Math.round(diffMin / 60);
+      if (diffHr < 24) return `${diffHr} jam lalu`;
+      return `${Math.round(diffHr / 24)} hari lalu`;
+    }
+    function getDriverStatusMeta(status) {
+      const map = {
+        ON_DELIVERY: { label: 'Dalam Perjalanan', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        LOADING: { label: 'Muat Barang', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        ARRIVED: { label: 'Tiba di Lokasi', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+        RESTING: { label: 'Istirahat / Transit', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+      };
+      return map[status] || map.ON_DELIVERY;
     }
     function formatRupiah(num) { return 'Rp ' + Math.round(Number(num || 0)).toLocaleString('id-ID'); }
     function escapeHtml(str) {
@@ -2267,6 +2448,7 @@
       if (!Array.isArray(merged.stockOpnames)) merged.stockOpnames = [];
       if (!Array.isArray(merged.inventoryImports)) merged.inventoryImports = [];
       if (!Array.isArray(merged.customDrivers)) merged.customDrivers = [];
+      if (!Array.isArray(merged.driverLocations)) merged.driverLocations = [];
       try {
         const legacyDriversRaw = localStorage.getItem(CUSTOM_DRIVERS_KEY);
         if (legacyDriversRaw) {
@@ -2309,6 +2491,19 @@
           }
         });
         merged._defaultUsersV2 = true;
+      }
+      // Ensure existing roles automatically gain the new tracking menu if not explicitly overridden
+      if (!merged._trackingPermAddedV1) {
+        ['SUPERADMIN', 'ADMIN', 'SPV', 'WAREHOUSE_BLESINDO', 'SPG'].forEach(r => {
+          if (merged.rbac[r] && !merged.rbac[r].menus.includes('tracking')) {
+            merged.rbac[r].menus.push('tracking');
+            if (!merged.rbac[r].features.includes('tracking.view')) merged.rbac[r].features.push('tracking.view');
+            if (['SUPERADMIN', 'ADMIN', 'WAREHOUSE_BLESINDO'].includes(r) && !merged.rbac[r].features.includes('tracking.share')) {
+              merged.rbac[r].features.push('tracking.share');
+            }
+          }
+        });
+        merged._trackingPermAddedV1 = true;
       }
       if (!merged.userRbacOverrides || typeof merged.userRbacOverrides !== 'object') merged.userRbacOverrides = {};
       return merged;
@@ -2486,6 +2681,7 @@
       confirmCallback = null;
       document.getElementById('confirmActionModal')?.classList.add('hidden');
     }
+
     // ==================== AKSI EDIT & HAPUS PER ITEM (REALTIME) ====================
     let activeEditContext = null;
     let pendingUserRequests = [];
@@ -2509,11 +2705,12 @@
       try { renderInventoryTab(); } catch (e) {}
       try { renderInventoryHistory(); } catch (e) {}
       try { renderShipmentsTab(); } catch (e) {}
+      try { if (activeTab === 'tracking') renderTrackingTab(); } catch (e) {}
       try { renderRequestsTab(); } catch (e) {}
       try { renderTransfersTab(); } catch (e) {}
       try { renderPulloutsTab(); } catch (e) {}
       try { renderStockHistoryList(); } catch (e) {}
-      try { renderDashboardKPIs?.(); } catch (e) {}
+      try { updateNavBadges(); } catch (e) {}
       try { safeRenderIcons(); } catch (e) {}
     }
 
@@ -2715,15 +2912,12 @@
         rows.forEach(row => {
           const idx = Number(row.getAttribute('data-idx'));
           const qty = Math.max(0, Number(row.querySelector('.edit-item-qty')?.value || 0));
-          if (oldItems[idx] && qty > 0) {
-            newItems.push({ ...oldItems[idx], qty });
-          }
+          if (oldItems[idx] && qty > 0) newItems.push({ ...oldItems[idx], qty });
         });
         if (!newItems.length) {
           showToast('Minimal harus ada 1 item dengan qty > 0 (atau gunakan tombol Hapus).', 'warn');
           return;
         }
-        // Adjust stock deltas per product
         const prodDeltas = {};
         oldItems.forEach(it => { prodDeltas[it.productId] = (prodDeltas[it.productId] || 0) + Number(it.qty || 0); });
         newItems.forEach(it => { prodDeltas[it.productId] = (prodDeltas[it.productId] || 0) - Number(it.qty || 0); });
@@ -2822,7 +3016,6 @@
       refreshAllOperationalViews();
       showToast(`${meta.label} ${rec.id} berhasil diperbarui & disinkronkan.`);
     }
-
 
     function renderDigitalStamp(label, name, time, variant = 'approved', username = '') {
       const cls = variant === 'creator' ? 'creator' : variant === 'rejected' ? 'rejected' : '';
@@ -3083,7 +3276,7 @@
       const next = normalizeLoadedState(pulled);
       next.users = (next.users || []).map(u => {
         const prev = localPins.get(String(u.username || '').toLowerCase());
-        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: u.pinHash || prev.pinHash } : u;
+        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: prev.pinHash || u.pinHash } : u;
       });
       state = next;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -3143,6 +3336,21 @@
             changed = true;
           }
         });
+      } else if (col === 'driverLocations') {
+        if (!Array.isArray(state.driverLocations)) state.driverLocations = [];
+        const byId = new Map(state.driverLocations.map(x => [String(x.id), x]));
+        Object.entries(docsMap || {}).forEach(([id, docObj]) => {
+          if (docObj && typeof docObj === 'object') {
+            byId.set(String(docObj.id || id), { ...docObj, id: String(docObj.id || id) });
+            changed = true;
+          }
+        });
+        (removedIds || []).forEach(rid => {
+          if (byId.delete(String(rid))) changed = true;
+        });
+        if (changed) {
+          state.driverLocations = Array.from(byId.values()).sort((a, b) => Number(b.updatedAtMs || 0) - Number(a.updatedAtMs || 0));
+        }
       } else if (Array.isArray(state[col])) {
         const byId = new Map(state[col].map(x => [String(x.id), x]));
         Object.values(docsMap || {}).forEach(docObj => {
@@ -3231,7 +3439,6 @@
       try {
         const pulled = await window.pullStateFromFirebase(readFirebaseConfigInput(), appendFirebaseLog);
         if (pulled) {
-          // Pertahankan PIN lokal agar akun tetap bisa login offline
           const localPins = new Map((state.users || []).map(u => [String(u.username).toLowerCase(), u.pin || '123456']));
           state = normalizeLoadedState(pulled);
           (state.users || []).forEach(u => {
@@ -3352,13 +3559,8 @@
       pinMsg('', '');
       safeRenderIcons();
     }
-    function pinQuickSelectUser() {
-      pinShowUserForm(true);
-    }
-    function pinSubmitUser(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      handleGoogleLoginClick();
-    }
+    function pinQuickSelectUser() { pinShowUserForm(true); }
+    function pinSubmitUser(e) { if (e && e.preventDefault) e.preventDefault(); handleGoogleLoginClick(); }
     function pinFail(msg) {
       pinRender('err'); pinMsg(msg, 'text-rose-600');
       const d = document.getElementById('pinDots');
@@ -3515,7 +3717,6 @@
         : getLocationLabel('ALL');
       document.getElementById('headerStoreBadge').textContent = storeLabel;
 
-      // Default dates
       const tdy = todayISO();
       const saleDateEl = document.getElementById('saleDate');
       if (saleDateEl && !saleDateEl.value) saleDateEl.value = tdy;
@@ -3572,6 +3773,7 @@
       };
 
       toggleCard('salesCreateCard', 'sales.create');
+      toggleCard('driverShareCard', 'tracking.share');
       const showCoCreate = canCreateSubmission && hasFeatureAccess('requests.create');
       const showTransferCreate = canCreateSubmission && hasFeatureAccess('transfers.create');
       const showPulloutCreate = canCreateSubmission && hasFeatureAccess('pullouts.create');
@@ -3605,6 +3807,7 @@
       else if (tabId === 'reports') renderReportsTab();
       else if (tabId === 'inventory') renderInventoryTab();
       else if (tabId === 'shipments') renderShipmentsTab();
+      else if (tabId === 'tracking') renderTrackingTab();
       else if (tabId === 'requests') renderRequestsTab();
       else if (tabId === 'transfers') renderTransfersTab();
       else if (tabId === 'pullouts') renderPulloutsTab();
@@ -3616,6 +3819,7 @@
     }
 
     function handleLogout() {
+      stopDriverGpsSharing(true);
       if (typeof window.startFirebaseMetaListener === 'function' && isFirebaseRealtimeEnabled()) {
         window.startFirebaseMetaListener(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {});
       } else if (typeof window.stopFirebaseRealtimeListeners === 'function') {
@@ -3672,6 +3876,7 @@
       const pendingCoCount = (state.requests || []).filter(r => r.status === 'PENDING' && isStoreAllowedForUser(r.storeId)).length;
       const pendingTransferCount = (state.transfers || []).filter(t => t.status === 'PENDING' && isTransferVisibleForUser(t)).length;
       const pendingPulloutCount = (state.pullouts || []).filter(p => p.status === 'PENDING' && isStoreAllowedForUser(p.storeId)).length;
+      const onlineDriversCount = (state.driverLocations || []).filter(isDriverOnline).length;
 
       const setBadge = (sideId, mobId, count) => {
         const s = document.getElementById(sideId);
@@ -3680,6 +3885,7 @@
         if (m) m.classList.toggle('hidden', count === 0);
       };
       setBadge('sidebarIncomingShipBadge', 'mobileIncomingShipBadge', incomingCount);
+      setBadge('sidebarLiveDriverBadge', 'mobileLiveDriverBadge', onlineDriversCount);
       setBadge('sidebarPendingCoBadge', 'mobilePendingCoBadge', pendingCoCount);
       setBadge('sidebarPendingTransferBadge', 'mobilePendingTransferBadge', pendingTransferCount);
       setBadge('sidebarPendingPulloutBadge', 'mobilePendingPulloutBadge', pendingPulloutCount);
@@ -3693,6 +3899,7 @@
       else if (activeTab === 'reports') renderReportsTab();
       else if (activeTab === 'inventory') renderInventoryTab();
       else if (activeTab === 'shipments') renderShipmentsTab();
+      else if (activeTab === 'tracking') renderTrackingTab();
       else if (activeTab === 'requests') renderRequestsTab();
       else if (activeTab === 'transfers') renderTransfersTab();
       else if (activeTab === 'pullouts') renderPulloutsTab();
@@ -3753,14 +3960,8 @@
       if (saleCart[idx].qty <= 0) saleCart.splice(idx, 1);
       renderSaleCart();
     }
-    function removeSaleCartItem(idx) {
-      saleCart.splice(idx, 1);
-      renderSaleCart();
-    }
-    function clearSaleCart() {
-      saleCart = [];
-      renderSaleCart();
-    }
+    function removeSaleCartItem(idx) { saleCart.splice(idx, 1); renderSaleCart(); }
+    function clearSaleCart() { saleCart = []; renderSaleCart(); }
     function renderSaleCart() {
       const box = document.getElementById('saleCartList');
       const totalEl = document.getElementById('saleCartGrandTotal');
@@ -3957,10 +4158,7 @@
     let asOfFetchError = '';
 
     async function ensureAsOfMovementsLoaded(asOfDate) {
-      if (!asOfDate || asOfDate >= todayISO()) {
-        asOfFetchError = '';
-        return;
-      }
+      if (!asOfDate || asOfDate >= todayISO()) { asOfFetchError = ''; return; }
       if (asOfFetchedSinceDate && asOfFetchedSinceDate <= asOfDate && !asOfFetchError) return;
       if (typeof window.fbFetchMovementsSince !== 'function' || !isFirebaseRealtimeEnabled()) return;
       if (asOfFetchBusy) return;
@@ -3976,9 +4174,7 @@
         asOfFetchError = 'Gagal memuat seluruh mutasi lama; memakai data yang tersimpan di perangkat.';
       } finally {
         asOfFetchBusy = false;
-        if (document.getElementById('inventoryAsOfDate')?.value === asOfDate) {
-          renderInventoryTab(true);
-        }
+        if (document.getElementById('inventoryAsOfDate')?.value === asOfDate) renderInventoryTab(true);
       }
     }
 
@@ -4001,7 +4197,6 @@
       return Math.max(0, qty);
     }
 
-    
     function renderInventoryTab(skipFetch = false) {
       const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const asOfDate = document.getElementById('inventoryAsOfDate')?.value || '';
@@ -4009,26 +4204,17 @@
       const targetStores = storeF === 'ALL' ? getAccessibleStores().map(s => s.id) : [storeF];
 
       const isPastDate = Boolean(asOfDate && asOfDate < todayISO());
-      if (isPastDate && !skipFetch && (!asOfFetchedSinceDate || asOfFetchedSinceDate > asOfDate)) {
-        ensureAsOfMovementsLoaded(asOfDate);
-      }
+      if (isPastDate && !skipFetch && (!asOfFetchedSinceDate || asOfFetchedSinceDate > asOfDate)) ensureAsOfMovementsLoaded(asOfDate);
       const afterMovements = isPastDate ? getCombinedMovementsAfter(asOfDate) : [];
 
       const hint = document.getElementById('inventoryAsOfHint');
       if (hint) {
-        if (!asOfDate) {
-          hint.textContent = 'Pilih tanggal untuk melihat saldo stok akurat pada tanggal tersebut.';
-        } else if (!isPastDate) {
-          hint.textContent = `Menampilkan saldo stok aktif saat ini (${asOfDate}).`;
-        } else if (asOfFetchBusy) {
-          hint.textContent = `Memuat seluruh riwayat mutasi setelah ${asOfDate}...`;
-        } else if (asOfFetchError) {
-          hint.textContent = `${asOfFetchError}`;
-        } else if (asOfFetchedSinceDate && asOfFetchedSinceDate <= asOfDate) {
-          hint.textContent = `Saldo akurat per ${asOfDate} (${afterMovements.length} mutasi setelah tanggal ini dihitung mundur).`;
-        } else {
-          hint.textContent = `Menampilkan estimasi saldo stok per ${asOfDate} (menggunakan mutasi di perangkat).`;
-        }
+        if (!asOfDate) hint.textContent = 'Pilih tanggal untuk melihat saldo stok akurat pada tanggal tersebut.';
+        else if (!isPastDate) hint.textContent = `Menampilkan saldo stok aktif saat ini (${asOfDate}).`;
+        else if (asOfFetchBusy) hint.textContent = `Memuat seluruh riwayat mutasi setelah ${asOfDate}...`;
+        else if (asOfFetchError) hint.textContent = `${asOfFetchError}`;
+        else if (asOfFetchedSinceDate && asOfFetchedSinceDate <= asOfDate) hint.textContent = `Saldo akurat per ${asOfDate} (${afterMovements.length} mutasi setelah tanggal ini dihitung mundur).`;
+        else hint.textContent = `Menampilkan estimasi saldo stok per ${asOfDate} (menggunakan mutasi di perangkat).`;
       }
 
       let totalUnits = 0, totalVal = 0, lowCount = 0, outCount = 0;
@@ -4231,7 +4417,6 @@
         }
       }
 
-      // Riwayat BAPB / BAPAC / SJT
       const histSearch = (document.getElementById('bapbHistorySearch')?.value || '').trim().toLowerCase();
       const history = [];
       (state.requests || []).filter(r => r.status === 'RECEIVED' && isStoreAllowedForUser(r.storeId)).forEach(r => {
@@ -4293,6 +4478,8 @@
       const typeLabel = docType === 'CO' ? 'C.O / SPB' : 'Transfer Cabang';
       const typeColor = docType === 'CO' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800';
       const routeTitle = docType === 'CO' ? `Gudang Pusat → ${doc.storeName || getStoreShortName(doc.storeId)}` : `${doc.fromStoreName} → ${doc.toStoreName}`;
+      const driverLoc = doc.driverName ? (state.driverLocations || []).find(l => l.id === driverNameToId(doc.driverName)) : null;
+      const driverOnline = Boolean(driverLoc && isDriverOnline(driverLoc));
 
       return `
         <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
@@ -4308,7 +4495,10 @@
             </div>
             <div class="text-left sm:text-right text-[11px] shrink-0">
               <p class="font-bold text-slate-700">${doc.shippingDate ? `Kirim: ${escapeHtml(doc.shippingDate)}` : '<span class="text-amber-600">Belum ada jadwal kirim</span>'}</p>
-              <p class="text-slate-500">${doc.driverName ? `Supir: ${escapeHtml(doc.driverName)}` : 'Supir belum dipilih'}</p>
+              <p class="text-slate-500 flex items-center sm:justify-end gap-1">
+                ${driverOnline ? `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>` : ''}
+                <span>${doc.driverName ? `Supir: ${escapeHtml(doc.driverName)}` : 'Supir belum dipilih'}</span>
+              </p>
             </div>
           </div>
 
@@ -4343,6 +4533,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <div class="flex flex-wrap gap-1.5">
               ${canSchedule ? `<button type="button" onclick="editingScheduleIds.add('${escapeHtml(doc.id)}'); renderShipmentsTab();" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center gap-1"><i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i><span>Atur Jadwal & Supir</span></button>` : ''}
+              ${doc.driverName && hasMenuAccess('tracking') ? `<button type="button" onclick="openDriverTrackingFor('${escapeHtml(doc.driverName)}', '${escapeHtml(doc.id)}')" class="px-3 py-1.5 rounded-xl ${driverOnline ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100' : 'bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100'} text-[11px] font-bold flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>${driverOnline ? 'Lacak Live' : 'Lacak Driver'}</span></button>` : ''}
               <button type="button" onclick="${docType === 'CO' ? `printCoDocument('${escapeHtml(doc.id)}')` : `printTransferDocument('${escapeHtml(doc.id)}')`}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak</span></button>
             </div>
             ${canReceive ? `
@@ -4384,10 +4575,7 @@
       const doc = (list || []).find(x => x.id === docId);
       if (!doc) return;
       const check = canReceiveShipmentNow(doc);
-      if (!check.allowed) {
-        showToast(check.reason, 'warn');
-        return;
-      }
+      if (!check.allowed) { showToast(check.reason, 'warn'); return; }
       activeReceiveDocType = docType;
       activeReceiveRequestId = docId;
       document.getElementById('receiveModalDocInfo').textContent = `${doc.id} • Supir: ${doc.driverName || '-'}`;
@@ -4457,6 +4645,408 @@
       updateNavBadges();
       renderShipmentsTab();
       showToast(`Penerimaan ${doc.id} dikonfirmasi! Stok toko otomatis bertambah.`);
+    }
+
+    // ==================== 3C. TAB LACAK DRIVER (LIVE GPS) ====================
+    function openDriverTrackingFor(driverName, docId = '') {
+      trackingFocusedDriverId = driverNameToId(driverName);
+      switchTab('tracking');
+      const filterSel = document.getElementById('trackFilterDriver');
+      if (filterSel && [...filterSel.options].some(o => o.value === trackingFocusedDriverId)) {
+        filterSel.value = trackingFocusedDriverId;
+      }
+      const driverSel = document.getElementById('trackDriverNameSelect');
+      if (driverSel && [...driverSel.options].some(o => o.value === driverName)) driverSel.value = driverName;
+      if (docId) {
+        const docSel = document.getElementById('trackActiveDocSelect');
+        if (docSel && [...docSel.options].some(o => o.value === docId)) docSel.value = docId;
+      }
+      setTimeout(() => {
+        renderTrackingTab();
+        focusDriverOnMap(trackingFocusedDriverId);
+      }, 220);
+    }
+
+    function populateTrackingDropdowns() {
+      const driverOpts = getAllDriverOptions();
+      const shareDriverSel = document.getElementById('trackDriverNameSelect');
+      if (shareDriverSel) {
+        const prev = shareDriverSel.value;
+        shareDriverSel.innerHTML = driverOpts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        if (prev && [...shareDriverSel.options].some(o => o.value === prev)) shareDriverSel.value = prev;
+      }
+      const filterDriverSel = document.getElementById('trackFilterDriver');
+      if (filterDriverSel) {
+        const prev = filterDriverSel.value || 'ALL';
+        const knownDrivers = new Set(driverOpts);
+        (state.driverLocations || []).forEach(l => { if (l.driverName) knownDrivers.add(l.driverName); });
+        filterDriverSel.innerHTML = `<option value="ALL">Semua Driver</option>` + Array.from(knownDrivers).map(d => `<option value="${escapeHtml(driverNameToId(d))}">${escapeHtml(d)}</option>`).join('');
+        if ([...filterDriverSel.options].some(o => o.value === prev)) filterDriverSel.value = prev;
+      }
+      const docSel = document.getElementById('trackActiveDocSelect');
+      if (docSel) {
+        const prev = docSel.value;
+        const activeDocs = [];
+        (state.requests || []).filter(r => r.status === 'APPROVED').forEach(r => {
+          activeDocs.push({ id: r.id, label: `${r.id} — ${r.storeName || getStoreShortName(r.storeId)}` });
+        });
+        (state.transfers || []).filter(t => t.status === 'APPROVED').forEach(t => {
+          activeDocs.push({ id: t.id, label: `${t.id} — ${t.toStoreName || getStoreShortName(t.toStoreId)}` });
+        });
+        docSel.innerHTML = `<option value="">-- Tanpa Nomor Dokumen --</option>` + activeDocs.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.label)}</option>`).join('');
+        if (prev && [...docSel.options].some(o => o.value === prev)) docSel.value = prev;
+      }
+    }
+
+    function ensureTrackingMapInitialized() {
+      const container = document.getElementById('driverTrackingMap');
+      if (!container || !window.L) return null;
+      if (!trackingMap) {
+        trackingMap = L.map('driverTrackingMap', { zoomControl: true }).setView([-6.21462, 106.84513], 10);
+        trackingTileTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(trackingMap);
+        trackingTileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
+        });
+      }
+      setTimeout(() => { try { trackingMap.invalidateSize(); } catch (e) {} }, 120);
+      return trackingMap;
+    }
+
+    function switchTrackingMapLayer(mode) {
+      if (!trackingMap || !trackingTileTopo || !trackingTileSat) return;
+      const bTopo = document.getElementById('btnMapLayerTopo');
+      const bSat = document.getElementById('btnMapLayerSat');
+      if (mode === 'sat') {
+        if (trackingMap.hasLayer(trackingTileTopo)) trackingMap.removeLayer(trackingTileTopo);
+        if (!trackingMap.hasLayer(trackingTileSat)) trackingTileSat.addTo(trackingMap);
+        if (bSat) bSat.className = 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold';
+        if (bTopo) bTopo.className = 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold';
+      } else {
+        if (trackingMap.hasLayer(trackingTileSat)) trackingMap.removeLayer(trackingTileSat);
+        if (!trackingMap.hasLayer(trackingTileTopo)) trackingTileTopo.addTo(trackingMap);
+        if (bTopo) bTopo.className = 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold';
+        if (bSat) bSat.className = 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold';
+      }
+    }
+
+    function getFilteredDriverLocations() {
+      const fDriver = document.getElementById('trackFilterDriver')?.value || 'ALL';
+      const fStatus = document.getElementById('trackFilterStatus')?.value || 'ALL';
+      return (state.driverLocations || []).filter(loc => {
+        if (!loc || !Number.isFinite(Number(loc.lat)) || !Number.isFinite(Number(loc.lng))) return false;
+        if (fDriver !== 'ALL' && String(loc.id) !== String(fDriver)) return false;
+        const online = isDriverOnline(loc);
+        if (fStatus === 'ONLINE' && !online) return false;
+        if (fStatus === 'OFFLINE' && online) return false;
+        return true;
+      });
+    }
+
+    function renderTrackingTab() {
+      populateTrackingDropdowns();
+      const allLocs = state.driverLocations || [];
+      const onlineCount = allLocs.filter(isDriverOnline).length;
+      const badge = document.getElementById('trackingOnlineCountBadge');
+      if (badge) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full ${onlineCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span><span>${onlineCount} Driver Aktif</span>`;
+      }
+      const lastUpEl = document.getElementById('trackingLastUpdatedText');
+      if (lastUpEl) lastUpEl.textContent = allLocs.length ? `Update terakhir: ${formatRelativeTimeId(allLocs[0]?.updatedAtMs)}` : 'Belum ada data GPS';
+
+      const list = getFilteredDriverLocations();
+      const map = ensureTrackingMapInitialized();
+      if (map) {
+        const activeIds = new Set();
+        const bounds = [];
+        list.forEach(loc => {
+          const lat = Number(loc.lat), lng = Number(loc.lng);
+          const id = String(loc.id);
+          activeIds.add(id);
+          bounds.push([lat, lng]);
+          const online = isDriverOnline(loc);
+          const stMeta = getDriverStatusMeta(loc.status);
+          const initials = pinInitials(loc.driverName || 'DR');
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="driver-marker-wrap ${online ? 'driver-marker-online' : 'driver-marker-offline'}"><div class="driver-marker-pulse"></div><div class="driver-marker-core">${escapeHtml(initials)}</div></div>`,
+            iconSize: [38, 38],
+            iconAnchor: [19, 19],
+            popupAnchor: [0, -18]
+          });
+          const popupHtml = `
+            <div style="min-width:210px;line-height:1.45;">
+              <p style="font-weight:800;font-size:13px;color:#0b2545;margin:0 0 2px;">${escapeHtml(loc.driverName || id)}</p>
+              <p style="font-size:10.5px;color:#64748b;margin:0 0 6px;">${online ? '🟢 Online' : '⚪ Offline'} • ${escapeHtml(stMeta.label)}</p>
+              ${loc.vehiclePlate ? `<p style="font-size:11px;margin:2px 0;"><strong>Armada:</strong> ${escapeHtml(loc.vehiclePlate)}</p>` : ''}
+              ${loc.activeDocId ? `<p style="font-size:11px;margin:2px 0;"><strong>Dokumen:</strong> ${escapeHtml(loc.activeDocId)}${loc.destinationName ? ` → ${escapeHtml(loc.destinationName)}` : ''}</p>` : ''}
+              ${loc.note ? `<p style="font-size:11px;margin:2px 0;"><strong>Catatan:</strong> ${escapeHtml(loc.note)}</p>` : ''}
+              <p style="font-size:10px;font-family:monospace;color:#475569;margin:4px 0;">${lat.toFixed(5)}, ${lng.toFixed(5)}${loc.speedKmh != null ? ` • ${loc.speedKmh} km/j` : ''}</p>
+              <p style="font-size:10px;color:#64748b;margin:0 0 8px;">Update: ${escapeHtml(loc.updatedAt || '-')} (${formatRelativeTimeId(loc.updatedAtMs)})</p>
+              <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" style="display:inline-block;padding:5px 10px;border-radius:8px;background:#0b2545;color:#fff;font-weight:700;font-size:10.5px;text-decoration:none;">Buka di Google Maps ↗</a>
+            </div>
+          `;
+          if (trackingMarkers[id]) {
+            trackingMarkers[id].setLatLng([lat, lng]).setIcon(icon).setPopupContent(popupHtml);
+          } else {
+            trackingMarkers[id] = L.marker([lat, lng], { icon }).addTo(map).bindPopup(popupHtml);
+          }
+        });
+        Object.keys(trackingMarkers).forEach(id => {
+          if (!activeIds.has(id)) {
+            try { map.removeLayer(trackingMarkers[id]); } catch (e) {}
+            delete trackingMarkers[id];
+          }
+        });
+        if (trackingFocusedDriverId && trackingMarkers[trackingFocusedDriverId]) {
+          map.setView(trackingMarkers[trackingFocusedDriverId].getLatLng(), 14);
+          trackingMarkers[trackingFocusedDriverId].openPopup();
+          trackingFocusedDriverId = null;
+          trackingAutoFitDone = true;
+        } else if (!trackingAutoFitDone && bounds.length > 0) {
+          if (bounds.length === 1) map.setView(bounds[0], 14);
+          else map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+          trackingAutoFitDone = true;
+        }
+      }
+
+      const listBox = document.getElementById('driverLocationsList');
+      if (listBox) {
+        if (!list.length) {
+          listBox.innerHTML = `<div class="col-span-full p-8 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400 space-y-1"><p class="font-bold text-slate-600">Belum ada posisi driver yang dibagikan.</p><p>Minta supir membuka menu <strong>Lacak Driver</strong> lalu menekan <strong>Mulai Bagikan GPS Live</strong>, atau gunakan Input Koordinat Manual untuk uji coba.</p></div>`;
+        } else {
+          listBox.innerHTML = list.map(loc => {
+            const online = isDriverOnline(loc);
+            const stMeta = getDriverStatusMeta(loc.status);
+            const lat = Number(loc.lat), lng = Number(loc.lng);
+            return `
+              <div class="p-4 rounded-2xl bg-slate-50/90 border ${online ? 'border-emerald-200' : 'border-slate-200/80'} space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'} shrink-0"></span>
+                      <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(loc.driverName)}</p>
+                      <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold ${stMeta.cls}">${escapeHtml(stMeta.label)}</span>
+                    </div>
+                    <p class="text-[10.5px] text-slate-500 mt-0.5">${loc.vehiclePlate ? escapeHtml(loc.vehiclePlate) + ' • ' : ''}${online ? 'Online' : 'Offline'} (${formatRelativeTimeId(loc.updatedAtMs)})</p>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml((loc.updatedAt || '').slice(11, 16) || '-')}</span>
+                </div>
+                ${loc.activeDocId ? `<p class="text-[11px] font-semibold text-indigo-800 bg-indigo-50/70 border border-indigo-100 rounded-xl px-2.5 py-1.5">${escapeHtml(loc.activeDocId)}${loc.destinationName ? ` → ${escapeHtml(loc.destinationName)}` : ''}</p>` : ''}
+                ${loc.note ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtml(loc.note)}"</p>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-[10.5px]">
+                  <span class="font-mono text-slate-500">${lat.toFixed(5)}, ${lng.toFixed(5)}${loc.accuracy ? ` (±${Math.round(loc.accuracy)}m)` : ''}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="focusDriverOnMap('${escapeHtml(loc.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 font-bold">Lihat Peta</button>
+                    <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold hover:bg-indigo-900">Maps ↗</a>
+                    ${isSuperAdminUser(currentUser) ? `<button type="button" onclick="deleteDriverLocation('${escapeHtml(loc.id)}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+      safeRenderIcons();
+    }
+
+    function refreshTrackingView() {
+      trackingAutoFitDone = false;
+      if (isFirebaseRealtimeEnabled() && typeof window.startFirebaseRealtimeListeners === 'function') {
+        startRealtimeEngine();
+      }
+      renderTrackingTab();
+      showToast('Peta & posisi driver diperbarui.');
+    }
+
+    function focusDriverOnMap(driverId) {
+      const marker = trackingMarkers[String(driverId)];
+      if (!trackingMap || !marker) { showToast('Marker driver tidak ditemukan pada filter aktif.', 'warn'); return; }
+      trackingMap.setView(marker.getLatLng(), 15, { animate: true });
+      marker.openPopup();
+      document.getElementById('driverTrackingMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function fitAllDriverMarkers() {
+      if (!trackingMap) return;
+      const coords = Object.values(trackingMarkers).map(m => m.getLatLng());
+      if (!coords.length) { trackingMap.setView([-6.21462, 106.84513], 10); return; }
+      if (coords.length === 1) trackingMap.setView(coords[0], 14);
+      else trackingMap.fitBounds(L.latLngBounds(coords), { padding: [40, 40], maxZoom: 14 });
+    }
+
+    function buildDriverLocationPayload(lat, lng, extras = {}) {
+      const driverName = document.getElementById('trackDriverNameSelect')?.value || currentUser?.fullName || 'Driver Bondall';
+      const activeDocId = document.getElementById('trackActiveDocSelect')?.value || '';
+      let destinationName = '';
+      if (activeDocId) {
+        const co = (state.requests || []).find(r => r.id === activeDocId);
+        const tr = (state.transfers || []).find(t => t.id === activeDocId);
+        if (co) destinationName = co.storeName || getStoreShortName(co.storeId);
+        else if (tr) destinationName = tr.toStoreName || getStoreShortName(tr.toStoreId);
+      }
+      const now = new Date();
+      return {
+        id: driverNameToId(driverName),
+        driverName,
+        vehiclePlate: (document.getElementById('trackVehiclePlateInput')?.value || '').trim(),
+        activeDocId,
+        destinationName,
+        status: document.getElementById('trackDriverStatusSelect')?.value || 'ON_DELIVERY',
+        lat: Number(lat),
+        lng: Number(lng),
+        accuracy: extras.accuracy != null ? Math.round(Number(extras.accuracy)) : null,
+        speedKmh: extras.speed != null && Number.isFinite(Number(extras.speed)) ? Math.round(Number(extras.speed) * 3.6) : null,
+        note: extras.note || '',
+        updatedAt: formatStampTimestamp(now),
+        updatedAtMs: now.getTime(),
+        updatedBy: currentUser?.fullName || currentUser?.username || driverName
+      };
+    }
+
+    function saveAndSyncDriverLocation(payload, showFeedback = false) {
+      if (!Array.isArray(state.driverLocations)) state.driverLocations = [];
+      const idx = state.driverLocations.findIndex(x => String(x.id) === String(payload.id));
+      if (idx >= 0) state.driverLocations[idx] = payload;
+      else state.driverLocations.unshift(payload);
+      state.driverLocations.sort((a, b) => Number(b.updatedAtMs || 0) - Number(a.updatedAtMs || 0));
+      saveState();
+      const infoEl = document.getElementById('driverGpsLiveInfo');
+      if (infoEl) infoEl.textContent = `Terkirim: ${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)} (${payload.updatedAt.slice(11, 16)})`;
+      if (typeof window.fbWriteDriverLocation === 'function' && isFirebaseRealtimeEnabled()) {
+        window.fbWriteDriverLocation(readFirebaseConfigInput(), payload.id, payload).catch(() => {});
+      }
+      updateNavBadges();
+      if (activeTab === 'tracking') renderTrackingTab();
+      if (showFeedback) showToast(`Posisi ${payload.driverName} berhasil dikirim!`);
+    }
+
+    function updateDriverShareUi(active) {
+      const btn = document.getElementById('btnToggleDriverGps');
+      const badge = document.getElementById('driverGpsShareStatusBadge');
+      if (btn) {
+        btn.className = active
+          ? 'py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition'
+          : 'py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition';
+        btn.innerHTML = active
+          ? `<i data-lucide="square" class="w-3.5 h-3.5"></i><span>Hentikan Berbagi GPS</span>`
+          : `<i data-lucide="radio" class="w-4 h-4"></i><span>Mulai Bagikan GPS Live</span>`;
+      }
+      if (badge) {
+        badge.textContent = active ? 'Live GPS Aktif' : 'Tidak Aktif';
+        badge.className = active
+          ? 'self-start sm:self-auto px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider'
+          : 'self-start sm:self-auto px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider';
+      }
+      safeRenderIcons();
+    }
+
+    function toggleDriverGpsSharing() {
+      if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk membagikan lokasi GPS driver.')) return;
+      if (trackingWatchId !== null) {
+        stopDriverGpsSharing();
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast('Perangkat/browser ini tidak mendukung GPS. Gunakan Input Koordinat Manual.', 'warn');
+        return;
+      }
+      updateDriverShareUi(true);
+      showToast('Pelacakan GPS driver diaktifkan.');
+      trackingWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const nowMs = Date.now();
+          if (nowMs - trackingLastSentAtMs < 10000) return; // throttle 10 detik
+          trackingLastSentAtMs = nowMs;
+          const payload = buildDriverLocationPayload(pos.coords.latitude, pos.coords.longitude, {
+            accuracy: pos.coords.accuracy,
+            speed: pos.coords.speed
+          });
+          saveAndSyncDriverLocation(payload, false);
+        },
+        (err) => {
+          showToast(`GPS tidak dapat diakses (${err.message || 'izin ditolak'}). Gunakan Input Koordinat Manual.`, 'warn');
+          stopDriverGpsSharing(true);
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    }
+
+    function stopDriverGpsSharing(silent = false) {
+      if (trackingWatchId !== null && navigator.geolocation) {
+        try { navigator.geolocation.clearWatch(trackingWatchId); } catch (e) {}
+      }
+      trackingWatchId = null;
+      trackingLastSentAtMs = 0;
+      updateDriverShareUi(false);
+      if (!silent) showToast('Berbagi lokasi GPS dihentikan.');
+    }
+
+    function sendDriverGpsOnce() {
+      if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk membagikan lokasi GPS driver.')) return;
+      if (!navigator.geolocation) {
+        showToast('Browser tidak mendukung GPS. Gunakan Input Koordinat Manual.', 'warn');
+        return;
+      }
+      showToast('Mengambil posisi GPS saat ini...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const payload = buildDriverLocationPayload(pos.coords.latitude, pos.coords.longitude, {
+            accuracy: pos.coords.accuracy,
+            speed: pos.coords.speed
+          });
+          trackingFocusedDriverId = payload.id;
+          saveAndSyncDriverLocation(payload, true);
+        },
+        (err) => showToast(`Gagal mengambil GPS: ${err.message || 'izin ditolak'}`, 'warn'),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    function pushCurrentDriverStatusIfSharing() {
+      if (trackingWatchId === null) return;
+      const driverName = document.getElementById('trackDriverNameSelect')?.value || '';
+      const id = driverNameToId(driverName);
+      const existing = (state.driverLocations || []).find(x => x.id === id);
+      if (!existing) return;
+      const updated = {
+        ...existing,
+        status: document.getElementById('trackDriverStatusSelect')?.value || existing.status,
+        updatedAt: formatStampTimestamp(new Date()),
+        updatedAtMs: Date.now()
+      };
+      saveAndSyncDriverLocation(updated, false);
+    }
+
+    function submitManualDriverLocation() {
+      if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk mengubah lokasi driver.')) return;
+      const lat = parseFloat(document.getElementById('manualDriverLat')?.value);
+      const lng = parseFloat(document.getElementById('manualDriverLng')?.value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        showToast('Masukkan Latitude (-90 s/d 90) dan Longitude (-180 s/d 180) yang valid.', 'warn');
+        return;
+      }
+      const note = (document.getElementById('manualDriverNote')?.value || '').trim();
+      const payload = buildDriverLocationPayload(lat, lng, { note });
+      trackingFocusedDriverId = payload.id;
+      saveAndSyncDriverLocation(payload, true);
+    }
+
+    function deleteDriverLocation(driverId) {
+      if (!isSuperAdminUser(currentUser)) { showToast('Hanya Super Admin yang dapat menghapus log posisi driver.', 'warn'); return; }
+      openConfirmModal('Hapus Posisi Driver?', 'Data posisi driver ini akan dihapus dari peta di semua perangkat.', () => {
+        state.driverLocations = (state.driverLocations || []).filter(x => String(x.id) !== String(driverId));
+        saveState();
+        if (typeof window.fbDeleteDriverLocation === 'function' && isFirebaseRealtimeEnabled()) {
+          window.fbDeleteDriverLocation(readFirebaseConfigInput(), String(driverId)).catch(() => {});
+        }
+        updateNavBadges();
+        renderTrackingTab();
+        showToast('Data posisi driver dihapus.');
+      });
     }
 
     // ==================== 4. TAB PENGAJUAN C.O (SPB) ====================
@@ -5016,10 +5606,7 @@
       diffEl.textContent = `${diff > 0 ? '+' : ''}${diff} pcs`;
       diffEl.className = `text-sm font-extrabold mt-0.5 ${diff === 0 ? 'text-emerald-400' : diff > 0 ? 'text-sky-300' : 'text-rose-400'}`;
     }
-    function resetStockDraft() {
-      stockDraftItems.forEach(i => i.physicalQty = 0);
-      renderStockDraftList();
-    }
+    function resetStockDraft() { stockDraftItems.forEach(i => i.physicalQty = 0); renderStockDraftList(); }
     function handleSaveMonthlyStock() {
       if (!canUserCreateSubmission(currentUser)) { showToast('Input Stock Opname hanya dapat dilakukan oleh SPG atau Super Admin.', 'error'); return; }
       if (!guardFeature('stockopname.create')) return;
@@ -5081,16 +5668,12 @@
       safeRenderIcons();
     }
 
-    // Barcode Scanner (ZXing)
     async function toggleBarcodeScanner() {
       if (!guardFeature('stockopname.scanner')) return;
       if (isScannerRunning) { stopBarcodeScanner(); return; }
       const box = document.getElementById('barcodeScannerBox');
       box?.classList.remove('hidden');
-      if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) {
-        showToast('Library scanner barcode belum dimuat.', 'warn');
-        return;
-      }
+      if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) { showToast('Library scanner barcode belum dimuat.', 'warn'); return; }
       try {
         barcodeReader = new window.ZXing.BrowserMultiFormatReader();
         const devices = await barcodeReader.listVideoInputDevices();
@@ -5106,10 +5689,7 @@
         stopBarcodeScanner();
       }
     }
-    function switchCameraDevice() {
-      stopBarcodeScanner();
-      toggleBarcodeScanner();
-    }
+    function switchCameraDevice() { stopBarcodeScanner(); toggleBarcodeScanner(); }
     function stopBarcodeScanner() {
       if (barcodeReader) { try { barcodeReader.reset(); } catch (e) {} }
       isScannerRunning = false;
@@ -5163,7 +5743,6 @@
       safeRenderIcons();
     }
 
-    // Maintenance: Clear / Backup / Import / Restore
     function downloadBlob(blob, filename) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -5504,9 +6083,8 @@
       if (!guardFeature('master.rbac.manage')) return;
       const menus = [...document.querySelectorAll('.rbac-menu-chk:checked')].map(c => c.getAttribute('data-menu'));
       const features = [...document.querySelectorAll('.rbac-feat-chk:checked')].map(c => c.getAttribute('data-feat'));
-      if (rbacScopeMode === 'ROLE') {
-        state.rbac[selectedRbacRole] = { menus, features };
-      } else {
+      if (rbacScopeMode === 'ROLE') state.rbac[selectedRbacRole] = { menus, features };
+      else {
         const uname = document.getElementById('rbacTargetUserSelect')?.value;
         if (uname) state.userRbacOverrides[uname] = { menus, features };
       }
@@ -5574,7 +6152,6 @@
       } else {
         state.stores.push(obj);
       }
-      // Update assignment region
       const selectedRegId = document.getElementById('masterStoreRegion')?.value;
       getRegionsList().forEach(r => { r.storeIds = (r.storeIds || []).filter(sid => sid !== id); });
       if (selectedRegId) {
@@ -5819,10 +6396,7 @@
       const existing = (state.users || []).find(u => u.username === username);
       if (existing) {
         Object.assign(existing, { fullName, role, email, areaScope, storeId });
-        if (pin && /^\d{6}$/.test(pin)) {
-          existing.pin = pin;
-          existing.pinHash = await sha256Hex(pin);
-        }
+        if (pin && /^\d{6}$/.test(pin)) { existing.pin = pin; existing.pinHash = await sha256Hex(pin); }
       } else {
         const finalPin = /^\d{6}$/.test(pin) ? pin : '123456';
         state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope });
@@ -5868,32 +6442,6 @@
         renderMasterUsers();
         showToast(`${spgUsers.length} akun SPG berhasil dihapus & disinkronkan.`);
       });
-    }
-    function generateAllSpgUsersManual() {
-      if (!guardFeature('master.users.manage')) return;
-      let added = 0, updated = 0;
-      (state.stores || []).filter(s => s.id !== 'WH-PUSAT').forEach(st => {
-        const shortUname = storeNameToUsername(st.name);
-        const legacyUname = legacyStoreNameToUsername(st.name);
-        const existingShort = state.users.find(u => u.username === shortUname);
-        const existingLegacy = state.users.find(u => u.username === legacyUname || (u.role === 'SPG' && u.storeId === st.id));
-        if (existingLegacy && !existingShort && existingLegacy.username !== shortUname) {
-          if (state.userRbacOverrides && state.userRbacOverrides[existingLegacy.username]) {
-            state.userRbacOverrides[shortUname] = state.userRbacOverrides[existingLegacy.username];
-            delete state.userRbacOverrides[existingLegacy.username];
-          }
-          existingLegacy.username = shortUname;
-          updated++;
-        } else if (!existingShort && !existingLegacy) {
-          state.users.push({ username: shortUname, pin: '123456', fullName: `SPG ${st.name}`, role: 'SPG', storeId: st.id, areaScope: 'ALL', email: '' });
-          added++;
-        }
-      });
-      saveState();
-      rtSyncMetaState();
-      renderMasterUsers();
-      if (updated > 0 || added > 0) showToast(`Sinkron SPG selesai: ${added} dibuat, ${updated} dipersingkat.`);
-      else showToast('Seluruh akun SPG sudah menggunakan username ringkas.');
     }
 
     // ==================== DIRECT CAMERA & IMAGE PREVIEW ====================
@@ -6018,24 +6566,9 @@
       openPrintModal('Riwayat Pergerakan Stok', html);
     }
     function buildOfficialSuratJalanHtml({
-      title,
-      subtitle,
-      docId,
-      docDate,
-      status,
-      senderLabel = 'ASAL / PENGIRIM',
-      senderName,
-      receiverLabel = 'TUJUAN / PENERIMA',
-      receiverName,
-      scheduleDate,
-      driverName,
-      items,
-      thirdColLabel = 'Terima',
-      stamp1,
-      stamp2,
-      stamp3,
-      notes = '',
-      photo = ''
+      title, subtitle, docId, docDate, status, senderLabel = 'ASAL / PENGIRIM', senderName,
+      receiverLabel = 'TUJUAN / PENERIMA', receiverName, scheduleDate, driverName, items,
+      thirdColLabel = 'Terima', stamp1, stamp2, stamp3, notes = '', photo = ''
     }) {
       const pMap = getProductMap();
       let sumAjuan = 0, sumSetuju = 0, sumTerima = 0, grandTotal = 0;
@@ -6051,11 +6584,7 @@
         const qtyForTotal = (status === 'RECEIVED' || status === 'COMPLETED') ? terima : (status === 'APPROVED' ? setuju : ajuan);
         const lineTotal = qtyForTotal * unitPrice;
 
-        sumAjuan += ajuan;
-        sumSetuju += setuju;
-        sumTerima += terima;
-        grandTotal += lineTotal;
-
+        sumAjuan += ajuan; sumSetuju += setuju; sumTerima += terima; grandTotal += lineTotal;
         const hasSetuju = it.approvedQty !== undefined || status === 'APPROVED' || status === 'RECEIVED' || status === 'COMPLETED';
         const hasTerima = it.receivedQty !== undefined || status === 'RECEIVED' || status === 'COMPLETED';
 
@@ -6079,11 +6608,9 @@
 
       const statusBadgeCls = status === 'RECEIVED' || status === 'COMPLETED'
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-        : status === 'APPROVED'
-          ? 'bg-sky-50 text-sky-700 border-sky-200'
-          : status === 'REJECTED'
-            ? 'bg-rose-50 text-rose-700 border-rose-200'
-            : 'bg-slate-100 text-slate-700 border-slate-200';
+        : status === 'APPROVED' ? 'bg-sky-50 text-sky-700 border-sky-200'
+        : status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : 'bg-slate-100 text-slate-700 border-slate-200';
 
       const renderStampColumn = (cfg) => `
         <div class="flex flex-col items-center justify-between text-center gap-2.5 min-h-[118px]">
@@ -6100,7 +6627,6 @@
 
       return `
         <div class="space-y-4 text-slate-900">
-          <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b-2 border-slate-900">
             <div class="flex items-start gap-3">
               <div class="w-[210px] h-[48px] rounded-lg shrink-0 overflow-hidden bg-white"><svg viewBox="0 0 380 86" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><defs><linearGradient id="bondallBg_print" x1="0" y1="0" x2="170" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e31e24"/><stop offset="100%" stop-color="#c8102e"/></linearGradient><linearGradient id="bondallBg_print_gold" x1="205" y1="10" x2="275" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e6c875"/><stop offset="50%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#a88632"/></linearGradient></defs><rect x="6" y="13" width="154" height="60" rx="12" fill="url(#bondallBg_print)"/><text x="83" y="49" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="-1.3">bondall</text><rect x="6" y="57" width="154" height="4.8" fill="#ffffff"/><line x1="181" y1="10" x2="181" y2="76" stroke="url(#bondallBg_print_gold)" stroke-width="2" stroke-linecap="round"/><path d="M204 17 C216 17, 224 12, 232 9 C240 12, 248 17, 260 17 V42 C260 57, 247 68, 232 76 C217 68, 204 57, 204 42 Z" stroke="url(#bondallBg_print_gold)" stroke-width="5" stroke-linejoin="round" fill="none"/><text x="288" y="29" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">The</text><text x="288" y="49" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.4">Waterproofing</text><text x="288" y="69" text-anchor="middle" fill="#0b3b70" font-family="Plus Jakarta Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3">Specialist.</text></svg></div>
@@ -6117,7 +6643,6 @@
             </div>
           </div>
 
-          <!-- 2-Column Info Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 print-keep-together">
             <div class="p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/40 space-y-2.5">
               <div>
@@ -6141,7 +6666,6 @@
             </div>
           </div>
 
-          <!-- Table -->
           <div class="rounded-2xl border border-slate-200 overflow-hidden print-keep-together">
             <div class="overflow-x-auto">
               <table class="w-full border-collapse text-left">
@@ -6158,9 +6682,7 @@
                     <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Total Harga</th>
                   </tr>
                 </thead>
-                <tbody class="bg-white">
-                  ${rowsHtml}
-                </tbody>
+                <tbody class="bg-white">${rowsHtml}</tbody>
                 <tfoot>
                   <tr class="bg-slate-50 border-t-2 border-slate-200 text-[11px] font-extrabold text-slate-900">
                     <td colspan="4" class="px-3 py-2.5 text-right uppercase tracking-wider text-[10.5px]">TOTAL</td>
@@ -6178,7 +6700,6 @@
           ${notes ? `<div class="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[10.5px] text-amber-900"><strong>Catatan:</strong> ${escapeHtml(notes)}</div>` : ''}
           ${photo ? `<div class="print-keep-together"><p class="text-[10px] font-bold text-slate-500 mb-1">Foto Bukti Kondisi Fisik:</p><img src="${photo}" class="max-h-40 rounded-xl border border-slate-200 object-contain" /></div>` : ''}
 
-          <!-- 3-Column Digital Stamps -->
           <div class="grid grid-cols-3 gap-3 pt-4 pb-2 print-keep-together">
             ${renderStampColumn(stamp1)}
             ${renderStampColumn(stamp2)}
@@ -6196,48 +6717,15 @@
       const html = buildOfficialSuratJalanHtml({
         title: 'SURAT PERMINTAAN BARANG (SPB / C.O)',
         subtitle: 'Dokumen Pengiriman & Permintaan Barang Konsinyasi',
-        docId: r.id,
-        docDate: r.date,
-        status: r.status,
+        docId: r.id, docDate: r.date, status: r.status,
         senderName: 'GUDANG BONDALL PUSAT (TANGERANG)',
         receiverName: getLocationLabel(r.storeId),
-        scheduleDate: r.shippingDate || '-',
-        driverName: r.driverName || '-',
-        items: r.items || [],
-        thirdColLabel: 'Terima',
+        scheduleDate: r.shippingDate || '-', driverName: r.driverName || '-',
+        items: r.items || [], thirdColLabel: 'Terima',
         notes: [r.notes, r.spvNote ? `SPV: ${r.spvNote}` : '', r.receiveNote ? `Terima: ${r.receiveNote}` : ''].filter(Boolean).join(' • '),
-        stamp1: {
-          header: 'Diajukan Oleh,',
-          signed: true,
-          badge: 'PENGAJU',
-          name: r.createdBy || '-',
-          username: getLocationLabel(r.storeId),
-          time: r.createdAt || r.date,
-          variant: 'creator',
-          roleLabel: r.createdByRole || 'SPG'
-        },
-        stamp2: {
-          header: 'Disetujui Oleh,',
-          signed: Boolean(r.approvedBy),
-          badge: r.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
-          name: r.approvedBy || '-',
-          username: '',
-          time: r.approvedAt || '',
-          variant: r.status === 'REJECTED' ? 'rejected' : 'approved',
-          roleLabel: r.approvedByRole || 'SPV',
-          pendingText: 'Menunggu Persetujuan SPV'
-        },
-        stamp3: {
-          header: 'Diterima Oleh,',
-          signed: Boolean(r.receivedBy),
-          badge: 'DITERIMA',
-          name: r.receivedBy || '-',
-          username: getLocationLabel(r.storeId),
-          time: r.receivedAt || '',
-          variant: 'approved',
-          roleLabel: r.receivedByRole || 'SPG',
-          pendingText: 'Menunggu Terima Toko'
-        }
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: r.createdBy || '-', username: getLocationLabel(r.storeId), time: r.createdAt || r.date, variant: 'creator', roleLabel: r.createdByRole || 'SPG' },
+        stamp2: { header: 'Disetujui Oleh,', signed: Boolean(r.approvedBy), badge: r.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: r.approvedBy || '-', username: '', time: r.approvedAt || '', variant: r.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: r.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
+        stamp3: { header: 'Diterima Oleh,', signed: Boolean(r.receivedBy), badge: 'DITERIMA', name: r.receivedBy || '-', username: getLocationLabel(r.storeId), time: r.receivedAt || '', variant: 'approved', roleLabel: r.receivedByRole || 'SPG', pendingText: 'Menunggu Terima Toko' }
       });
       openPrintModal(`SPB ${r.id}`, html);
     }
@@ -6248,50 +6736,15 @@
       const html = buildOfficialSuratJalanHtml({
         title: 'BERITA ACARA PENARIKAN ANTAR CABANG (BAPAC)',
         subtitle: 'Dokumen Transfer & Pengiriman Barang Antar Cabang Konsinyasi',
-        docId: t.id,
-        docDate: t.date,
-        status: t.status,
-        senderLabel: 'CABANG ASAL / PENGIRIM',
-        senderName: getLocationLabel(t.fromStoreId),
-        receiverLabel: 'CABANG TUJUAN / PENERIMA',
-        receiverName: getLocationLabel(t.toStoreId),
-        scheduleDate: t.shippingDate || '-',
-        driverName: t.driverName || '-',
-        items: t.items || [],
-        thirdColLabel: 'Terima',
+        docId: t.id, docDate: t.date, status: t.status,
+        senderLabel: 'CABANG ASAL / PENGIRIM', senderName: getLocationLabel(t.fromStoreId),
+        receiverLabel: 'CABANG TUJUAN / PENERIMA', receiverName: getLocationLabel(t.toStoreId),
+        scheduleDate: t.shippingDate || '-', driverName: t.driverName || '-',
+        items: t.items || [], thirdColLabel: 'Terima',
         notes: [t.reason ? `Alasan: ${t.reason}` : '', t.notes, t.spvNote ? `SPV: ${t.spvNote}` : '', t.receiveNote ? `Terima: ${t.receiveNote}` : ''].filter(Boolean).join(' • '),
-        stamp1: {
-          header: 'Diajukan Oleh,',
-          signed: true,
-          badge: 'PENGAJU',
-          name: t.createdBy || '-',
-          username: getLocationLabel(t.fromStoreId),
-          time: t.createdAt || t.date,
-          variant: 'creator',
-          roleLabel: t.createdByRole || 'SPG'
-        },
-        stamp2: {
-          header: 'Disetujui Oleh,',
-          signed: Boolean(t.approvedBy),
-          badge: t.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
-          name: t.approvedBy || '-',
-          username: '',
-          time: t.approvedAt || '',
-          variant: t.status === 'REJECTED' ? 'rejected' : 'approved',
-          roleLabel: t.approvedByRole || 'SPV',
-          pendingText: 'Menunggu Persetujuan SPV'
-        },
-        stamp3: {
-          header: 'Diterima Oleh,',
-          signed: Boolean(t.receivedBy),
-          badge: 'DITERIMA',
-          name: t.receivedBy || '-',
-          username: getLocationLabel(t.toStoreId),
-          time: t.receivedAt || '',
-          variant: 'approved',
-          roleLabel: t.receivedByRole || 'SPG',
-          pendingText: 'Menunggu Terima Cabang'
-        }
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: t.createdBy || '-', username: getLocationLabel(t.fromStoreId), time: t.createdAt || t.date, variant: 'creator', roleLabel: t.createdByRole || 'SPG' },
+        stamp2: { header: 'Disetujui Oleh,', signed: Boolean(t.approvedBy), badge: t.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: t.approvedBy || '-', username: '', time: t.approvedAt || '', variant: t.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: t.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
+        stamp3: { header: 'Diterima Oleh,', signed: Boolean(t.receivedBy), badge: 'DITERIMA', name: t.receivedBy || '-', username: getLocationLabel(t.toStoreId), time: t.receivedAt || '', variant: 'approved', roleLabel: t.receivedByRole || 'SPG', pendingText: 'Menunggu Terima Cabang' }
       });
       openPrintModal(`BAPAC ${t.id}`, html);
     }
@@ -6302,51 +6755,16 @@
       const html = buildOfficialSuratJalanHtml({
         title: 'SURAT JALAN TARIK BARANG (SJT / RETUR)',
         subtitle: 'Dokumen Penarikan & Retur Barang Konsinyasi',
-        docId: p.id,
-        docDate: p.date,
-        status: p.status,
-        senderLabel: 'ASAL / STORE PENGIRIM',
-        senderName: getLocationLabel(p.storeId),
-        receiverLabel: 'TUJUAN PENARIKAN',
-        receiverName: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT (TANGERANG)' : 'PEMUSNAHAN / RUSAK TOTAL',
-        scheduleDate: p.shippingDate || p.date || '-',
-        driverName: p.driverName || '-',
-        items: p.items || [],
-        thirdColLabel: 'Ditarik',
+        docId: p.id, docDate: p.date, status: p.status,
+        senderLabel: 'ASAL / STORE PENGIRIM', senderName: getLocationLabel(p.storeId),
+        receiverLabel: 'TUJUAN PENARIKAN', receiverName: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT (TANGERANG)' : 'PEMUSNAHAN / RUSAK TOTAL',
+        scheduleDate: p.shippingDate || p.date || '-', driverName: p.driverName || '-',
+        items: p.items || [], thirdColLabel: 'Ditarik',
         notes: [p.reason ? `Alasan: ${p.reason}` : '', p.notes, p.spvNote ? `SPV: ${p.spvNote}` : ''].filter(Boolean).join(' • '),
         photo: p.photo || '',
-        stamp1: {
-          header: 'Diajukan Oleh,',
-          signed: true,
-          badge: 'PENGAJU',
-          name: p.createdBy || '-',
-          username: getLocationLabel(p.storeId),
-          time: p.createdAt || p.date,
-          variant: 'creator',
-          roleLabel: p.createdByRole || 'SPG'
-        },
-        stamp2: {
-          header: 'Disetujui Oleh,',
-          signed: Boolean(p.approvedBy),
-          badge: p.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI',
-          name: p.approvedBy || '-',
-          username: '',
-          time: p.approvedAt || '',
-          variant: p.status === 'REJECTED' ? 'rejected' : 'approved',
-          roleLabel: p.approvedByRole || 'SPV',
-          pendingText: 'Menunggu Persetujuan SPV'
-        },
-        stamp3: {
-          header: 'Selesai Ditarik,',
-          signed: Boolean(p.completedBy),
-          badge: 'SELESAI',
-          name: p.completedBy || '-',
-          username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '',
-          time: p.completedAt || '',
-          variant: 'approved',
-          roleLabel: p.completedByRole || 'SPG / GUDANG',
-          pendingText: 'Menunggu Penarikan Fisik'
-        }
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: p.createdBy || '-', username: getLocationLabel(p.storeId), time: p.createdAt || p.date, variant: 'creator', roleLabel: p.createdByRole || 'SPG' },
+        stamp2: { header: 'Disetujui Oleh,', signed: Boolean(p.approvedBy), badge: p.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: p.approvedBy || '-', username: '', time: p.approvedAt || '', variant: p.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: p.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
+        stamp3: { header: 'Selesai Ditarik,', signed: Boolean(p.completedBy), badge: 'SELESAI', name: p.completedBy || '-', username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '', time: p.completedAt || '', variant: 'approved', roleLabel: p.completedByRole || 'SPG / GUDANG', pendingText: 'Menunggu Penarikan Fisik' }
       });
       openPrintModal(`SJT ${p.id}`, html);
     }
@@ -6389,9 +6807,7 @@
       window.addEventListener('online', () => { if (isFirebaseRealtimeEnabled()) { updateSyncStatusUI('SYNCING'); startRealtimeEngine(); } });
       window.addEventListener('offline', () => updateSyncStatusUI('OFFLINE', 'Tidak ada koneksi internet'));
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && currentUser && isFirebaseRealtimeEnabled()) {
-          startRealtimeEngine();
-        }
+        if (!document.hidden && currentUser && isFirebaseRealtimeEnabled()) startRealtimeEngine();
       });
 
       const invSearch = document.getElementById('inventorySearchInput');
@@ -6407,7 +6823,6 @@
       updateSyncStatusUI(fbConnectionStatus);
       safeRenderIcons();
 
-      // Subtle 3D tilt effect on login card (desktop pointer only)
       const card3d = document.getElementById('loginCard3D');
       const stage3d = document.getElementById('loginScreen');
       if (card3d && stage3d && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -6424,7 +6839,6 @@
         });
       }
     });
-
   </script>
 
   <script type="module">
@@ -6495,6 +6909,18 @@
       reportStatus('LIVE');
     };
 
+    window.fbWriteDriverLocation = async function (customConfig, driverId, payload) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'driver_locations', String(driverId));
+      await setDoc(ref, { ...payload, _updatedAt: serverTimestamp() }, { merge: true });
+      reportStatus('LIVE');
+    };
+
+    window.fbDeleteDriverLocation = async function (customConfig, driverId) {
+      const { db, appId } = await getFirebaseContext(customConfig);
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'driver_locations', String(driverId)));
+      reportStatus('LIVE');
+    };
 
     window.fbSubmitUserRequest = async function (customConfig, payload) {
       const { db, appId } = await getFirebaseContext(customConfig);
@@ -6543,7 +6969,6 @@
         if (typeof onListChange === 'function') onListChange(list);
       }, () => {});
     };
-
 
     window.fbFetchMovementsSince = async function (customConfig, sinceDate) {
       const { db, appId } = await getFirebaseContext(customConfig);
@@ -6670,11 +7095,8 @@
           const updates = {};
           const removals = [];
           snap.docChanges().forEach(ch => {
-            if (ch.type === 'added' || ch.type === 'modified') {
-              updates[ch.doc.id] = ch.doc.data();
-            } else if (ch.type === 'removed') {
-              removals.push(ch.doc.id);
-            }
+            if (ch.type === 'added' || ch.type === 'modified') updates[ch.doc.id] = ch.doc.data();
+            else if (ch.type === 'removed') removals.push(ch.doc.id);
           });
           if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
             onBatchChange(colName, updates, removals);
@@ -6682,7 +7104,23 @@
         }, () => reportStatus('OFFLINE', 'Gagal mendengar pembaruan'));
         activeRealtimeUnsubs.push(unsub);
       });
-      // Stocks listener: SPG hanya mendengar 1 dokumen toko miliknya sendiri (hemat 99% reads)
+
+      // Live Driver Locations listener
+      const driverColRef = query(collection(db, 'artifacts', appId, 'public', 'data', 'driver_locations'), limit(100));
+      const unsubDrivers = onSnapshot(driverColRef, (snap) => {
+        reportStatus('LIVE');
+        const updates = {};
+        const removals = [];
+        snap.docChanges().forEach(ch => {
+          if (ch.type === 'added' || ch.type === 'modified') updates[ch.doc.id] = ch.doc.data();
+          else if (ch.type === 'removed') removals.push(ch.doc.id);
+        });
+        if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
+          onBatchChange('driverLocations', updates, removals);
+        }
+      }, () => {});
+      activeRealtimeUnsubs.push(unsubDrivers);
+
       if (scopedStoreId) {
         const myStockRef = doc(db, 'artifacts', appId, 'public', 'data', 'stocks', scopedStoreId);
         const unsubMyStock = onSnapshot(myStockRef, (snap) => {
@@ -6740,7 +7178,8 @@
         ['transfers', cleanState.transfers || []],
         ['pullouts', cleanState.pullouts || []],
         ['stockOpnames', cleanState.stockOpnames || []],
-        ['movements', (cleanState.movements || []).slice(0, 500)]
+        ['movements', (cleanState.movements || []).slice(0, 500)],
+        ['driver_locations', cleanState.driverLocations || []]
       ];
       for (const [colName, items] of entityCollections) {
         if (!items.length) continue;
@@ -6803,6 +7242,8 @@
         const snap = await withTimeout(getDocs(base(colName)), 15000, `Timeout menarik ${colName}.`);
         merged[colName] = snap.empty ? [] : snap.docs.map(d => d.data());
       }
+      const driverSnap = await withTimeout(getDocs(base('driver_locations')), 15000, 'Timeout menarik driver_locations.');
+      merged.driverLocations = driverSnap.empty ? [] : driverSnap.docs.map(d => d.data());
 
       const stocksSnap = await withTimeout(getDocs(base('stocks')), 15000, 'Timeout menarik stocks.');
       const stocksMap = {};
