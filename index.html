@@ -3894,8 +3894,8 @@
       toggleCard('salesCreateCard', 'sales.create');
       toggleCard('driverShareCard', 'tracking.share');
       const isSA = isSuperAdminUser(currentUser);
-      document.getElementById('driverShareHeaderBar')?.classList.toggle('hidden', !isSA);
-      document.getElementById('driverAutoTrackInfoBox')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverShareHeaderBar')?.classList.add('hidden');
+      document.getElementById('driverAutoTrackInfoBox')?.classList.add('hidden');
       document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
@@ -4898,8 +4898,8 @@
     function renderTrackingTab() {
       populateTrackingDropdowns();
       const isSA = isSuperAdminUser(currentUser);
-      document.getElementById('driverShareHeaderBar')?.classList.toggle('hidden', !isSA);
-      document.getElementById('driverAutoTrackInfoBox')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverShareHeaderBar')?.classList.add('hidden');
+      document.getElementById('driverAutoTrackInfoBox')?.classList.add('hidden');
       document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', !isSA);
       document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
