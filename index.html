@@ -298,17 +298,28 @@
 
           <form id="spgRegisterBox" onsubmit="submitSpgRegistrationRequest(event)" class="hidden space-y-3.5 text-left bg-[#f4f4f5] rounded-2xl p-5 shadow-xl">
             <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-center">
-              <p class="text-[11px] font-extrabold text-indigo-900">Lengkapi Pengajuan Akun SPG</p>
+              <p class="text-[11px] font-extrabold text-indigo-900">Lengkapi Pengajuan Akun Baru</p>
               <p id="spgRegEmailLabel" class="text-[10.5px] font-mono text-indigo-700 truncate mt-0.5">-</p>
+            </div>
+            <div class="space-y-1">
+              <label for="spgRegRoleSelect" class="block text-[11px] font-semibold text-slate-600">Daftar Sebagai</label>
+              <select id="spgRegRoleSelect" onchange="toggleRegRoleFields()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900">
+                <option value="SPG">SPG Toko</option>
+                <option value="DRIVER">Driver / Kurir Armada</option>
+              </select>
             </div>
             <div class="space-y-1">
               <label for="spgRegNameInput" class="block text-[11px] font-semibold text-slate-600">Nama Lengkap</label>
               <input type="text" id="spgRegNameInput" required placeholder="Nama lengkap Anda" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal" />
             </div>
-            <div class="space-y-1">
+            <div id="spgRegStoreGroup" class="space-y-1">
               <label for="spgRegStoreNoteInput" class="block text-[11px] font-semibold text-slate-600">Toko yang Akan Ditempati</label>
-              <input type="text" id="spgRegStoreNoteInput" required list="spgRegStoresDatalist" placeholder="Contoh: Toko Bondall Cabang Bandung" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal" />
+              <input type="text" id="spgRegStoreNoteInput" list="spgRegStoresDatalist" placeholder="Contoh: Toko Bondall Cabang Bandung" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal" />
               <datalist id="spgRegStoresDatalist"></datalist>
+            </div>
+            <div id="spgRegDriverGroup" class="hidden space-y-1">
+              <label for="spgRegDriverSelect" class="block text-[11px] font-semibold text-slate-600">Pilih Nama Armada / Driver</label>
+              <select id="spgRegDriverSelect" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900"></select>
             </div>
             <p id="spgRegMsg" class="text-center text-[11px] font-semibold min-h-[16px] empty:hidden"></p>
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -417,6 +428,20 @@
           </div>
         </div>
       </header>
+
+      <div id="driverLiveGpsBanner" class="hidden bg-emerald-950 text-white border-b border-emerald-700/60 px-4 py-2 sm:px-7">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="driverBannerDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span id="driverBannerText" class="font-bold truncate">GPS Live Driver Aktif — menunggu koordinat...</span>
+            <span id="driverBannerWakeBadge" class="hidden px-2 py-0.5 rounded-md bg-emerald-800/80 text-emerald-200 text-[9.5px] font-extrabold shrink-0">Layar Aktif</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="sendDriverGpsOnce()" class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-[10px]">Update</button>
+            <button type="button" id="driverBannerToggleBtn" onclick="toggleDriverGpsSharing()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px]">Jeda GPS</button>
+          </div>
+        </div>
+      </div>
 
       <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:px-7 space-y-6">
         <!-- 1. TAB PENJUALAN -->
@@ -746,7 +771,20 @@
                   <p class="text-[11px] text-slate-500">Pilih nama driver &amp; dokumen kiriman, lalu aktifkan pelacakan agar posisi tampil realtime di semua perangkat</p>
                 </div>
               </div>
-              <span id="driverGpsShareStatusBadge" class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Tidak Aktif</span>
+              <div class="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                <span id="driverPermissionStateBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Izin: Dicek...</span>
+                <span id="driverGpsShareStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Tidak Aktif</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white/90 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]">
+              <div class="space-y-0.5">
+                <p class="font-extrabold text-emerald-900">Pelacakan Otomatis Saat Login &amp; Kembali ke Aplikasi</p>
+                <p class="text-slate-600 leading-relaxed">Saat pertama login sebagai <strong>Driver</strong>, izinkan lokasi di browser (pilih <em>Izinkan saat mengunjungi situs</em>). Aplikasi akan otomatis menyalakan GPS, menjaga layar tetap aktif (Wake Lock), dan mengirim heartbeat tiap 20 detik. Jika Anda berpindah aplikasi, posisi terakhir tetap tampil realtime dan GPS langsung melanjutkan saat aplikasi dibuka kembali.</p>
+              </div>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold cursor-pointer shrink-0 select-none">
+                <input type="checkbox" id="driverAutoShareToggle" checked onchange="handleDriverAutoShareToggle(this.checked)" class="w-4 h-4 rounded text-emerald-600" />
+                <span>Auto-GPS Login</span>
+              </label>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1509,6 +1547,7 @@
                 <button type="button" onclick="selectRbacRole('SPV')" data-rbacrole="SPV" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Supervisor (SPV)</button>
                 <button type="button" onclick="selectRbacRole('ADMIN')" data-rbacrole="ADMIN" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Admin Wilayah</button>
                 <button type="button" onclick="selectRbacRole('WAREHOUSE_BLESINDO')" data-rbacrole="WAREHOUSE_BLESINDO" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Warehouse Blesindo</button>
+                <button type="button" onclick="selectRbacRole('DRIVER')" data-rbacrole="DRIVER" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Driver / Kurir</button>
                 <button type="button" onclick="selectRbacRole('SUPERADMIN')" data-rbacrole="SUPERADMIN" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Super Admin</button>
               </div>
 
@@ -1643,11 +1682,17 @@
                 <label class="text-[11px] font-bold text-slate-600">Role / Jabatan</label>
                 <select id="masterUserRole" onchange="toggleUserStoreSelect()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
                   <option value="SPG">SPG Toko</option>
+                  <option value="DRIVER">Driver / Kurir Armada</option>
                   <option value="SPV">Supervisor (SPV)</option>
                   <option value="ADMIN">Admin Wilayah</option>
                   <option value="WAREHOUSE_BLESINDO">Warehouse Blesindo</option>
                   <option value="SUPERADMIN">Super Admin</option>
                 </select>
+              </div>
+              <div id="masterUserDriverGroup" class="hidden space-y-1">
+                <label class="text-[11px] font-bold text-emerald-700">Nama Armada / Driver Terkait</label>
+                <select id="masterUserDriverName" class="w-full px-3 py-2 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-950"></select>
+                <p class="text-[10px] text-slate-500">Saat akun ini login, GPS Live otomatis aktif untuk armada ini.</p>
               </div>
               <div id="masterUserAreaGroup" class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-600">Cakupan Wilayah (Admin / SPV)</label>
@@ -2009,13 +2054,30 @@
       return clean.replace(/[^a-z0-9]/g, '');
     }
 
+    function buildDefaultDriverUsers() {
+      return DRIVER_OPTIONS.map(dName => {
+        const slug = driverNameToId(dName);
+        return {
+          username: `driver_${slug}`,
+          pin: '123456',
+          fullName: `Driver ${dName}`,
+          role: 'DRIVER',
+          driverName: dName,
+          storeId: 'ALL',
+          areaScope: 'ALL',
+          email: ''
+        };
+      });
+    }
+
     function buildInitialUsers() {
       return [
         { username: 'iman', pin: '123456', fullName: 'Iman Bondall', role: 'SUPERADMIN', storeId: 'ALL', areaScope: 'ALL', email: 'imanbondallll@gmail.com' },
         { username: 'valen', pin: '123456', fullName: 'Admin Valen (Dalam Kota • 28 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'DALAM_KOTA', email: 'vw.bondall@gmail.com' },
         { username: 'sholeh', pin: '123456', fullName: 'Admin Sholeh (Luar Kota • 54 Cabang)', role: 'ADMIN', storeId: 'ALL', areaScope: 'LUAR_KOTA', email: 'sholeh88.bondall@gmail.com' },
         { username: 'gale', pin: '123456', fullName: 'Gally Ramadhan', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'gallybondall@gmail.com' },
-        { username: 'gio', pin: '123456', fullName: 'Giovanni Bondall', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'giovannibondall@gmail.com' }
+        { username: 'gio', pin: '123456', fullName: 'Giovanni Bondall', role: 'SPV', storeId: 'ALL', areaScope: 'ALL', email: 'giovannibondall@gmail.com' },
+        ...buildDefaultDriverUsers()
       ];
     }
 
@@ -2150,6 +2212,10 @@
       WAREHOUSE_BLESINDO: {
         menus: ['inventory', 'shipments', 'tracking', 'requests', 'transfers', 'pullouts', 'stockopname'],
         features: ['inventory.view', 'inventory.warehouse', 'shipments.schedule', 'shipments.bapb', 'tracking.view', 'tracking.share', 'requests.print', 'requests.whatsapp', 'transfers.print', 'transfers.whatsapp', 'pullouts.complete', 'pullouts.print', 'pullouts.whatsapp', 'stockopname.print']
+      },
+      DRIVER: {
+        menus: ['tracking', 'shipments'],
+        features: ['tracking.view', 'tracking.share', 'shipments.bapb']
       },
       SPG: {
         menus: ['sales', 'inventory', 'shipments', 'tracking', 'requests', 'transfers', 'pullouts', 'stockopname'],
@@ -2347,10 +2413,16 @@
     let trackingTileSat = null;
     let trackingMarkers = {};
     let trackingWatchId = null;
+    let trackingHeartbeatTimer = null;
+    let trackingWakeLock = null;
+    let trackingLastCoords = null;
+    let trackingPermissionStatus = null;
     let trackingLastSentAtMs = 0;
     let trackingFocusedDriverId = null;
     let trackingAutoFitDone = false;
     const DRIVER_ONLINE_WINDOW_MS = 10 * 60 * 1000; // 10 menit
+    const SESSION_STORAGE_KEY = 'akio_active_session_username';
+    const DRIVER_AUTO_SHARE_KEY = 'akio_driver_auto_gps_v1';
 
     // ==================== HELPERS & STATE ====================
     function todayISO() {
@@ -2466,7 +2538,7 @@
       if (!Array.isArray(merged.movements)) merged.movements = [];
       if (!merged.stocks || typeof merged.stocks !== 'object') merged.stocks = {};
       if (!merged.rbac || typeof merged.rbac !== 'object') merged.rbac = {};
-      ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG', 'WAREHOUSE_BLESINDO'].forEach(r => { merged.rbac[r] = normalizeRolePermEntry(merged.rbac[r], r); });
+      ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG', 'WAREHOUSE_BLESINDO', 'DRIVER'].forEach(r => { merged.rbac[r] = normalizeRolePermEntry(merged.rbac[r], r); });
       if (!merged._spgPurgedV1) {
         merged.users = (merged.users || []).filter(u => String(u.role || '').toUpperCase() !== 'SPG');
         merged._spgPurgedV1 = true;
@@ -2494,16 +2566,27 @@
       }
       // Ensure existing roles automatically gain the new tracking menu if not explicitly overridden
       if (!merged._trackingPermAddedV1) {
-        ['SUPERADMIN', 'ADMIN', 'SPV', 'WAREHOUSE_BLESINDO', 'SPG'].forEach(r => {
+        ['SUPERADMIN', 'ADMIN', 'SPV', 'WAREHOUSE_BLESINDO', 'SPG', 'DRIVER'].forEach(r => {
           if (merged.rbac[r] && !merged.rbac[r].menus.includes('tracking')) {
             merged.rbac[r].menus.push('tracking');
             if (!merged.rbac[r].features.includes('tracking.view')) merged.rbac[r].features.push('tracking.view');
-            if (['SUPERADMIN', 'ADMIN', 'WAREHOUSE_BLESINDO'].includes(r) && !merged.rbac[r].features.includes('tracking.share')) {
+            if (['SUPERADMIN', 'ADMIN', 'WAREHOUSE_BLESINDO', 'DRIVER'].includes(r) && !merged.rbac[r].features.includes('tracking.share')) {
               merged.rbac[r].features.push('tracking.share');
             }
           }
         });
         merged._trackingPermAddedV1 = true;
+      }
+      if (!merged._driverRoleV1) {
+        merged.rbac.DRIVER = normalizeRolePermEntry(merged.rbac.DRIVER, 'DRIVER');
+        buildDefaultDriverUsers().forEach(drvUser => {
+          const exists = (merged.users || []).some(u =>
+            String(u.username || '').toLowerCase() === drvUser.username
+            || (String(u.role || '').toUpperCase() === 'DRIVER' && String(u.driverName || '').toLowerCase() === drvUser.driverName.toLowerCase())
+          );
+          if (!exists) merged.users.push(drvUser);
+        });
+        merged._driverRoleV1 = true;
       }
       if (!merged.userRbacOverrides || typeof merged.userRbacOverrides !== 'object') merged.userRbacOverrides = {};
       return merged;
@@ -2617,6 +2700,23 @@
       if (!user) return false;
       const uname = String(user.username || '').toLowerCase();
       return user.role === 'SUPERADMIN' || uname === 'iman' || uname === 'kepala_gudang';
+    }
+    function isDriverUser(user = currentUser) {
+      return Boolean(user && String(user.role || '').toUpperCase() === 'DRIVER');
+    }
+    function getDriverAutoSharePref() {
+      try {
+        const val = localStorage.getItem(DRIVER_AUTO_SHARE_KEY);
+        return val === null ? true : val === '1';
+      } catch (e) { return true; }
+    }
+    function handleDriverAutoShareToggle(checked) {
+      try { localStorage.setItem(DRIVER_AUTO_SHARE_KEY, checked ? '1' : '0'); } catch (e) {}
+      if (checked && isDriverUser() && trackingWatchId === null) {
+        startDriverGpsSharing(true);
+      } else {
+        showToast(checked ? 'Auto-GPS saat login diaktifkan.' : 'Auto-GPS saat login dinonaktifkan.');
+      }
     }
     function isSpvOrSuperAdmin(user = currentUser) {
       if (!user) return false;
@@ -3301,7 +3401,7 @@
           if (Array.isArray(meta.inventoryImports)) { state.inventoryImports = meta.inventoryImports; changed = true; }
           if (Array.isArray(meta.customDrivers)) { state.customDrivers = meta.customDrivers; changed = true; }
           if (meta.rbac && typeof meta.rbac === 'object') {
-            ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG', 'WAREHOUSE_BLESINDO'].forEach(r => {
+            ['SUPERADMIN', 'ADMIN', 'SPV', 'SPG', 'WAREHOUSE_BLESINDO', 'DRIVER'].forEach(r => {
               if (meta.rbac[r]) state.rbac[r] = normalizeRolePermEntry(meta.rbac[r], r);
             });
             changed = true;
@@ -3517,44 +3617,17 @@
         }) || null;
     }
     function pinInitials(n) { const clean = String(n || '').replace(/\([^)]*\)/g, '').replace(/^(SPG|Admin|Supervisor|Kepala Gudang)\s+/i, '').replace(/[^a-zA-Z0-9\s]/g, '').trim(); const parts = clean.split(/\s+/).filter(Boolean); if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase(); return (clean.slice(0, 2) || 'AK').toUpperCase(); }
-    function pinRenderUser() {
-      const u = pinFindUser(pinUser);
-      const name = u ? u.fullName : pinUser;
-      const nameEl = document.getElementById('pinUserName');
-      if (!nameEl) return;
-      nameEl.textContent = name;
-      const rEl = document.getElementById('pinRole'); if (rEl) rEl.textContent = u ? u.role : 'PENGGUNA';
-      const aEl = document.getElementById('pinAvatar'); if (aEl) aEl.textContent = pinInitials(name);
-      const sEl = document.getElementById('pinSwitchName'); if (sEl) sEl.textContent = pinUser;
-    }
-    function pinRender(cls) {
-      const box = document.getElementById('pinDots');
-      if (!box) return;
-      box.innerHTML = Array.from({ length: 6 }, (_, i) => `<span class="pin-dot ${i < pinVal.length ? (cls || 'on') : ''}"></span>`).join('');
-    }
-    function pinBuildPad() {
-      const pad = document.getElementById('pinPad');
-      if (!pad) return;
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'fp', '0', 'del'];
-      pad.innerHTML = keys.map(k => {
-        const base = 'h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center active:scale-95 transition ';
-        if (k === 'fp') return `<button type="button" onclick="showToast('Autentikasi biometrik belum diaktifkan. Silakan gunakan PIN Anda.', 'warn')" class="${base}hover:bg-indigo-100 text-emerald-600" title="Biometrik"><i data-lucide="fingerprint" class="w-6 h-6"></i></button>`;
-        if (k === 'del') return `<button type="button" onclick="pinDel()" class="${base}hover:bg-rose-100 text-rose-600" title="Hapus"><i data-lucide="delete" class="w-6 h-6"></i></button>`;
-        return `<button type="button" onclick="pinPress('${k}')" class="${base}hover:bg-indigo-100 text-xl font-extrabold text-slate-900">${k}</button>`;
-      }).join('');
-      safeRenderIcons();
-    }
+    function pinRenderUser() {}
+    function pinRender() {}
+    function pinBuildPad() {}
     function pinMsg(txt, color) {
-      const el = document.getElementById('pinMsg');
-      if (el) { el.textContent = txt; el.className = `text-center text-xs font-bold mt-3 min-h-[18px] ${color || ''}`; }
       const uEl = document.getElementById('pinUserMsg');
       if (uEl) { uEl.textContent = txt; uEl.className = `text-center text-xs font-bold min-h-[16px] ${color || ''}`; }
     }
-    function pinReset() { pinVal = ''; pinBusy = false; pinRender(); pinMsg(''); }
-    function pinPress(d) { if (pinBusy || pinVal.length >= 6) return; pinVal += d; pinMsg(''); pinRender(); if (pinVal.length === 6) pinVerify(); }
-    function pinDel() { if (pinBusy) return; pinVal = pinVal.slice(0, -1); pinMsg(''); pinRender(); }
-    function pinShowUserForm(show) {
-      document.getElementById('pinView')?.classList.add('hidden');
+    function pinReset() { pinVal = ''; pinBusy = false; pinMsg(''); }
+    function pinPress() {}
+    function pinDel() {}
+    function pinShowUserForm() {
       document.getElementById('pinUserForm')?.classList.remove('hidden');
       pinMsg('', '');
       safeRenderIcons();
@@ -3562,22 +3635,23 @@
     function pinQuickSelectUser() { pinShowUserForm(true); }
     function pinSubmitUser(e) { if (e && e.preventDefault) e.preventDefault(); handleGoogleLoginClick(); }
     function pinFail(msg) {
-      pinRender('err'); pinMsg(msg, 'text-rose-600');
-      const d = document.getElementById('pinDots');
-      d?.classList.add('pin-shake');
-      setTimeout(() => { d?.classList.remove('pin-shake'); pinVal = ''; pinBusy = false; pinRender(); }, 650);
+      pinMsg(msg, 'text-rose-600');
+      pinVal = ''; pinBusy = false;
     }
     function pinSuccess(user) {
-      pinRender('ok'); pinMsg('PIN benar. Membuka aplikasi...', 'text-emerald-600');
+      pinMsg('Membuka aplikasi...', 'text-emerald-400');
       setTimeout(() => {
         currentUser = user;
-        try { localStorage.setItem('akio_last_user', user.username); } catch (err) {}
+        try {
+          localStorage.setItem('akio_last_user', user.username);
+          localStorage.setItem(SESSION_STORAGE_KEY, user.username);
+        } catch (err) {}
         document.getElementById('loginScreen')?.classList.add('hidden');
         document.getElementById('appShell')?.classList.remove('hidden');
         initAppAfterLogin();
         pinReset();
         showToast(`Selamat datang, ${user.fullName}`);
-      }, 300);
+      }, 250);
     }
     async function pinVerify() {
       const m = document.getElementById('pinUserMsg');
@@ -3591,23 +3665,36 @@
       document.getElementById('pinUserForm')?.classList.remove('hidden');
       pinMsg('', '');
     }
+    function toggleRegRoleFields() {
+      const role = document.getElementById('spgRegRoleSelect')?.value || 'SPG';
+      const isDrv = role === 'DRIVER';
+      document.getElementById('spgRegStoreGroup')?.classList.toggle('hidden', isDrv);
+      document.getElementById('spgRegDriverGroup')?.classList.toggle('hidden', !isDrv);
+      if (isDrv) {
+        const drvSel = document.getElementById('spgRegDriverSelect');
+        if (drvSel) drvSel.innerHTML = getAllDriverOptions().map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      }
+    }
     async function submitSpgRegistrationRequest(e) {
       e.preventDefault();
       if (!pendingSpgGoogleUser?.email) { cancelSpgRegistration(); return; }
+      const role = document.getElementById('spgRegRoleSelect')?.value || 'SPG';
       const fullName = (document.getElementById('spgRegNameInput')?.value || '').trim();
-      const storeNote = (document.getElementById('spgRegStoreNoteInput')?.value || '').trim();
+      const storeNote = role === 'SPG' ? (document.getElementById('spgRegStoreNoteInput')?.value || '').trim() : '';
+      const driverName = role === 'DRIVER' ? (document.getElementById('spgRegDriverSelect')?.value || '') : '';
       const msgEl = document.getElementById('spgRegMsg');
-      if (!fullName || !storeNote) {
-        if (msgEl) { msgEl.textContent = 'Nama lengkap dan toko yang akan ditempati wajib diisi.'; msgEl.className = 'text-center text-[11px] font-semibold text-rose-600'; }
+      if (!fullName || (role === 'SPG' && !storeNote) || (role === 'DRIVER' && !driverName)) {
+        if (msgEl) { msgEl.textContent = role === 'DRIVER' ? 'Nama lengkap dan nama armada/driver wajib dipilih.' : 'Nama lengkap dan toko yang akan ditempati wajib diisi.'; msgEl.className = 'text-center text-[11px] font-semibold text-rose-600'; }
         return;
       }
       if (msgEl) { msgEl.textContent = 'Mengirim pengajuan akses...'; msgEl.className = 'text-center text-[11px] font-semibold text-indigo-600'; }
       const reqPayload = {
         email: pendingSpgGoogleUser.email,
         fullName,
-        storeNote,
+        storeNote: role === 'DRIVER' ? `Driver: ${driverName}` : storeNote,
+        driverName,
         photoURL: pendingSpgGoogleUser.photoURL || '',
-        role: 'SPG',
+        role,
         status: 'PENDING',
         requestedAt: formatStampTimestamp(new Date())
       };
@@ -3649,6 +3736,7 @@
                 fullName: allowed.fullName || gUser?.displayName || uname,
                 email,
                 role: allowed.role || 'SPG',
+                driverName: allowed.driverName || '',
                 areaScope: allowed.areaScope || 'ALL',
                 storeId: allowed.storeId || 'ALL'
               };
@@ -3669,6 +3757,9 @@
           document.getElementById('spgRegEmailLabel').textContent = email;
           document.getElementById('spgRegNameInput').value = pendingSpgGoogleUser.displayName;
           document.getElementById('spgRegStoreNoteInput').value = '';
+          const roleRegSel = document.getElementById('spgRegRoleSelect');
+          if (roleRegSel) roleRegSel.value = 'SPG';
+          toggleRegRoleFields();
           const dl = document.getElementById('spgRegStoresDatalist');
           if (dl) {
             dl.innerHTML = (state.stores || []).filter(st => st.id !== 'WH-PUSAT').map(st => `<option value="${escapeHtml(st.name)}"></option>`).join('');
@@ -3697,6 +3788,7 @@
         ADMIN: 'bg-indigo-900 text-sky-200',
         SPV: 'bg-emerald-900 text-emerald-200',
         WAREHOUSE_BLESINDO: 'bg-amber-900 text-amber-200',
+        DRIVER: 'bg-emerald-600 text-white',
         SPG: 'bg-sky-900 text-white'
       };
       roleBadge.className = `px-2 py-0.5 rounded-md ${roleColors[currentUser.role] || 'bg-slate-900 text-amber-300'} text-[9.5px] font-extrabold uppercase tracking-wider shrink-0`;
@@ -3712,9 +3804,11 @@
       const customBadge = document.getElementById('headerCustomRbacBadge');
       customBadge?.classList.toggle('hidden', !state.userRbacOverrides?.[currentUser.username]);
 
-      const storeLabel = currentUser.role === 'SPG' && currentUser.storeId && currentUser.storeId !== 'ALL'
-        ? getLocationLabel(currentUser.storeId)
-        : getLocationLabel('ALL');
+      const storeLabel = isDriverUser(currentUser)
+        ? `Armada: ${currentUser.driverName || currentUser.fullName}`
+        : (currentUser.role === 'SPG' && currentUser.storeId && currentUser.storeId !== 'ALL'
+          ? getLocationLabel(currentUser.storeId)
+          : getLocationLabel('ALL'));
       document.getElementById('headerStoreBadge').textContent = storeLabel;
 
       const tdy = todayISO();
@@ -3735,12 +3829,22 @@
       populateRegionDropdowns();
 
       const allowedTabs = MENU_PERMISSION_SCHEMA.map(m => m.menuId).filter(id => hasMenuAccess(id));
-      const nextTab = allowedTabs.includes(activeTab) ? activeTab : (allowedTabs[0] || 'inventory');
-      switchTab(nextTab);
+      const defaultTabForRole = isDriverUser(currentUser) && allowedTabs.includes('tracking')
+        ? 'tracking'
+        : (allowedTabs.includes(activeTab) ? activeTab : (allowedTabs[0] || 'inventory'));
+      switchTab(defaultTabForRole);
       updateSyncStatusUI(fbConnectionStatus);
       updateNavBadges();
       safeRenderIcons();
       startRealtimeEngine();
+      checkDriverPermissionStatus();
+      const autoChk = document.getElementById('driverAutoShareToggle');
+      if (autoChk) autoChk.checked = getDriverAutoSharePref();
+      if (isDriverUser(currentUser) && hasFeatureAccess('tracking.share') && getDriverAutoSharePref()) {
+        setTimeout(() => startDriverGpsSharing(true), 450);
+      } else {
+        updateDriverLiveBanner(false);
+      }
       if (isSuperAdminUser(currentUser) && typeof window.startUserRequestsListener === 'function') {
         window.startUserRequestsListener(readFirebaseConfigInput(), (reqs) => {
           pendingUserRequests = Array.isArray(reqs) ? reqs.filter(r => r.status === 'PENDING') : [];
@@ -3819,7 +3923,9 @@
     }
 
     function handleLogout() {
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (err) {}
       stopDriverGpsSharing(true);
+      updateDriverLiveBanner(false);
       if (typeof window.startFirebaseMetaListener === 'function' && isFirebaseRealtimeEnabled()) {
         window.startFirebaseMetaListener(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {});
       } else if (typeof window.stopFirebaseRealtimeListeners === 'function') {
@@ -4362,7 +4468,9 @@
       const end = document.getElementById('shipmentEndDate')?.value || '';
       const items = [];
 
+      const myDrv = isDriverUser() ? String(currentUser?.driverName || '').trim().toLowerCase() : '';
       (state.requests || []).filter(r => r.status === 'APPROVED' && isStoreAllowedForUser(r.storeId)).forEach(r => {
+        if (myDrv && String(r.driverName || '').trim().toLowerCase() !== myDrv) return;
         if (storeF !== 'ALL' && String(r.storeId) !== String(storeF)) return;
         const d = r.shippingDate || r.date;
         if (start && d < start) return;
@@ -4371,6 +4479,7 @@
       });
 
       (state.transfers || []).filter(t => t.status === 'APPROVED' && isTransferVisibleForUser(t)).forEach(t => {
+        if (myDrv && String(t.driverName || '').trim().toLowerCase() !== myDrv) return;
         if (storeF !== 'ALL' && String(t.toStoreId) !== String(storeF) && String(t.fromStoreId) !== String(storeF)) return;
         const d = t.shippingDate || t.date;
         if (start && d < start) return;
@@ -4672,8 +4781,18 @@
       const shareDriverSel = document.getElementById('trackDriverNameSelect');
       if (shareDriverSel) {
         const prev = shareDriverSel.value;
-        shareDriverSel.innerHTML = driverOpts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-        if (prev && [...shareDriverSel.options].some(o => o.value === prev)) shareDriverSel.value = prev;
+        const opts = [...driverOpts];
+        if (isDriverUser() && currentUser?.driverName && !opts.includes(currentUser.driverName)) opts.unshift(currentUser.driverName);
+        shareDriverSel.innerHTML = opts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        if (isDriverUser() && currentUser?.driverName) {
+          shareDriverSel.value = currentUser.driverName;
+          shareDriverSel.disabled = true;
+          shareDriverSel.classList.add('bg-emerald-50', 'text-emerald-950', 'cursor-not-allowed');
+        } else {
+          shareDriverSel.disabled = false;
+          shareDriverSel.classList.remove('bg-emerald-50', 'text-emerald-950', 'cursor-not-allowed');
+          if (prev && [...shareDriverSel.options].some(o => o.value === prev)) shareDriverSel.value = prev;
+        }
       }
       const filterDriverSel = document.getElementById('trackFilterDriver');
       if (filterDriverSel) {
@@ -4780,7 +4899,7 @@
           const popupHtml = `
             <div style="min-width:210px;line-height:1.45;">
               <p style="font-weight:800;font-size:13px;color:#0b2545;margin:0 0 2px;">${escapeHtml(loc.driverName || id)}</p>
-              <p style="font-size:10.5px;color:#64748b;margin:0 0 6px;">${online ? '🟢 Online' : '⚪ Offline'} • ${escapeHtml(stMeta.label)}</p>
+              <p style="font-size:10.5px;color:#64748b;margin:0 0 6px;">${online ? (loc.appState === 'BACKGROUND' ? '🟡 Latar Belakang' : '🟢 Online (Aktif)') : '⚪ Offline'} • ${escapeHtml(stMeta.label)}</p>
               ${loc.vehiclePlate ? `<p style="font-size:11px;margin:2px 0;"><strong>Armada:</strong> ${escapeHtml(loc.vehiclePlate)}</p>` : ''}
               ${loc.activeDocId ? `<p style="font-size:11px;margin:2px 0;"><strong>Dokumen:</strong> ${escapeHtml(loc.activeDocId)}${loc.destinationName ? ` → ${escapeHtml(loc.destinationName)}` : ''}</p>` : ''}
               ${loc.note ? `<p style="font-size:11px;margin:2px 0;"><strong>Catatan:</strong> ${escapeHtml(loc.note)}</p>` : ''}
@@ -4831,7 +4950,7 @@
                       <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(loc.driverName)}</p>
                       <span class="px-2 py-0.5 rounded-md border text-[9.5px] font-extrabold ${stMeta.cls}">${escapeHtml(stMeta.label)}</span>
                     </div>
-                    <p class="text-[10.5px] text-slate-500 mt-0.5">${loc.vehiclePlate ? escapeHtml(loc.vehiclePlate) + ' • ' : ''}${online ? 'Online' : 'Offline'} (${formatRelativeTimeId(loc.updatedAtMs)})</p>
+                    <p class="text-[10.5px] text-slate-500 mt-0.5">${loc.vehiclePlate ? escapeHtml(loc.vehiclePlate) + ' • ' : ''}${online ? (loc.appState === 'BACKGROUND' ? 'Latar Belakang' : 'Online') : 'Offline'} (${formatRelativeTimeId(loc.updatedAtMs)})</p>
                   </div>
                   <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml((loc.updatedAt || '').slice(11, 16) || '-')}</span>
                 </div>
@@ -4879,7 +4998,7 @@
     }
 
     function buildDriverLocationPayload(lat, lng, extras = {}) {
-      const driverName = document.getElementById('trackDriverNameSelect')?.value || currentUser?.fullName || 'Driver Bondall';
+      const driverName = (isDriverUser() && currentUser?.driverName) ? currentUser.driverName : (document.getElementById('trackDriverNameSelect')?.value || currentUser?.fullName || 'Driver Bondall');
       const activeDocId = document.getElementById('trackActiveDocSelect')?.value || '';
       let destinationName = '';
       if (activeDocId) {
@@ -4901,6 +5020,8 @@
         accuracy: extras.accuracy != null ? Math.round(Number(extras.accuracy)) : null,
         speedKmh: extras.speed != null && Number.isFinite(Number(extras.speed)) ? Math.round(Number(extras.speed) * 3.6) : null,
         note: extras.note || '',
+        appState: extras.appState || (document.hidden ? 'BACKGROUND' : 'ACTIVE'),
+        autoShare: getDriverAutoSharePref(),
         updatedAt: formatStampTimestamp(now),
         updatedAtMs: now.getTime(),
         updatedBy: currentUser?.fullName || currentUser?.username || driverName
@@ -4944,44 +5065,193 @@
       safeRenderIcons();
     }
 
-    function toggleDriverGpsSharing() {
-      if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk membagikan lokasi GPS driver.')) return;
-      if (trackingWatchId !== null) {
-        stopDriverGpsSharing();
+    async function acquireDriverWakeLock() {
+      if (!('wakeLock' in navigator) || trackingWakeLock) return;
+      try {
+        trackingWakeLock = await navigator.wakeLock.request('screen');
+        trackingWakeLock.addEventListener('release', () => {
+          trackingWakeLock = null;
+          updateDriverLiveBanner(trackingWatchId !== null);
+        });
+        updateDriverLiveBanner(trackingWatchId !== null);
+      } catch (e) {}
+    }
+
+    function releaseDriverWakeLock() {
+      if (trackingWakeLock) {
+        try { trackingWakeLock.release(); } catch (e) {}
+        trackingWakeLock = null;
+      }
+    }
+
+    function updateDriverPermissionBadge(stateVal) {
+      const el = document.getElementById('driverPermissionStateBadge');
+      if (!el) return;
+      if (stateVal === 'granted') {
+        el.textContent = 'Izin: Diizinkan Otomatis';
+        el.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider';
+      } else if (stateVal === 'denied') {
+        el.textContent = 'Izin: Diblokir Browser';
+        el.className = 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider';
+      } else if (stateVal === 'prompt') {
+        el.textContent = 'Izin: Tap Izinkan 1×';
+        el.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider';
+      } else {
+        el.textContent = 'Izin: GPS Standar';
+        el.className = 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider';
+      }
+    }
+
+    async function checkDriverPermissionStatus() {
+      if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
+        updateDriverPermissionBadge('unknown');
         return;
       }
+      try {
+        trackingPermissionStatus = await navigator.permissions.query({ name: 'geolocation' });
+        updateDriverPermissionBadge(trackingPermissionStatus.state);
+        trackingPermissionStatus.onchange = () => {
+          updateDriverPermissionBadge(trackingPermissionStatus.state);
+          if (trackingPermissionStatus.state === 'granted' && isDriverUser() && getDriverAutoSharePref() && trackingWatchId === null) {
+            startDriverGpsSharing(true);
+          }
+        };
+      } catch (e) {
+        updateDriverPermissionBadge('unknown');
+      }
+    }
+
+    function updateDriverLiveBanner(active, lastPayload = null) {
+      const banner = document.getElementById('driverLiveGpsBanner');
+      if (!banner) return;
+      const showBanner = Boolean(currentUser && (active || isDriverUser()));
+      banner.classList.toggle('hidden', !showBanner);
+      if (!showBanner) return;
+      const dot = document.getElementById('driverBannerDot');
+      const txt = document.getElementById('driverBannerText');
+      const wake = document.getElementById('driverBannerWakeBadge');
+      const btn = document.getElementById('driverBannerToggleBtn');
+      const dName = (isDriverUser() && currentUser?.driverName) ? currentUser.driverName : (document.getElementById('trackDriverNameSelect')?.value || 'Driver');
+      if (dot) dot.className = active ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0' : 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+      if (txt) {
+        if (active && lastPayload) {
+          txt.textContent = `GPS Live: ${dName} • ${lastPayload.lat.toFixed(4)}, ${lastPayload.lng.toFixed(4)} (${(lastPayload.updatedAt || '').slice(11, 16)})`;
+        } else if (active) {
+          txt.textContent = `GPS Live Aktif: ${dName} — mengunci sinyal lokasi...`;
+        } else {
+          txt.textContent = `GPS Live Dijeda: ${dName} — tekan Aktifkan untuk membagikan posisi realtime.`;
+        }
+      }
+      if (wake) wake.classList.toggle('hidden', !trackingWakeLock);
+      if (btn) {
+        btn.textContent = active ? 'Jeda GPS' : 'Aktifkan GPS';
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px]'
+          : 'px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px]';
+      }
+    }
+
+    function startDriverGpsSharing(isAuto = false) {
+      if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk membagikan lokasi GPS driver.')) return;
       if (!navigator.geolocation) {
-        showToast('Perangkat/browser ini tidak mendukung GPS. Gunakan Input Koordinat Manual.', 'warn');
+        if (!isAuto) showToast('Perangkat/browser ini tidak mendukung GPS. Gunakan Input Koordinat Manual.', 'warn');
+        updateDriverLiveBanner(false);
         return;
+      }
+      if (trackingWatchId !== null) {
+        try { navigator.geolocation.clearWatch(trackingWatchId); } catch (e) {}
+        trackingWatchId = null;
+      }
+      if (trackingHeartbeatTimer) {
+        clearInterval(trackingHeartbeatTimer);
+        trackingHeartbeatTimer = null;
       }
       updateDriverShareUi(true);
-      showToast('Pelacakan GPS driver diaktifkan.');
-      trackingWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          const nowMs = Date.now();
-          if (nowMs - trackingLastSentAtMs < 10000) return; // throttle 10 detik
-          trackingLastSentAtMs = nowMs;
-          const payload = buildDriverLocationPayload(pos.coords.latitude, pos.coords.longitude, {
-            accuracy: pos.coords.accuracy,
-            speed: pos.coords.speed
-          });
-          saveAndSyncDriverLocation(payload, false);
-        },
-        (err) => {
-          showToast(`GPS tidak dapat diakses (${err.message || 'izin ditolak'}). Gunakan Input Koordinat Manual.`, 'warn');
+      updateDriverLiveBanner(true);
+      acquireDriverWakeLock();
+      if (!isAuto) showToast('Pelacakan GPS live diaktifkan.');
+
+      const handlePos = (pos, forceSend = false) => {
+        const nowMs = Date.now();
+        trackingLastCoords = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          speed: pos.coords.speed
+        };
+        if (!forceSend && nowMs - trackingLastSentAtMs < 10000) return;
+        trackingLastSentAtMs = nowMs;
+        const payload = buildDriverLocationPayload(pos.coords.latitude, pos.coords.longitude, {
+          accuracy: pos.coords.accuracy,
+          speed: pos.coords.speed,
+          appState: document.hidden ? 'BACKGROUND' : 'ACTIVE'
+        });
+        saveAndSyncDriverLocation(payload, false);
+        updateDriverLiveBanner(true, payload);
+        updateDriverPermissionBadge('granted');
+      };
+
+      const handleErr = (err) => {
+        if (err && err.code === 1) {
+          updateDriverPermissionBadge('denied');
+          showToast('Izin lokasi ditolak. Buka pengaturan browser → Izin Situs → Lokasi → Izinkan.', 'warn');
           stopDriverGpsSharing(true);
-        },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        } else if (!isAuto) {
+          showToast(`GPS belum tersedia (${err.message || 'sinyal lemah'}).`, 'warn');
+        }
+      };
+
+      navigator.geolocation.getCurrentPosition((pos) => handlePos(pos, true), handleErr, {
+        enableHighAccuracy: true, maximumAge: 5000, timeout: 20000
+      });
+      trackingWatchId = navigator.geolocation.watchPosition(
+        (pos) => handlePos(pos, false),
+        handleErr,
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
       );
+      trackingHeartbeatTimer = setInterval(() => {
+        if (!currentUser || !hasFeatureAccess('tracking.share')) return;
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => handlePos(pos, true),
+            () => {
+              if (trackingLastCoords) {
+                const payload = buildDriverLocationPayload(trackingLastCoords.latitude, trackingLastCoords.longitude, {
+                  accuracy: trackingLastCoords.accuracy,
+                  speed: trackingLastCoords.speed,
+                  appState: document.hidden ? 'BACKGROUND' : 'ACTIVE'
+                });
+                saveAndSyncDriverLocation(payload, false);
+                updateDriverLiveBanner(true, payload);
+              }
+            },
+            { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+          );
+        }
+      }, 20000);
+    }
+
+    function toggleDriverGpsSharing() {
+      if (trackingWatchId !== null) {
+        stopDriverGpsSharing(false);
+        return;
+      }
+      startDriverGpsSharing(false);
     }
 
     function stopDriverGpsSharing(silent = false) {
       if (trackingWatchId !== null && navigator.geolocation) {
         try { navigator.geolocation.clearWatch(trackingWatchId); } catch (e) {}
       }
+      if (trackingHeartbeatTimer) {
+        clearInterval(trackingHeartbeatTimer);
+        trackingHeartbeatTimer = null;
+      }
+      releaseDriverWakeLock();
       trackingWatchId = null;
       trackingLastSentAtMs = 0;
       updateDriverShareUi(false);
+      updateDriverLiveBanner(false);
       if (!silent) showToast('Berbagi lokasi GPS dihentikan.');
     }
 
@@ -6249,7 +6519,16 @@
     function toggleUserStoreSelect() {
       const role = document.getElementById('masterUserRole')?.value || 'SPG';
       document.getElementById('masterUserStoreGroup')?.classList.toggle('hidden', role !== 'SPG');
-      document.getElementById('masterUserAreaGroup')?.classList.toggle('hidden', role === 'SPG');
+      document.getElementById('masterUserDriverGroup')?.classList.toggle('hidden', role !== 'DRIVER');
+      document.getElementById('masterUserAreaGroup')?.classList.toggle('hidden', role === 'SPG' || role === 'DRIVER');
+      if (role === 'DRIVER') {
+        const drvSel = document.getElementById('masterUserDriverName');
+        if (drvSel) {
+          const prev = drvSel.value;
+          drvSel.innerHTML = getAllDriverOptions().map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+          if (prev && [...drvSel.options].some(o => o.value === prev)) drvSel.value = prev;
+        }
+      }
     }
     function renderPendingUserRequests() {
       const box = document.getElementById('pendingUserRequestsBox');
@@ -6274,15 +6553,20 @@
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <select id="approveRoleSel_${i}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold bg-slate-50">
-              <option value="SPG">SPG Toko</option>
-              <option value="SPV">Supervisor (SPV)</option>
-              <option value="ADMIN">Admin Wilayah</option>
-              <option value="WAREHOUSE_BLESINDO">Warehouse Blesindo</option>
-              <option value="SUPERADMIN">Super Admin</option>
+              <option value="SPG" ${r.role === 'SPG' ? 'selected' : ''}>SPG Toko</option>
+              <option value="DRIVER" ${r.role === 'DRIVER' ? 'selected' : ''}>Driver / Kurir</option>
+              <option value="SPV" ${r.role === 'SPV' ? 'selected' : ''}>Supervisor (SPV)</option>
+              <option value="ADMIN" ${r.role === 'ADMIN' ? 'selected' : ''}>Admin Wilayah</option>
+              <option value="WAREHOUSE_BLESINDO" ${r.role === 'WAREHOUSE_BLESINDO' ? 'selected' : ''}>Warehouse Blesindo</option>
+              <option value="SUPERADMIN" ${r.role === 'SUPERADMIN' ? 'selected' : ''}>Super Admin</option>
             </select>
             <select id="approveStoreSel_${i}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50">
               <option value="ALL">Semua Toko / Belum Ditentukan</option>
               ${storeOptions}
+            </select>
+            <select id="approveDriverSel_${i}" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 text-[11px] font-semibold bg-emerald-50/70">
+              <option value="">-- Driver (jika Driver) --</option>
+              ${getAllDriverOptions().map(d => `<option value="${escapeHtml(d)}" ${r.driverName === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
             </select>
             <div class="flex gap-1.5 shrink-0">
               <button type="button" onclick="approveUserRequest('${escapeHtml(r.email)}', ${i})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px]">Setujui</button>
@@ -6298,6 +6582,7 @@
       if (!req) return;
       const selectedRole = document.getElementById(`approveRoleSel_${idx}`)?.value || 'SPG';
       const storeId = selectedRole === 'SPG' ? (document.getElementById(`approveStoreSel_${idx}`)?.value || 'ALL') : 'ALL';
+      const driverName = selectedRole === 'DRIVER' ? (document.getElementById(`approveDriverSel_${idx}`)?.value || req.driverName || req.fullName || '') : '';
       const baseUname = String(email).split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '_');
       let uname = baseUname;
       let counter = 1;
@@ -6310,6 +6595,7 @@
         fullName: req.fullName || baseUname,
         email: String(email).toLowerCase(),
         role: selectedRole,
+        driverName,
         areaScope: 'ALL',
         storeId
       };
@@ -6361,7 +6647,7 @@
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <p class="font-extrabold text-slate-900 truncate">${escapeHtml(u.fullName)}</p>
-            <p class="text-[10.5px] font-mono text-slate-500">@${escapeHtml(u.username)} • ${escapeHtml(u.role === 'WAREHOUSE_BLESINDO' ? 'Warehouse Blesindo' : u.role)}${u.email ? ` • ${escapeHtml(u.email)}` : ''}</p>
+            <p class="text-[10.5px] font-mono text-slate-500">@${escapeHtml(u.username)} • ${escapeHtml(u.role === 'WAREHOUSE_BLESINDO' ? 'Warehouse Blesindo' : u.role)}${u.driverName ? ` (${escapeHtml(u.driverName)})` : ''}${u.email ? ` • ${escapeHtml(u.email)}` : ''}</p>
           </div>
           <div class="flex gap-1 shrink-0">
             <button type="button" onclick="editMasterUser('${escapeHtml(u.username)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold text-[10.5px]">Edit</button>
@@ -6382,6 +6668,9 @@
       document.getElementById('masterUserAreaScope').value = u.areaScope || 'ALL';
       document.getElementById('masterUserStoreId').value = u.storeId || 'ALL';
       toggleUserStoreSelect();
+      if (u.role === 'DRIVER' && document.getElementById('masterUserDriverName') && u.driverName) {
+        document.getElementById('masterUserDriverName').value = u.driverName;
+      }
     }
     async function handleSaveUser() {
       if (!guardFeature('master.users.manage')) return;
@@ -6391,15 +6680,16 @@
       const role = document.getElementById('masterUserRole')?.value || 'SPG';
       const pin = (document.getElementById('masterUserPassword')?.value || '').trim();
       const email = (document.getElementById('masterUserEmail')?.value || '').trim().toLowerCase();
-      const areaScope = role === 'SPG' ? 'ALL' : (document.getElementById('masterUserAreaScope')?.value || 'ALL');
+      const areaScope = (role === 'SPG' || role === 'DRIVER') ? 'ALL' : (document.getElementById('masterUserAreaScope')?.value || 'ALL');
       const storeId = role === 'SPG' ? (document.getElementById('masterUserStoreId')?.value || 'ALL') : 'ALL';
+      const driverName = role === 'DRIVER' ? (document.getElementById('masterUserDriverName')?.value || fullName) : '';
       const existing = (state.users || []).find(u => u.username === username);
       if (existing) {
-        Object.assign(existing, { fullName, role, email, areaScope, storeId });
+        Object.assign(existing, { fullName, role, email, areaScope, storeId, driverName });
         if (pin && /^\d{6}$/.test(pin)) { existing.pin = pin; existing.pinHash = await sha256Hex(pin); }
       } else {
         const finalPin = /^\d{6}$/.test(pin) ? pin : '123456';
-        state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope });
+        state.users.push({ username, email, pin: finalPin, pinHash: await sha256Hex(finalPin), fullName, role, storeId, areaScope, driverName });
       }
       document.getElementById('masterUserEditUsername').value = '';
       document.getElementById('masterUserFullname').value = '';
@@ -6806,9 +7096,30 @@
       if (fbChk) fbChk.checked = isFirebaseRealtimeEnabled();
       window.addEventListener('online', () => { if (isFirebaseRealtimeEnabled()) { updateSyncStatusUI('SYNCING'); startRealtimeEngine(); } });
       window.addEventListener('offline', () => updateSyncStatusUI('OFFLINE', 'Tidak ada koneksi internet'));
+      const pushLastKnownBackgroundState = (appState) => {
+        if (!currentUser || !trackingLastCoords || !hasFeatureAccess('tracking.share')) return;
+        const payload = buildDriverLocationPayload(trackingLastCoords.latitude, trackingLastCoords.longitude, {
+          accuracy: trackingLastCoords.accuracy,
+          speed: trackingLastCoords.speed,
+          appState
+        });
+        saveAndSyncDriverLocation(payload, false);
+      };
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && currentUser && isFirebaseRealtimeEnabled()) startRealtimeEngine();
+        if (document.hidden) {
+          pushLastKnownBackgroundState('BACKGROUND');
+        } else if (currentUser) {
+          if (isFirebaseRealtimeEnabled()) startRealtimeEngine();
+          if (isDriverUser(currentUser) && hasFeatureAccess('tracking.share') && getDriverAutoSharePref()) {
+            startDriverGpsSharing(true);
+          } else if (trackingWatchId !== null) {
+            acquireDriverWakeLock();
+            pushLastKnownBackgroundState('ACTIVE');
+          }
+        }
       });
+      window.addEventListener('pagehide', () => pushLastKnownBackgroundState('BACKGROUND'));
+      window.addEventListener('beforeunload', () => pushLastKnownBackgroundState('BACKGROUND'));
 
       const invSearch = document.getElementById('inventorySearchInput');
       if (invSearch) invSearch.oninput = debounce(() => renderInventoryTab(), 250);
@@ -6822,6 +7133,19 @@
       toggleUserStoreSelect();
       updateSyncStatusUI(fbConnectionStatus);
       safeRenderIcons();
+
+      try {
+        const savedSessionUname = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (savedSessionUname) {
+          const restoredUser = pinFindUser(savedSessionUname);
+          if (restoredUser) {
+            currentUser = restoredUser;
+            document.getElementById('loginScreen')?.classList.add('hidden');
+            document.getElementById('appShell')?.classList.remove('hidden');
+            initAppAfterLogin();
+          }
+        }
+      } catch (e) {}
 
       const card3d = document.getElementById('loginCard3D');
       const stage3d = document.getElementById('loginScreen');
