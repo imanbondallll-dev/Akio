@@ -3967,6 +3967,10 @@
       closeDirectCamera();
       currentUser = null;
       saleCart = []; coDraftItems = []; transferDraftItems = []; pulloutDraftItems = []; stockDraftItems = [];
+      if (typeof window.resetSuperAdminAi === 'function') window.resetSuperAdminAi();
+      document.getElementById('saAiDrawer')?.classList.add('hidden');
+      document.getElementById('saAiFab')?.classList.add('hidden');
+      document.getElementById('sidebarAiAgentBtn')?.classList.add('hidden');
       document.getElementById('appShell')?.classList.add('hidden');
       document.getElementById('loginScreen')?.classList.remove('hidden');
       pinReset();
@@ -8212,6 +8216,26 @@
         saAiProcessQuery(text);
         return false;
       };
+
+      window.resetSuperAdminAi = function () {
+        saAiInitialized = false;
+        saAiLastBriefingText = '';
+        const box = document.getElementById('saAiMessages');
+        if (box) box.innerHTML = '';
+        document.getElementById('saAiDrawer')?.classList.add('hidden');
+        document.getElementById('saAiFab')?.classList.add('hidden');
+        document.getElementById('sidebarAiAgentBtn')?.classList.add('hidden');
+        window.updateSuperAdminAiBadge();
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const drawer = document.getElementById('saAiDrawer');
+          if (drawer && !drawer.classList.contains('hidden')) {
+            drawer.classList.add('hidden');
+          }
+        }
+      });
     })();
   </script>
 
