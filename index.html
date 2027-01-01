@@ -436,7 +436,7 @@
             <span id="driverBannerText" class="font-bold truncate">GPS Live Driver Aktif — menunggu koordinat...</span>
             <span id="driverBannerWakeBadge" class="hidden px-2 py-0.5 rounded-md bg-emerald-800/80 text-emerald-200 text-[9.5px] font-extrabold shrink-0">Layar Aktif</span>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div id="driverBannerAdminControls" class="hidden flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="sendDriverGpsOnce()" class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-[10px]">Update</button>
             <button type="button" id="driverBannerToggleBtn" onclick="toggleDriverGpsSharing()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px]">Jeda GPS</button>
           </div>
@@ -742,7 +742,7 @@
 
         <!-- 3C. TAB LACAK DRIVER (LIVE GPS) -->
         <section id="tab-tracking" class="tab-section hidden space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-slate-200/80">
+          <div id="trackingHeaderBar" class="hidden flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-slate-200/80">
             <div>
               <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 mb-0.5">Live Fleet GPS Tracking</p>
               <h3 class="text-2xl font-editorial text-slate-950 tracking-tight leading-tight">Lacak Posisi <span class="italic text-emerald-700">Driver Pengantar</span></h3>
@@ -781,10 +781,13 @@
                 <p class="font-extrabold text-emerald-900">Pelacakan Otomatis Saat Login &amp; Kembali ke Aplikasi</p>
                 <p class="text-slate-600 leading-relaxed">Saat pertama login sebagai <strong>Driver</strong>, izinkan lokasi di browser (pilih <em>Izinkan saat mengunjungi situs</em>). Aplikasi akan otomatis menyalakan GPS, menjaga layar tetap aktif (Wake Lock), dan mengirim heartbeat tiap 20 detik. Jika Anda berpindah aplikasi, posisi terakhir tetap tampil realtime dan GPS langsung melanjutkan saat aplikasi dibuka kembali.</p>
               </div>
-              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold cursor-pointer shrink-0 select-none">
+              <label id="driverAutoShareToggleWrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold cursor-pointer shrink-0 select-none">
                 <input type="checkbox" id="driverAutoShareToggle" checked onchange="handleDriverAutoShareToggle(this.checked)" class="w-4 h-4 rounded text-emerald-600" />
                 <span>Auto-GPS Login</span>
               </label>
+              <span id="driverAutoShareLockedBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-[10.5px] shrink-0">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i><span>GPS Terkunci Otomatis</span>
+              </span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -812,12 +815,12 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
+              <div id="driverGpsAdminButtons" class="hidden flex flex-wrap items-center gap-2">
                 <button type="button" id="btnToggleDriverGps" onclick="toggleDriverGpsSharing()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition">
                   <i data-lucide="radio" class="w-4 h-4"></i>
                   <span>Mulai Bagikan GPS Live</span>
                 </button>
-                <button type="button" onclick="sendDriverGpsOnce()" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition">
+                <button type="button" id="btnSendDriverGpsOnce" onclick="sendDriverGpsOnce()" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition">
                   <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-600"></i>
                   <span>Kirim Posisi Sekarang</span>
                 </button>
@@ -825,8 +828,8 @@
               <p id="driverGpsLiveInfo" class="text-[11px] font-mono text-slate-500">Belum ada koordinat dikirim.</p>
             </div>
 
-            <details class="text-[11px] text-slate-600 bg-white/80 border border-slate-200/80 rounded-2xl px-3.5 py-2.5">
-              <summary class="font-bold text-slate-700 cursor-pointer select-none">Input Koordinat Manual (Cadangan jika GPS browser diblokir / uji coba)</summary>
+            <details id="manualDriverLocationDetails" class="hidden text-[11px] text-slate-600 bg-white/80 border border-slate-200/80 rounded-2xl px-3.5 py-2.5">
+              <summary class="font-bold text-slate-700 cursor-pointer select-none">Input Koordinat Manual (Khusus Super Admin)</summary>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-3 items-end">
                 <div>
                   <label for="manualDriverLat" class="text-[10.5px] font-bold text-slate-600">Latitude</label>
@@ -2705,12 +2708,19 @@
       return Boolean(user && String(user.role || '').toUpperCase() === 'DRIVER');
     }
     function getDriverAutoSharePref() {
+      if (isDriverUser() && !isSuperAdminUser()) return true;
       try {
         const val = localStorage.getItem(DRIVER_AUTO_SHARE_KEY);
         return val === null ? true : val === '1';
       } catch (e) { return true; }
     }
     function handleDriverAutoShareToggle(checked) {
+      if (!isSuperAdminUser(currentUser)) {
+        const chk = document.getElementById('driverAutoShareToggle');
+        if (chk) chk.checked = true;
+        showToast('Pengaturan Auto-GPS Login dikunci otomatis dan hanya dapat diubah oleh Super Admin.', 'warn');
+        return;
+      }
       try { localStorage.setItem(DRIVER_AUTO_SHARE_KEY, checked ? '1' : '0'); } catch (e) {}
       if (checked && isDriverUser() && trackingWatchId === null) {
         startDriverGpsSharing(true);
@@ -3878,6 +3888,14 @@
 
       toggleCard('salesCreateCard', 'sales.create');
       toggleCard('driverShareCard', 'tracking.share');
+      const isSA = isSuperAdminUser(currentUser);
+      document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', isSA);
+      document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
+      document.getElementById('trackingHeaderBar')?.classList.toggle('hidden', !isSA);
+      if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
+      document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
+      document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
       const showCoCreate = canCreateSubmission && hasFeatureAccess('requests.create');
       const showTransferCreate = canCreateSubmission && hasFeatureAccess('transfers.create');
       const showPulloutCreate = canCreateSubmission && hasFeatureAccess('pullouts.create');
@@ -3924,7 +3942,7 @@
 
     function handleLogout() {
       try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (err) {}
-      stopDriverGpsSharing(true);
+      stopDriverGpsSharing(true, true);
       updateDriverLiveBanner(false);
       if (typeof window.startFirebaseMetaListener === 'function' && isFirebaseRealtimeEnabled()) {
         window.startFirebaseMetaListener(readFirebaseConfigInput(), handleRealtimeBatchChange).catch(() => {});
@@ -4867,6 +4885,14 @@
 
     function renderTrackingTab() {
       populateTrackingDropdowns();
+      const isSA = isSuperAdminUser(currentUser);
+      document.getElementById('driverAutoShareToggleWrap')?.classList.toggle('hidden', !isSA);
+      document.getElementById('driverAutoShareLockedBadge')?.classList.toggle('hidden', isSA);
+      document.getElementById('driverGpsAdminButtons')?.classList.toggle('hidden', !isSA);
+      document.getElementById('trackingHeaderBar')?.classList.toggle('hidden', !isSA);
+      if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
+      document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
+      document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
       const allLocs = state.driverLocations || [];
       const onlineCount = allLocs.filter(isDriverOnline).length;
       const badge = document.getElementById('trackingOnlineCountBadge');
@@ -5124,7 +5150,7 @@
     function updateDriverLiveBanner(active, lastPayload = null) {
       const banner = document.getElementById('driverLiveGpsBanner');
       if (!banner) return;
-      const showBanner = Boolean(currentUser && (active || isDriverUser()));
+      const showBanner = Boolean(currentUser && isSuperAdminUser(currentUser) && (active || isDriverUser()));
       banner.classList.toggle('hidden', !showBanner);
       if (!showBanner) return;
       const dot = document.getElementById('driverBannerDot');
@@ -5195,7 +5221,7 @@
         if (err && err.code === 1) {
           updateDriverPermissionBadge('denied');
           showToast('Izin lokasi ditolak. Buka pengaturan browser → Izin Situs → Lokasi → Izinkan.', 'warn');
-          stopDriverGpsSharing(true);
+          stopDriverGpsSharing(true, true);
         } else if (!isAuto) {
           showToast(`GPS belum tersedia (${err.message || 'sinyal lemah'}).`, 'warn');
         }
@@ -5232,14 +5258,23 @@
     }
 
     function toggleDriverGpsSharing() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Kontrol Mulai/Hentikan GPS dikunci otomatis (khusus Super Admin).', 'warn');
+        if (isDriverUser() && trackingWatchId === null) startDriverGpsSharing(true);
+        return;
+      }
       if (trackingWatchId !== null) {
-        stopDriverGpsSharing(false);
+        stopDriverGpsSharing(false, true);
         return;
       }
       startDriverGpsSharing(false);
     }
 
-    function stopDriverGpsSharing(silent = false) {
+    function stopDriverGpsSharing(silent = false, force = false) {
+      if (!force && !isSuperAdminUser(currentUser)) {
+        if (!silent) showToast('GPS Live terkunci aktif dan hanya dapat dihentikan oleh Super Admin.', 'warn');
+        return;
+      }
       if (trackingWatchId !== null && navigator.geolocation) {
         try { navigator.geolocation.clearWatch(trackingWatchId); } catch (e) {}
       }
@@ -5256,6 +5291,10 @@
     }
 
     function sendDriverGpsOnce() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Tombol Kirim Posisi Sekarang hanya dapat digunakan oleh Super Admin.', 'warn');
+        return;
+      }
       if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk membagikan lokasi GPS driver.')) return;
       if (!navigator.geolocation) {
         showToast('Browser tidak mendukung GPS. Gunakan Input Koordinat Manual.', 'warn');
@@ -5292,6 +5331,10 @@
     }
 
     function submitManualDriverLocation() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Input koordinat manual hanya dapat digunakan oleh Super Admin.', 'warn');
+        return;
+      }
       if (!guardFeature('tracking.share', 'Akun Anda tidak memiliki izin untuk mengubah lokasi driver.')) return;
       const lat = parseFloat(document.getElementById('manualDriverLat')?.value);
       const lng = parseFloat(document.getElementById('manualDriverLng')?.value);
