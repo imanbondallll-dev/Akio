@@ -358,7 +358,7 @@
           <i data-lucide="truck" class="w-4 h-4"></i><span>Pengiriman &amp; Terima</span>
           <span id="sidebarIncomingShipBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
         </button>
-        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
+        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="hidden nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <i data-lucide="map-pin" class="w-4 h-4"></i><span>Lacak Driver (Live)</span>
           <span id="sidebarLiveDriverBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
         </button>
@@ -411,7 +411,6 @@
                 <h2 id="headerUserName" class="text-sm font-extrabold text-slate-900 truncate">Kepala Gudang Iman</h2>
                 <span id="headerRoleBadge" class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[9.5px] font-extrabold uppercase tracking-wider shrink-0">SUPERADMIN</span>
                 <span id="headerAreaBadge" class="hidden px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[9px] font-extrabold uppercase tracking-wider shrink-0">AREA</span>
-                <span id="headerCustomRbacBadge" class="hidden px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Custom Akses</span>
               </div>
               <p class="text-[11px] text-slate-500 flex items-center gap-1.5 truncate mt-0.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0 ring-4 ring-emerald-500/15"></span>
@@ -1753,7 +1752,7 @@
           <span class="text-[9px] font-bold">Terima</span>
           <span id="mobileIncomingShipBadge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500"></span>
         </button>
-        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="bottom-nav-btn relative flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
+        <button type="button" data-tab="tracking" onclick="switchTab('tracking')" class="hidden bottom-nav-btn relative flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="map-pin" class="w-4 h-4"></i>
           <span class="text-[9px] font-bold">Lacak</span>
           <span id="mobileLiveDriverBadge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -2410,6 +2409,8 @@
     let currentVideoDeviceId = null;
     let directCameraTarget = 'pullout';
     let directCameraStockIdx = -1;
+    let directCameraSjDocType = '';
+    let directCameraSjDocId = '';
     let directCameraStream = null;
     let directCameraFacing = 'environment';
     let currentPrintDocTitle = 'Dokumen_Bondall';
@@ -3379,7 +3380,6 @@
               ? getLocationLabel(currentUser.storeId)
               : getLocationLabel('ALL');
           }
-          document.getElementById('headerCustomRbacBadge')?.classList.toggle('hidden', !state.userRbacOverrides?.[currentUser.username]);
         }
       }
     }
@@ -3815,8 +3815,6 @@
       } else {
         areaBadge.classList.add('hidden');
       }
-      const customBadge = document.getElementById('headerCustomRbacBadge');
-      customBadge?.classList.toggle('hidden', !state.userRbacOverrides?.[currentUser.username]);
 
       const storeLabel = isDriverUser(currentUser)
         ? `Armada: ${currentUser.driverName || currentUser.fullName}`
@@ -3843,9 +3841,10 @@
       populateRegionDropdowns();
 
       const allowedTabs = MENU_PERMISSION_SCHEMA.map(m => m.menuId).filter(id => hasMenuAccess(id));
-      const defaultTabForRole = isDriverUser(currentUser) && allowedTabs.includes('tracking')
-        ? 'tracking'
-        : (allowedTabs.includes(activeTab) ? activeTab : (allowedTabs[0] || 'inventory'));
+      const visibleTabs = allowedTabs.filter(id => id !== 'tracking');
+      const defaultTabForRole = isDriverUser(currentUser) && visibleTabs.includes('shipments')
+        ? 'shipments'
+        : (visibleTabs.includes(activeTab) ? activeTab : (visibleTabs[0] || 'inventory'));
       switchTab(defaultTabForRole);
       updateSyncStatusUI(fbConnectionStatus);
       updateNavBadges();
@@ -3872,7 +3871,7 @@
     function applyRbacVisibility() {
       document.querySelectorAll('[data-tab]').forEach(btn => {
         const tabId = btn.getAttribute('data-tab');
-        btn.classList.toggle('hidden', !hasMenuAccess(tabId));
+        btn.classList.toggle('hidden', tabId === 'tracking' || !hasMenuAccess(tabId));
       });
       const adminHeader = document.getElementById('sidebarAdminHeader');
       adminHeader?.classList.toggle('hidden', !hasMenuAccess('master'));
@@ -3923,6 +3922,10 @@
     }
 
     function switchTab(tabId) {
+      if (tabId === 'tracking') {
+        showToast('Menu Lacak sedang disembunyikan.', 'warn');
+        tabId = hasMenuAccess('shipments') ? 'shipments' : 'inventory';
+      }
       if (currentUser && !hasMenuAccess(tabId)) {
         showToast('Menu ini dibatasi untuk akun Anda.', 'warn');
         return;
@@ -4024,7 +4027,7 @@
         if (m) m.classList.toggle('hidden', count === 0);
       };
       setBadge('sidebarIncomingShipBadge', 'mobileIncomingShipBadge', incomingCount);
-      setBadge('sidebarLiveDriverBadge', 'mobileLiveDriverBadge', onlineDriversCount);
+      setBadge('sidebarLiveDriverBadge', 'mobileLiveDriverBadge', 0);
       setBadge('sidebarPendingCoBadge', 'mobilePendingCoBadge', pendingCoCount);
       setBadge('sidebarPendingTransferBadge', 'mobilePendingTransferBadge', pendingTransferCount);
       setBadge('sidebarPendingPulloutBadge', 'mobilePendingPulloutBadge', pendingPulloutCount);
@@ -4561,14 +4564,18 @@
       }
 
       const histSearch = (document.getElementById('bapbHistorySearch')?.value || '').trim().toLowerCase();
+      const myDrvHist = isDriverUser() ? String(currentUser?.driverName || '').trim().toLowerCase() : '';
       const history = [];
       (state.requests || []).filter(r => r.status === 'RECEIVED' && isStoreAllowedForUser(r.storeId)).forEach(r => {
+        if (myDrvHist && r.driverName && String(r.driverName).trim().toLowerCase() !== myDrvHist) return;
         history.push({ docType: 'BAPB', doc: r, title: r.storeName || getStoreShortName(r.storeId), date: r.receivedAt || r.date, actor: r.receivedBy || '-' });
       });
       (state.transfers || []).filter(t => t.status === 'RECEIVED' && isTransferVisibleForUser(t)).forEach(t => {
+        if (myDrvHist && t.driverName && String(t.driverName).trim().toLowerCase() !== myDrvHist) return;
         history.push({ docType: 'BAPAC', doc: t, title: `${t.fromStoreName} → ${t.toStoreName}`, date: t.receivedAt || t.date, actor: t.receivedBy || '-' });
       });
       (state.pullouts || []).filter(p => p.status === 'COMPLETED' && isStoreAllowedForUser(p.storeId)).forEach(p => {
+        if (myDrvHist && p.driverName && String(p.driverName).trim().toLowerCase() !== myDrvHist) return;
         history.push({ docType: 'SJT', doc: p, title: p.storeName || getStoreShortName(p.storeId), date: p.completedAt || p.date, actor: p.completedBy || '-' });
       });
       const filteredHist = history.filter(h => {
@@ -4581,25 +4588,33 @@
         if (!filteredHist.length) {
           hBox.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400">Belum ada riwayat berita acara penerimaan / penarikan selesai.</div>`;
         } else {
-          hBox.innerHTML = filteredHist.map(h => `
+          const isDriver = isDriverUser(currentUser);
+          hBox.innerHTML = filteredHist.map(h => {
+            const hasSjPhoto = Boolean(h.doc.deliveryNotePhoto);
+            const sjMeta = hasSjPhoto ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9.5px] font-bold"><i data-lucide="check-circle-2" class="w-3 h-3"></i><span>Foto SJ Tersimpan${h.doc.deliveryNotePhotoAt ? ` (${escapeHtml(h.doc.deliveryNotePhotoAt)})` : ''}</span></span>` : '';
+            return `
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-extrabold">${h.docType}</span>
                   <span class="font-mono text-xs font-extrabold text-slate-900">${escapeHtml(h.doc.id)}</span>
                   <span class="text-[10.5px] text-slate-500">${escapeHtml(h.date)}</span>
+                  ${sjMeta}
                 </div>
                 <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(h.title)}</p>
-                <p class="text-[10.5px] text-slate-500">Petugas: ${escapeHtml(h.actor)} • ${(h.doc.items || []).length} SKU</p>
+                <p class="text-[10.5px] text-slate-500">Petugas: ${escapeHtml(h.actor)} • ${(h.doc.items || []).length} SKU${h.doc.driverName ? ` • Supir: ${escapeHtml(h.doc.driverName)}` : ''}</p>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap self-start sm:self-auto shrink-0">
+                ${hasSjPhoto ? `<button type="button" onclick="previewSuratJalanPhoto('${h.docType}', '${escapeHtml(h.doc.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat Foto SJ</span></button>` : ''}
+                ${isDriver ? `<button type="button" onclick="openSuratJalanCamera('${h.docType}', '${escapeHtml(h.doc.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs"><i data-lucide="camera" class="w-3.5 h-3.5"></i><span>${hasSjPhoto ? 'Ganti Foto SJ' : 'Foto Surat Jalan'}</span></button><label class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer"><i data-lucide="image-plus" class="w-3.5 h-3.5"></i><span>Galeri</span><input type="file" accept="image/*" onchange="handleSuratJalanPhotoUpload(event, '${h.docType}', '${escapeHtml(h.doc.id)}')" class="sr-only" /></label>` : ''}
                 <button type="button" onclick="${h.docType === 'BAPB' ? `printCoDocument('${escapeHtml(h.doc.id)}')` : h.docType === 'BAPAC' ? `printTransferDocument('${escapeHtml(h.doc.id)}')` : `printPulloutDocument('${escapeHtml(h.doc.id)}')`}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-1.5">
                   <i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak ${h.docType}</span>
                 </button>
                 ${canManageRecord(h.doc) ? `<button type="button" onclick="openEditRecordModal('${h.docType === 'BAPB' ? 'request' : h.docType === 'BAPAC' ? 'transfer' : 'pullout'}', '${escapeHtml(h.doc.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('${h.docType === 'BAPB' ? 'request' : h.docType === 'BAPAC' ? 'transfer' : 'pullout'}', '${escapeHtml(h.doc.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
         }
       }
       safeRenderIcons();
@@ -4676,7 +4691,6 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <div class="flex flex-wrap gap-1.5">
               ${canSchedule ? `<button type="button" onclick="editingScheduleIds.add('${escapeHtml(doc.id)}'); renderShipmentsTab();" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center gap-1"><i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i><span>Atur Jadwal & Supir</span></button>` : ''}
-              ${doc.driverName && hasMenuAccess('tracking') ? `<button type="button" onclick="openDriverTrackingFor('${escapeHtml(doc.driverName)}', '${escapeHtml(doc.id)}')" class="px-3 py-1.5 rounded-xl ${driverOnline ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100' : 'bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100'} text-[11px] font-bold flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>${driverOnline ? 'Lacak Live' : 'Lacak Driver'}</span></button>` : ''}
               <button type="button" onclick="${docType === 'CO' ? `printCoDocument('${escapeHtml(doc.id)}')` : `printTransferDocument('${escapeHtml(doc.id)}')`}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak</span></button>
             </div>
             ${canReceive ? `
@@ -5172,7 +5186,7 @@
     function updateDriverLiveBanner(active, lastPayload = null) {
       const banner = document.getElementById('driverLiveGpsBanner');
       if (!banner) return;
-      const showBanner = Boolean(currentUser && isSuperAdminUser(currentUser) && (active || isDriverUser()));
+      const showBanner = false;
       banner.classList.toggle('hidden', !showBanner);
       if (!showBanner) return;
       const dot = document.getElementById('driverBannerDot');
@@ -6838,9 +6852,65 @@
       } else if (directCameraTarget === 'stock' && stockDraftItems[directCameraStockIdx]) {
         stockDraftItems[directCameraStockIdx].photo = dataUrl;
         renderStockDraftList();
+      } else if (directCameraTarget === 'suratjalan' && directCameraSjDocType && directCameraSjDocId) {
+        saveSuratJalanPhoto(directCameraSjDocType, directCameraSjDocId, dataUrl);
       }
       closeDirectCamera();
-      showToast('Foto bukti berhasil diambil!');
+      showToast(directCameraTarget === 'suratjalan' ? 'Foto surat jalan berhasil disimpan!' : 'Foto bukti berhasil diambil!');
+    }
+
+    function getSuratJalanDocRef(docType, docId) {
+      if (docType === 'BAPB' || docType === 'CO') {
+        return { col: 'requests', doc: (state.requests || []).find(x => String(x.id) === String(docId)) };
+      }
+      if (docType === 'BAPAC' || docType === 'TRANSFER') {
+        return { col: 'transfers', doc: (state.transfers || []).find(x => String(x.id) === String(docId)) };
+      }
+      if (docType === 'SJT' || docType === 'PULLOUT') {
+        return { col: 'pullouts', doc: (state.pullouts || []).find(x => String(x.id) === String(docId)) };
+      }
+      return { col: '', doc: null };
+    }
+    function openSuratJalanCamera(docType, docId) {
+      if (!isDriverUser(currentUser)) {
+        showToast('Fitur foto surat jalan hanya tersedia di akun Driver.', 'warn');
+        return;
+      }
+      directCameraSjDocType = docType;
+      directCameraSjDocId = docId;
+      openDirectCamera('suratjalan', -1);
+    }
+    function saveSuratJalanPhoto(docType, docId, dataUrl) {
+      const { col, doc } = getSuratJalanDocRef(docType, docId);
+      if (!doc || !col) { showToast('Dokumen surat jalan tidak ditemukan.', 'warn'); return; }
+      doc.deliveryNotePhoto = dataUrl;
+      doc.deliveryNotePhotoAt = formatStampTimestamp(new Date());
+      doc.deliveryNotePhotoBy = currentUser?.fullName || currentUser?.username || 'Driver';
+      saveState();
+      rtSyncDoc(col, doc);
+      renderShipmentsTab();
+    }
+    function handleSuratJalanPhotoUpload(event, docType, docId) {
+      if (!isDriverUser(currentUser)) {
+        showToast('Fitur foto surat jalan hanya tersedia di akun Driver.', 'warn');
+        return;
+      }
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const compressed = await compressImageDataUrl(ev.target.result, 1000, 0.72);
+        saveSuratJalanPhoto(docType, docId, compressed);
+        showToast('Foto surat jalan berhasil diunggah & disimpan!');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+    function previewSuratJalanPhoto(docType, docId) {
+      const { doc } = getSuratJalanDocRef(docType, docId);
+      if (!doc || !doc.deliveryNotePhoto) { showToast('Foto surat jalan belum tersedia.', 'warn'); return; }
+      const meta = [doc.deliveryNotePhotoBy ? `Oleh: ${doc.deliveryNotePhotoBy}` : '', doc.deliveryNotePhotoAt || ''].filter(Boolean).join(' • ');
+      openImagePreview(doc.deliveryNotePhoto, `Foto Surat Jalan ${doc.id}${meta ? ` (${meta})` : ''}`);
     }
     function openImagePreview(src, caption = 'Pratinjau Lampiran') {
       document.getElementById('imagePreviewCaption').textContent = caption;
@@ -6923,7 +6993,7 @@
     function buildOfficialSuratJalanHtml({
       title, subtitle, docId, docDate, status, senderLabel = 'ASAL / PENGIRIM', senderName,
       receiverLabel = 'TUJUAN / PENERIMA', receiverName, scheduleDate, driverName, items,
-      thirdColLabel = 'Terima', stamp1, stamp2, stamp3, notes = '', photo = ''
+      thirdColLabel = 'Terima', stamp1, stamp2, stamp3, notes = '', photo = '', deliveryNotePhoto = ''
     }) {
       const pMap = getProductMap();
       let sumAjuan = 0, sumSetuju = 0, sumTerima = 0, grandTotal = 0;
@@ -7054,6 +7124,7 @@
 
           ${notes ? `<div class="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[10.5px] text-amber-900"><strong>Catatan:</strong> ${escapeHtml(notes)}</div>` : ''}
           ${photo ? `<div class="print-keep-together"><p class="text-[10px] font-bold text-slate-500 mb-1">Foto Bukti Kondisi Fisik:</p><img src="${photo}" class="max-h-40 rounded-xl border border-slate-200 object-contain" /></div>` : ''}
+          ${deliveryNotePhoto ? `<div class="print-keep-together"><p class="text-[10px] font-bold text-emerald-700 mb-1">Foto Surat Jalan Diterima (Driver):</p><img src="${deliveryNotePhoto}" class="max-h-56 rounded-xl border border-emerald-200 object-contain" /></div>` : ''}
 
           <div class="grid grid-cols-3 gap-3 pt-4 pb-2 print-keep-together">
             ${renderStampColumn(stamp1)}
@@ -7077,6 +7148,7 @@
         receiverName: getLocationLabel(r.storeId),
         scheduleDate: r.shippingDate || '-', driverName: r.driverName || '-',
         items: r.items || [], thirdColLabel: 'Terima',
+        deliveryNotePhoto: r.deliveryNotePhoto || '',
         notes: [r.notes, r.spvNote ? `SPV: ${r.spvNote}` : '', r.receiveNote ? `Terima: ${r.receiveNote}` : ''].filter(Boolean).join(' • '),
         stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: r.createdBy || '-', username: getLocationLabel(r.storeId), time: r.createdAt || r.date, variant: 'creator', roleLabel: r.createdByRole || 'SPG' },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(r.approvedBy), badge: r.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: r.approvedBy || '-', username: '', time: r.approvedAt || '', variant: r.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: r.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
@@ -7096,6 +7168,7 @@
         receiverLabel: 'CABANG TUJUAN / PENERIMA', receiverName: getLocationLabel(t.toStoreId),
         scheduleDate: t.shippingDate || '-', driverName: t.driverName || '-',
         items: t.items || [], thirdColLabel: 'Terima',
+        deliveryNotePhoto: t.deliveryNotePhoto || '',
         notes: [t.reason ? `Alasan: ${t.reason}` : '', t.notes, t.spvNote ? `SPV: ${t.spvNote}` : '', t.receiveNote ? `Terima: ${t.receiveNote}` : ''].filter(Boolean).join(' • '),
         stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: t.createdBy || '-', username: getLocationLabel(t.fromStoreId), time: t.createdAt || t.date, variant: 'creator', roleLabel: t.createdByRole || 'SPG' },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(t.approvedBy), badge: t.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: t.approvedBy || '-', username: '', time: t.approvedAt || '', variant: t.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: t.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
@@ -7117,6 +7190,7 @@
         items: p.items || [], thirdColLabel: 'Ditarik',
         notes: [p.reason ? `Alasan: ${p.reason}` : '', p.notes, p.spvNote ? `SPV: ${p.spvNote}` : ''].filter(Boolean).join(' • '),
         photo: p.photo || '',
+        deliveryNotePhoto: p.deliveryNotePhoto || '',
         stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: p.createdBy || '-', username: getLocationLabel(p.storeId), time: p.createdAt || p.date, variant: 'creator', roleLabel: p.createdByRole || 'SPG' },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(p.approvedBy), badge: p.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: p.approvedBy || '-', username: '', time: p.approvedAt || '', variant: p.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: p.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
         stamp3: { header: 'Selesai Ditarik,', signed: Boolean(p.completedBy), badge: 'SELESAI', name: p.completedBy || '-', username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '', time: p.completedAt || '', variant: 'approved', roleLabel: p.completedByRole || 'SPG / GUDANG', pendingText: 'Menunggu Penarikan Fisik' }
