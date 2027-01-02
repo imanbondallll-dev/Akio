@@ -1912,9 +1912,10 @@
         <label class="text-[11px] font-bold text-slate-600">Catatan Verifikasi SPV</label>
         <input type="text" id="spvApproveNote" placeholder="Contoh: Disetujui sesuai kapasitas display toko" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
       </div>
+      <div id="spvWhStockWarning" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold leading-relaxed"></div>
       <div class="grid grid-cols-2 gap-2.5 pt-2">
         <button type="button" onclick="submitSpvDecision('REJECTED')" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">Tolak Pengajuan</button>
-        <button type="button" onclick="submitSpvDecision('APPROVED')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20">Setujui &amp; Kirim Barang</button>
+        <button type="button" id="spvApproveSubmitBtn" onclick="submitSpvDecision('APPROVED')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed disabled:shadow-none text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition">Setujui &amp; Kirim Barang</button>
       </div>
     </div>
   </div>
@@ -5769,6 +5770,41 @@
       renderRequestsTab();
       showToast(`Pengajuan C.O ${doc.id} berhasil diajukan dengan stempel digital!`);
     }
+    function validateSpvWhStock() {
+      const req = (state.requests || []).find(r => r.id === activeSpvRequestId);
+      const warnEl = document.getElementById('spvWhStockWarning');
+      const btnEl = document.getElementById('spvApproveSubmitBtn');
+      if (!req || !warnEl || !btnEl) return true;
+      const inputs = [...document.querySelectorAll('.spv-co-qty')];
+      const emptyItems = [];
+      const overItems = [];
+      let totalAppr = 0;
+      (req.items || []).forEach((it, idx) => {
+        const whQty = getStockQty('WH-PUSAT', it.productId);
+        const appr = Math.max(0, parseInt(inputs[idx]?.value || '0', 10));
+        totalAppr += appr;
+        if (whQty <= 0) emptyItems.push(it.name);
+        else if (appr > whQty) overItems.push(`${it.name} (diminta ${appr}, tersedia ${whQty})`);
+      });
+      let msg = '';
+      if (emptyItems.length) {
+        msg = `Stok Gudang Pusat kosong untuk: ${emptyItems.join(', ')}. SPV tidak dapat menyetujui pengajuan sampai stok Gudang Pusat tersedia.`;
+      } else if (overItems.length) {
+        msg = `Jumlah disetujui melebihi stok Gudang Pusat: ${overItems.join(', ')}. Kurangi jumlah atau tambah stok Gudang Pusat terlebih dahulu.`;
+      } else if (totalAppr <= 0) {
+        msg = 'Total jumlah barang disetujui harus lebih dari 0 pcs.';
+      }
+      if (msg) {
+        warnEl.textContent = msg;
+        warnEl.classList.remove('hidden');
+        btnEl.disabled = true;
+        return false;
+      }
+      warnEl.textContent = '';
+      warnEl.classList.add('hidden');
+      btnEl.disabled = false;
+      return true;
+    }
     function openSpvApproveModal(reqId) {
       if (!isSpvOrSuperAdmin()) { showToast('Aksi Verifikasi SPV hanya untuk akun SPV atau Super Admin.', 'warn'); return; }
       if (!guardFeature('requests.approve')) return;
@@ -5777,15 +5813,23 @@
       activeSpvRequestId = reqId;
       document.getElementById('spvModalDocId').textContent = `${req.id} • ${req.storeName || getStoreShortName(req.storeId)}`;
       document.getElementById('spvApproveNote').value = '';
-      document.getElementById('spvApproveItemsList').innerHTML = (req.items || []).map((it, idx) => `
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+      document.getElementById('spvApproveItemsList').innerHTML = (req.items || []).map((it, idx) => {
+        const whQty = getStockQty('WH-PUSAT', it.productId);
+        const isEmpty = whQty <= 0;
+        const defaultAppr = isEmpty ? 0 : Math.min(Number(it.qty || 0), whQty);
+        return `
+        <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${isEmpty ? 'bg-rose-50 border-rose-200' : whQty < Number(it.qty || 0) ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}">
           <div class="min-w-0">
-            <p class="text-xs font-extrabold text-slate-900">${escapeHtml(it.name)}</p>
-            <p class="text-[10.5px] text-slate-500">Diminta: ${it.qty} pcs • Stok Gudang: ${getStockQty('WH-PUSAT', it.productId)} pcs</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <p class="text-xs font-extrabold text-slate-900">${escapeHtml(it.name)}</p>
+              ${isEmpty ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[9.5px] font-extrabold">Stok WH Kosong</span>' : whQty < Number(it.qty || 0) ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9.5px] font-extrabold">Stok WH Kurang</span>' : ''}
+            </div>
+            <p class="text-[10.5px] text-slate-500">Diminta: ${it.qty} pcs • Stok Gudang Pusat: <strong class="${isEmpty ? 'text-rose-700' : 'text-slate-700'}">${whQty} pcs</strong></p>
           </div>
-          <input type="number" min="0" value="${it.qty}" data-idx="${idx}" class="spv-co-qty w-20 px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-extrabold text-center text-indigo-700" />
-        </div>
-      `).join('');
+          <input type="number" min="0" max="${Math.max(0, whQty)}" value="${defaultAppr}" data-idx="${idx}" ${isEmpty ? 'disabled' : ''} oninput="validateSpvWhStock()" class="spv-co-qty w-20 px-2 py-1.5 bg-white disabled:bg-rose-100/60 disabled:text-rose-600 border border-slate-200 rounded-xl text-xs font-extrabold text-center text-indigo-700" />
+        </div>`;
+      }).join('');
+      validateSpvWhStock();
       document.getElementById('spvApproveModal')?.classList.remove('hidden');
       safeRenderIcons();
     }
@@ -5795,12 +5839,27 @@
       if (!req) return;
       const note = (document.getElementById('spvApproveNote')?.value || '').trim();
       if (decision === 'APPROVED') {
+        if (!validateSpvWhStock()) {
+          showToast('Tidak dapat menyetujui C.O: stok Gudang Pusat kosong atau kurang.', 'error');
+          return;
+        }
         const inputs = [...document.querySelectorAll('.spv-co-qty')];
+        for (let idx = 0; idx < (req.items || []).length; idx++) {
+          const it = req.items[idx];
+          const whQty = getStockQty('WH-PUSAT', it.productId);
+          const appr = Math.max(0, parseInt(inputs[idx]?.value || '0', 10));
+          if (whQty <= 0 || appr > whQty) {
+            showToast(`Stok Gudang Pusat tidak cukup untuk ${it.name}.`, 'error');
+            return;
+          }
+        }
         req.items.forEach((it, idx) => {
-          const appr = Math.max(0, parseInt(inputs[idx]?.value || it.qty, 10));
+          const appr = Math.max(0, parseInt(inputs[idx]?.value || '0', 10));
           it.approvedQty = appr;
-          adjustStockQty('WH-PUSAT', it.productId, -appr);
-          logStockMovement({ type: 'OUT', docId: req.id, storeId: 'WH-PUSAT', productId: it.productId, productName: it.name, qtyChange: -appr, note: `Pengiriman C.O ke ${req.storeName}`, date: todayISO() });
+          if (appr > 0) {
+            adjustStockQty('WH-PUSAT', it.productId, -appr);
+            logStockMovement({ type: 'OUT', docId: req.id, storeId: 'WH-PUSAT', productId: it.productId, productName: it.name, qtyChange: -appr, note: `Pengiriman C.O ke ${req.storeName}`, date: todayISO() });
+          }
         });
       }
       req.status = decision;
