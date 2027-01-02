@@ -1265,7 +1265,7 @@
 
             <button type="button" onclick="handleSaveMonthlyStock()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
-              <span>Simpan Perubahan Stock Opname</span>
+              <span>Ajukan Stock Opname (Menunggu Penyesuaian Admin)</span>
             </button>
           </div>
 
@@ -6229,45 +6229,128 @@
         totalPhysical,
         totalDiff: totalPhysical - totalSystem,
         notes: (document.getElementById('stockGeneralNotes')?.value || '').trim(),
+        status: 'PENDING',
         createdBy: currentUser.fullName,
         createdAt: formatStampTimestamp(new Date())
       };
       state.stockOpnames.unshift(doc);
       rtSyncDoc('stockOpnames', doc);
-      doc.items.forEach(it => {
-        const delta = it.physicalQty - it.systemQty;
-        if (!state.stocks[storeId]) state.stocks[storeId] = {};
-        state.stocks[storeId][it.productId] = it.physicalQty;
-        if (delta !== 0) {
-          if (typeof window.fbAdjustStockAtomic === 'function' && isFirebaseRealtimeEnabled()) {
-            rtEnqueueStockDelta(storeId, it.productId, delta);
-          }
-          logStockMovement({ type: 'ADJUSTMENT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: delta, note: `Stock Opname ${month} (${it.note || 'Penyesuaian'})`, date: doc.date });
-        }
-      });
       document.getElementById('stockGeneralNotes').value = '';
       saveState();
       loadSystemProductsForOpname();
       renderStockHistoryList();
-      showToast(`Berita Acara Stock Opname ${doc.id} berhasil disimpan!`);
+      showToast(`Berita Acara ${doc.id} diajukan. Stok belum berubah sampai disesuaikan Admin / Super Admin.`);
+    }
+    function isAdminOrSuperAdminUser(user = currentUser) {
+      if (!user) return false;
+      return isSuperAdminUser(user) || String(user.role || '').toUpperCase() === 'ADMIN';
+    }
+    function approveStockOpnameAdjustment(id) {
+      if (!isAdminOrSuperAdminUser(currentUser)) {
+        showToast('Hanya Admin atau Super Admin yang dapat menyetujui penyesuaian stok.', 'error');
+        return;
+      }
+      const doc = (state.stockOpnames || []).find(o => String(o.id) === String(id));
+      if (!doc) { showToast('Berita Acara tidak ditemukan.', 'warn'); return; }
+      if (doc.status === 'ADJUSTED') { showToast('Stock Opname ini sudah disesuaikan sebelumnya.', 'warn'); return; }
+      if (doc.status === 'REJECTED') { showToast('Stock Opname yang sudah ditolak tidak dapat disesuaikan.', 'warn'); return; }
+      const diffCount = (doc.items || []).filter(it => Number(it.physicalQty || 0) !== getStockQty(doc.storeId, it.productId)).length;
+      openConfirmModal(
+        `Sesuaikan Stok dari ${doc.id}?`,
+        `Stok toko ${doc.storeName} akan diperbarui sesuai hitungan fisik (${diffCount} SKU mengalami perubahan dari stok live saat ini). Tindakan ini akan tersinkron ke semua perangkat.`,
+        () => {
+          const storeId = doc.storeId;
+          if (!state.stocks[storeId]) state.stocks[storeId] = {};
+          const today = todayISO();
+          (doc.items || []).forEach(it => {
+            const targetQty = Math.max(0, Number(it.physicalQty || 0));
+            const liveQty = getStockQty(storeId, it.productId);
+            const delta = targetQty - liveQty;
+            state.stocks[storeId][it.productId] = targetQty;
+            if (delta !== 0) {
+              if (isFirebaseRealtimeEnabled()) {
+                rtEnqueueStockDelta(storeId, it.productId, delta);
+              }
+              logStockMovement({
+                type: 'ADJUSTMENT',
+                docId: doc.id,
+                storeId,
+                productId: it.productId,
+                productName: it.name,
+                qtyChange: delta,
+                note: `ACC Opname ${doc.month} oleh ${currentUser.fullName} (${it.note || 'Penyesuaian manual'})`,
+                date: today
+              });
+            }
+          });
+          doc.status = 'ADJUSTED';
+          doc.adjustedBy = currentUser.fullName;
+          doc.adjustedAt = formatStampTimestamp(new Date());
+          rtSyncDoc('stockOpnames', doc);
+          saveState();
+          loadSystemProductsForOpname();
+          renderStockHistoryList();
+          refreshAllOperationalViews();
+          showToast(`Stok ${doc.storeName} berhasil disesuaikan sesuai ${doc.id}!`);
+        }
+      );
+    }
+    function rejectStockOpnameAdjustment(id) {
+      if (!isAdminOrSuperAdminUser(currentUser)) {
+        showToast('Hanya Admin atau Super Admin yang dapat menolak pengajuan opname.', 'error');
+        return;
+      }
+      const doc = (state.stockOpnames || []).find(o => String(o.id) === String(id));
+      if (!doc) { showToast('Berita Acara tidak ditemukan.', 'warn'); return; }
+      if (doc.status === 'ADJUSTED') { showToast('Stock Opname ini sudah disesuaikan.', 'warn'); return; }
+      openConfirmModal(
+        `Tolak Pengajuan ${doc.id}?`,
+        `Berita Acara dari ${doc.storeName} akan ditandai Ditolak dan stok toko TIDAK diubah.`,
+        () => {
+          doc.status = 'REJECTED';
+          doc.rejectedBy = currentUser.fullName;
+          doc.rejectedAt = formatStampTimestamp(new Date());
+          rtSyncDoc('stockOpnames', doc);
+          saveState();
+          renderStockHistoryList();
+          showToast(`Pengajuan ${doc.id} ditolak. Stok tetap tidak berubah.`, 'warn');
+        }
+      );
     }
     function renderStockHistoryList() {
       const box = document.getElementById('stockHistoryList');
       if (!box) return;
       const list = (state.stockOpnames || []).filter(o => isStoreAllowedForUser(o.storeId));
       if (!list.length) { box.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400">Belum ada riwayat stock opname.</div>`; return; }
-      box.innerHTML = list.map(o => `
+      const canAdjust = isAdminOrSuperAdminUser(currentUser);
+      box.innerHTML = list.map(o => {
+        const st = o.status || 'ADJUSTED';
+        const statusBadge = st === 'PENDING'
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold">Menunggu Penyesuaian</span>`
+          : st === 'REJECTED'
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold">Ditolak</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">Sudah Disesuaikan</span>`;
+        const adjInfo = st === 'ADJUSTED' && o.adjustedBy
+          ? ` • ACC: ${escapeHtml(o.adjustedBy)}${o.adjustedAt ? ` (${escapeHtml(o.adjustedAt)})` : ''}`
+          : st === 'REJECTED' && o.rejectedBy
+          ? ` • Ditolak: ${escapeHtml(o.rejectedBy)}`
+          : '';
+        return `
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <p class="text-xs font-extrabold text-slate-900"><span class="font-mono text-indigo-700">${escapeHtml(o.id)}</span> • ${escapeHtml(o.storeName)} (${escapeHtml(o.month)})</p>
-            <p class="text-[10.5px] text-slate-500">Sistem: ${o.totalSystem} | Fisik: ${o.totalPhysical} | Selisih: <strong>${o.totalDiff > 0 ? '+' : ''}${o.totalDiff}</strong> • Oleh: ${escapeHtml(o.createdBy)}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <p class="text-xs font-extrabold text-slate-900"><span class="font-mono text-indigo-700">${escapeHtml(o.id)}</span> • ${escapeHtml(o.storeName)} (${escapeHtml(o.month)})</p>
+              ${statusBadge}
+            </div>
+            <p class="text-[10.5px] text-slate-500 mt-0.5">Sistem: ${o.totalSystem} | Fisik: ${o.totalPhysical} | Selisih: <strong>${o.totalDiff > 0 ? '+' : ''}${o.totalDiff}</strong> • Oleh: ${escapeHtml(o.createdBy)}${adjInfo}</p>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap self-start sm:self-auto">
+            ${(canAdjust && st === 'PENDING') ? `<button type="button" onclick="approveStockOpnameAdjustment('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-2xs"><i data-lucide="check-check" class="w-3.5 h-3.5"></i><span>Sesuaikan Stok</span></button><button type="button" onclick="rejectStockOpnameAdjustment('${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold">Tolak</button>` : ''}
             ${hasFeatureAccess('stockopname.print') ? `<button type="button" onclick="printStockOpnameDocument('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Cetak BA</button>` : ''}
             ${canManageRecord(o) ? `<button type="button" onclick="openEditRecordModal('stockOpname', '${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i><span>Edit</span></button><button type="button" onclick="deleteRecordById('stockOpname', '${escapeHtml(o.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Hapus</span></button>` : ''}
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
       safeRenderIcons();
     }
 
