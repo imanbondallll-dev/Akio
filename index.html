@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bondall Consignment — Sistem Penjualan &amp; Stok Konsinyasi</title>
   <meta name="theme-color" content="#0b2545" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -304,7 +304,7 @@
             <div class="space-y-1">
               <label for="spgRegRoleSelect" class="block text-[11px] font-semibold text-slate-600">Daftar Sebagai</label>
               <select id="spgRegRoleSelect" onchange="toggleRegRoleFields()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900">
-                <option value="SPG">SPG Toko</option>
+                <option value="SPG">SPG/SPB Toko</option>
                 <option value="DRIVER">Driver / Kurir Armada</option>
               </select>
             </div>
@@ -601,10 +601,10 @@
               <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
               <label for="inventoryAsOfDate" class="sr-only">Tanggal saldo stok</label>
               <input type="date" id="inventoryAsOfDate" onchange="renderInventoryTab()" title="Lihat saldo stok pada tanggal" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
-              <button type="button" onclick="printProductionRestockReport()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <button id="btnInvProductionReport" type="button" onclick="printProductionRestockReport()" class="hidden px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Laporan Produksi</span>
               </button>
-              <button type="button" onclick="shareProductionReportWhatsapp()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition" title="Kirim daftar stok kosong/menipis ke bagian Produksi via WhatsApp">
+              <button id="btnInvWaProduction" type="button" onclick="shareProductionReportWhatsapp()" class="hidden px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition" title="Kirim daftar stok kosong/menipis ke bagian Produksi via WhatsApp">
                 <i data-lucide="send" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">WA Produksi</span>
               </button>
             </div>
@@ -655,7 +655,7 @@
               </div>
               <div class="relative w-full md:w-64">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="inventorySearchInput" oninput="renderInventoryTab()" placeholder="Cari nama produk / barcode..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                <input type="text" id="inventorySearchInput" placeholder="Cari nama produk / barcode..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
             </div>
             <div id="inventoryStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
@@ -686,7 +686,7 @@
             </span>
           </div>
 
-          <div class="soft-card rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div id="shipmentFilterBar" class="soft-card rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
             <div id="shipmentStoreFilterGroup" class="lg:col-span-3 space-y-1">
               <label class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                 <i data-lucide="store" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -696,15 +696,15 @@
                 <option value="ALL">Semua Toko</option>
               </select>
             </div>
-            <div class="lg:col-span-2 space-y-1">
+            <div id="shipmentStartDateGroup" class="lg:col-span-2 space-y-1">
               <label class="text-[11px] font-bold text-slate-600">Dari Tanggal</label>
               <input type="date" id="shipmentStartDate" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
             </div>
-            <div class="lg:col-span-2 space-y-1">
+            <div id="shipmentEndDateGroup" class="lg:col-span-2 space-y-1">
               <label class="text-[11px] font-bold text-slate-600">Sampai Tanggal</label>
               <input type="date" id="shipmentEndDate" onchange="renderShipmentsTab()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
             </div>
-            <div class="lg:col-span-2 flex items-center gap-2">
+            <div id="shipmentResetBtnGroup" class="lg:col-span-2 flex items-center gap-2">
               <button type="button" onclick="resetShipmentDateFilter()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 <span>Reset</span>
@@ -739,7 +739,7 @@
             <div class="flex flex-col sm:flex-row gap-2 items-stretch">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="search" id="bapbHistorySearch" oninput="renderShipmentsTab()" placeholder="Cari BAPB / BAPAC / SJT, toko, penerima, nama barang..." class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+                <input type="search" id="bapbHistorySearch" placeholder="Cari BAPB / BAPAC / SJT, toko, penerima, nama barang..." class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
               </div>
               <button type="button" onclick="resetBapbHistorySearch()" class="sm:w-auto py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset</span>
@@ -1555,7 +1555,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80">
               <div id="rbacRoleTargetBar" class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[11px] font-bold text-slate-500 mr-1">Target Jabatan:</span>
-                <button type="button" onclick="selectRbacRole('SPG')" data-rbacrole="SPG" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">SPG Toko</button>
+                <button type="button" onclick="selectRbacRole('SPG')" data-rbacrole="SPG" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">SPG/SPB Toko</button>
                 <button type="button" onclick="selectRbacRole('SPV')" data-rbacrole="SPV" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Supervisor (SPV)</button>
                 <button type="button" onclick="selectRbacRole('ADMIN')" data-rbacrole="ADMIN" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Admin Wilayah</button>
                 <button type="button" onclick="selectRbacRole('WAREHOUSE_BLESINDO')" data-rbacrole="WAREHOUSE_BLESINDO" class="rbac-role-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">Warehouse Blesindo</button>
@@ -1693,7 +1693,7 @@
               <div class="space-y-1">
                 <label class="text-[11px] font-bold text-slate-600">Role / Jabatan</label>
                 <select id="masterUserRole" onchange="toggleUserStoreSelect()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
-                  <option value="SPG">SPG Toko</option>
+                  <option value="SPG">SPG/SPB Toko</option>
                   <option value="DRIVER">Driver / Kurir Armada</option>
                   <option value="SPV">Supervisor (SPV)</option>
                   <option value="ADMIN">Admin Wilayah</option>
@@ -1748,7 +1748,7 @@
 
     <!-- MOBILE BOTTOM NAV -->
     <nav class="bottom-dock-3d lg:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-xl px-1.5 pt-2 pb-2 rounded-t-[1.35rem]">
-      <div class="flex items-center justify-between gap-0.5 max-w-lg mx-auto overflow-x-auto no-scrollbar">
+      <div class="flex items-center justify-start sm:justify-between gap-1 max-w-lg mx-auto overflow-x-auto no-scrollbar snap-x snap-mandatory px-1">
         <button type="button" data-tab="inventory" onclick="switchTab('inventory')" class="bottom-nav-btn flex-1 py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 transition">
           <i data-lucide="warehouse" class="w-4 h-4"></i>
           <span class="text-[9px] font-bold">Stok</span>
@@ -2300,10 +2300,10 @@
         { id: 'PRD-058', barcode: '8997029210669', name: 'B-STONE GLOSSY 4 KG', price: 542568 },
         { id: 'PRD-059', barcode: '8997029211260', name: 'B-STONE GLOSSY 500 ML', price: 74360 },
         { id: 'PRD-060', barcode: '8997029211093', name: 'B-TON 1 KG', price: 74360 },
-        { id: 'PRD-061', barcode: '8997029211116', name: 'B-TON 20 KG', price: 282568 },
-        { id: 'PRD-062', barcode: '8997029211109', name: 'B-TON 4 KG', price: 1338480 },
+        { id: 'PRD-061', barcode: '8997029211116', name: 'B-TON 20 KG', price: 1338480 },
+        { id: 'PRD-062', barcode: '8997029211109', name: 'B-TON 4 KG', price: 282568 },
         { id: 'PRD-063', barcode: '8997029211475', name: 'BEAT MOLD 1 KG', price: 57721 },
-        { id: 'PRD-064', barcode: '8997029211499', name: 'BEAT MOLD 20 KG', price: 1062048 },
+        { id: 'PRD-064', barcode: '', name: 'BEAT MOLD 20 KG', price: 1062048 },
         { id: 'PRD-065', barcode: '8997029211482', name: 'BEAT MOLD 4 KG', price: 187011 },
         { id: 'PRD-066', barcode: '8997029211277', name: 'BEAT MOLD 500 ML', price: 34320 },
         { id: 'PRD-067', barcode: '8997029210225', name: 'BITUMEN 1 KG', price: 150427 },
@@ -2341,7 +2341,7 @@
         { id: 'PRD-099', barcode: '9312280102048', name: 'MAXSEAL CIC WHITE', price: 114286 },
         { id: 'PRD-100', barcode: '8997029210300', name: 'NATURAL FINISH SEALER - DOFF 1 KG', price: 115440 },
         { id: 'PRD-101', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 20KG', price: 2077920 },
-        { id: 'PRD-102', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 4 KG', price: 81962 },
+        { id: 'PRD-102', barcode: '', name: 'NATURAL FINISH SEALER - DOFF 4 KG', price: 438673 },
         { id: 'PRD-103', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 1 KG', price: 138528 },
         { id: 'PRD-104', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 20KG', price: 2608943 },
         { id: 'PRD-105', barcode: '', name: 'NATURAL FINISH SEALER - NATURAL GLOSS 4 KG', price: 542568 },
@@ -3037,7 +3037,7 @@
           <label class="block"><span class="text-[11px] font-bold text-slate-600">Tujuan</span>
             <select id="editRecDest" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
               <option value="WAREHOUSE" ${rec.destination === 'WAREHOUSE' ? 'selected' : ''}>Gudang Pusat</option>
-              <option value="DESTROY" ${rec.destination === 'DESTROY' ? 'selected' : ''}>Pemusnahan</option>
+              <option value="DISPOSAL" ${rec.destination === 'DISPOSAL' || rec.destination === 'DESTROY' ? 'selected' : ''}>Pemusnahan</option>
             </select>
           </label>` : ''}
           <label class="block"><span class="text-[11px] font-bold text-slate-600">${type === 'request' ? 'Catatan Pengajuan' : 'Alasan'}</span>
@@ -3458,7 +3458,7 @@
       state.users = remoteUsers.map(u => {
         const key = String(u.username || '').toLowerCase();
         const prev = localByUname.get(key);
-        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: u.pinHash || prev.pinHash } : u;
+        return prev ? { ...prev, ...u, pinHash: u.pinHash || prev.pinHash } : u;
       });
       if (currentUser) {
         const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
@@ -3482,7 +3482,7 @@
       const next = normalizeLoadedState(pulled);
       next.users = (next.users || []).map(u => {
         const prev = localPins.get(String(u.username || '').toLowerCase());
-        return prev ? { ...prev, ...u, pin: prev.pin || u.pin, password: prev.password || u.password, pinHash: prev.pinHash || u.pinHash } : u;
+        return prev ? { ...prev, ...u, pinHash: prev.pinHash || u.pinHash } : u;
       });
       state = next;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -3978,7 +3978,7 @@
           pendingSpgGoogleUser = null;
           document.getElementById('spgRegisterBox')?.classList.add('hidden');
           document.getElementById('pinUserForm')?.classList.remove('hidden');
-          pinMsg(`Pengajuan terkirim (${storeNote})! Menunggu persetujuan Super Admin.`, 'text-emerald-700');
+          pinMsg(`Pengajuan terkirim (${reqPayload.storeNote})! Menunggu persetujuan Super Admin.`, 'text-emerald-700');
           showToast(`Pengajuan akses ${submittedEmail} berhasil dikirim.`, 'success');
           return;
         } catch (err) {
@@ -4052,10 +4052,19 @@
     }
 
     // ==================== SHELL, NAV & RBAC APPLY ====================
+    function formatRoleDisplayLabel(role) {
+      const r = String(role || '').trim();
+      const up = r.toUpperCase();
+      if (up === 'SPG') return 'SPG/SPB';
+      if (up === 'WAREHOUSE_BLESINDO') return 'WAREHOUSE BLESINDO';
+      if (up === 'SPG / GUDANG') return 'SPG/SPB / GUDANG';
+      return r;
+    }
+
     function initAppAfterLogin() {
       document.getElementById('headerUserName').textContent = currentUser.fullName;
       const roleBadge = document.getElementById('headerRoleBadge');
-      roleBadge.textContent = currentUser.role === 'WAREHOUSE_BLESINDO' ? 'WAREHOUSE BLESINDO' : currentUser.role;
+      roleBadge.textContent = formatRoleDisplayLabel(currentUser.role);
       const roleColors = {
         SUPERADMIN: 'bg-slate-900 text-amber-300',
         ADMIN: 'bg-indigo-900 text-sky-200',
@@ -4161,6 +4170,21 @@
       if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
       document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
       document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
+      document.getElementById('btnInvProductionReport')?.classList.toggle('hidden', !isSA);
+      document.getElementById('btnInvWaProduction')?.classList.toggle('hidden', !isSA);
+      const canFilterShipStoreRbac = isSA || ['ADMIN', 'SPV'].includes(String(currentUser?.role || '').toUpperCase());
+      const canFilterShipDateRbac = (typeof isAdminOrSuperAdminUser === 'function') ? isAdminOrSuperAdminUser(currentUser) : isSA;
+      document.getElementById('shipmentStoreFilterGroup')?.classList.toggle('hidden', !canFilterShipStoreRbac);
+      document.getElementById('shipmentStartDateGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      document.getElementById('shipmentEndDateGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      document.getElementById('shipmentResetBtnGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      if (!canFilterShipDateRbac) {
+        const sStart = document.getElementById('shipmentStartDate');
+        const sEnd = document.getElementById('shipmentEndDate');
+        if (sStart) sStart.value = '';
+        if (sEnd) sEnd.value = '';
+      }
+      document.getElementById('shipmentFilterBar')?.classList.toggle('hidden', !(canFilterShipStoreRbac || canFilterShipDateRbac));
       const canUseAkio = (typeof isAdminOrSuperAdminUser === 'function') ? isAdminOrSuperAdminUser(currentUser) : isSA;
       document.getElementById('sidebarAiAgentBtn')?.classList.toggle('hidden', !canUseAkio);
       document.getElementById('saAiFab')?.classList.toggle('hidden', !canUseAkio);
@@ -4601,6 +4625,9 @@
     }
 
     function renderInventoryTab(skipFetch = false) {
+      const isSAInv = isSuperAdminUser(currentUser);
+      document.getElementById('btnInvProductionReport')?.classList.toggle('hidden', !isSAInv);
+      document.getElementById('btnInvWaProduction')?.classList.toggle('hidden', !isSAInv);
       const storeF = document.getElementById('inventoryStoreFilter')?.value || 'ALL';
       const asOfDate = document.getElementById('inventoryAsOfDate')?.value || '';
       const q = (document.getElementById('inventorySearchInput')?.value || '').trim().toLowerCase();
@@ -4788,10 +4815,25 @@
     }
     function renderShipmentsTab() {
       const canFilterShipmentStore = isSuperAdminUser(currentUser) || ['ADMIN', 'SPV'].includes(String(currentUser?.role || '').toUpperCase());
+      const canFilterShipmentDate = isAdminOrSuperAdminUser(currentUser);
+      const filterBar = document.getElementById('shipmentFilterBar');
       const filterGroup = document.getElementById('shipmentStoreFilterGroup');
       const filterSel = document.getElementById('shipmentStoreFilter');
+      const startGroup = document.getElementById('shipmentStartDateGroup');
+      const endGroup = document.getElementById('shipmentEndDateGroup');
+      const resetGroup = document.getElementById('shipmentResetBtnGroup');
+      const startInput = document.getElementById('shipmentStartDate');
+      const endInput = document.getElementById('shipmentEndDate');
       if (filterGroup) filterGroup.classList.toggle('hidden', !canFilterShipmentStore);
       if (!canFilterShipmentStore && filterSel) filterSel.value = 'ALL';
+      if (startGroup) startGroup.classList.toggle('hidden', !canFilterShipmentDate);
+      if (endGroup) endGroup.classList.toggle('hidden', !canFilterShipmentDate);
+      if (resetGroup) resetGroup.classList.toggle('hidden', !canFilterShipmentDate);
+      if (!canFilterShipmentDate) {
+        if (startInput) startInput.value = '';
+        if (endInput) endInput.value = '';
+      }
+      if (filterBar) filterBar.classList.toggle('hidden', !(canFilterShipmentStore || canFilterShipmentDate));
 
       const incoming = collectIncomingShipments();
       const pendingBadge = document.getElementById('shipmentsPendingBadge');
@@ -5187,6 +5229,21 @@
       if (!isSA) document.getElementById('driverLiveGpsBanner')?.classList.add('hidden');
       document.getElementById('driverBannerAdminControls')?.classList.toggle('hidden', !isSA);
       document.getElementById('manualDriverLocationDetails')?.classList.toggle('hidden', !isSA);
+      document.getElementById('btnInvProductionReport')?.classList.toggle('hidden', !isSA);
+      document.getElementById('btnInvWaProduction')?.classList.toggle('hidden', !isSA);
+      const canFilterShipStoreRbac = isSA || ['ADMIN', 'SPV'].includes(String(currentUser?.role || '').toUpperCase());
+      const canFilterShipDateRbac = (typeof isAdminOrSuperAdminUser === 'function') ? isAdminOrSuperAdminUser(currentUser) : isSA;
+      document.getElementById('shipmentStoreFilterGroup')?.classList.toggle('hidden', !canFilterShipStoreRbac);
+      document.getElementById('shipmentStartDateGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      document.getElementById('shipmentEndDateGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      document.getElementById('shipmentResetBtnGroup')?.classList.toggle('hidden', !canFilterShipDateRbac);
+      if (!canFilterShipDateRbac) {
+        const sStart = document.getElementById('shipmentStartDate');
+        const sEnd = document.getElementById('shipmentEndDate');
+        if (sStart) sStart.value = '';
+        if (sEnd) sEnd.value = '';
+      }
+      document.getElementById('shipmentFilterBar')?.classList.toggle('hidden', !(canFilterShipStoreRbac || canFilterShipDateRbac));
       const canUseAkio = (typeof isAdminOrSuperAdminUser === 'function') ? isAdminOrSuperAdminUser(currentUser) : isSA;
       document.getElementById('sidebarAiAgentBtn')?.classList.toggle('hidden', !canUseAkio);
       document.getElementById('saAiFab')?.classList.toggle('hidden', !canUseAkio);
@@ -6060,7 +6117,7 @@
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-1 text-[11px]">
             ${(p.items || []).map(it => `<div class="flex justify-between"><span>${escapeHtml(it.name)}</span><span class="font-extrabold text-rose-700">${it.qty} pcs</span></div>`).join('')}
           </div>
-          ${p.photo ? `<button type="button" onclick="openImagePreview('${p.photo}', 'Bukti Retur ${escapeHtml(p.id)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:underline"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat Foto Bukti</span></button>` : ''}
+          ${p.photo ? `<button type="button" onclick="previewPulloutPhoto('${escapeHtml(p.id)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:underline"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat Foto Bukti</span></button>` : ''}
         </div>
       `).join('');
       safeRenderIcons();
@@ -6250,7 +6307,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <input type="text" placeholder="Catatan kondisi (opsional)" value="${escapeHtml(it.note || '')}" oninput="stockDraftItems[${idx}].note = this.value" class="flex-1 min-w-[160px] px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
               ${hasFeatureAccess('stockopname.photo') ? `<button type="button" onclick="openDirectCamera('stock', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i><span>${it.photo ? 'Ganti Foto' : 'Foto'}</span></button>` : ''}
-              ${it.photo ? `<button type="button" onclick="openImagePreview('${it.photo}', 'Bukti Opname ${escapeHtml(it.name)}')" class="px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10.5px] font-bold">Lihat</button>` : ''}
+              ${it.photo ? `<button type="button" onclick="previewStockDraftPhoto(${idx})" class="px-2 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10.5px] font-bold">Lihat</button>` : ''}
             </div>
           </div>
         `;
@@ -6978,8 +7035,12 @@
       const name = (document.getElementById('masterProdName')?.value || '').trim();
       const price = Math.max(0, Number(document.getElementById('masterProdPrice')?.value || 0));
       if (!name) { showToast('Nama produk wajib diisi.', 'warn'); return; }
+      const maxProdNum = (state.products || []).reduce((max, p) => {
+        const m = String(p.id || '').match(/^PRD-(\d+)$/);
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+      }, 0);
       const obj = {
-        id: editId || `PRD-${String(state.products.length + 1).padStart(3, '0')}`,
+        id: editId || `PRD-${String(maxProdNum + 1).padStart(3, '0')}`,
         barcode: (document.getElementById('masterProdBarcode')?.value || '').trim(),
         name,
         price
@@ -7048,7 +7109,7 @@
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <select id="approveRoleSel_${i}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold bg-slate-50">
-              <option value="SPG" ${r.role === 'SPG' ? 'selected' : ''}>SPG Toko</option>
+              <option value="SPG" ${r.role === 'SPG' ? 'selected' : ''}>SPG/SPB Toko</option>
               <option value="DRIVER" ${r.role === 'DRIVER' ? 'selected' : ''}>Driver / Kurir</option>
               <option value="SPV" ${r.role === 'SPV' ? 'selected' : ''}>Supervisor (SPV)</option>
               <option value="ADMIN" ${r.role === 'ADMIN' ? 'selected' : ''}>Admin Wilayah</option>
@@ -7142,7 +7203,7 @@
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <p class="font-extrabold text-slate-900 truncate">${escapeHtml(u.fullName)}</p>
-            <p class="text-[10.5px] font-mono text-slate-500">@${escapeHtml(u.username)} • ${escapeHtml(u.role === 'WAREHOUSE_BLESINDO' ? 'Warehouse Blesindo' : u.role)}${u.driverName ? ` (${escapeHtml(u.driverName)})` : ''}${u.email ? ` • ${escapeHtml(u.email)}` : ''}</p>
+            <p class="text-[10.5px] font-mono text-slate-500">@${escapeHtml(u.username)} • ${escapeHtml(u.role === 'WAREHOUSE_BLESINDO' ? 'Warehouse Blesindo' : formatRoleDisplayLabel(u.role))}${u.driverName ? ` (${escapeHtml(u.driverName)})` : ''}${u.email ? ` • ${escapeHtml(u.email)}` : ''}</p>
           </div>
           <div class="flex gap-1 shrink-0">
             <button type="button" onclick="editMasterUser('${escapeHtml(u.username)}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-indigo-700 font-bold text-[10.5px]">Edit</button>
@@ -7328,9 +7389,24 @@
       const meta = [doc.deliveryNotePhotoBy ? `Oleh: ${doc.deliveryNotePhotoBy}` : '', doc.deliveryNotePhotoAt || ''].filter(Boolean).join(' • ');
       openImagePreview(doc.deliveryNotePhoto, `Foto Surat Jalan ${doc.id}${meta ? ` (${meta})` : ''}`);
     }
+    function previewPulloutPhoto(id) {
+      const p = (state.pullouts || []).find(x => String(x.id) === String(id));
+      if (!p || !p.photo) { showToast('Foto bukti retur belum tersedia.', 'warn'); return; }
+      openImagePreview(p.photo, `Bukti Retur ${p.id}`);
+    }
+    function previewStockDraftPhoto(idx) {
+      const it = stockDraftItems[idx];
+      if (!it || !it.photo) { showToast('Foto bukti opname belum tersedia.', 'warn'); return; }
+      openImagePreview(it.photo, `Bukti Opname ${it.name || ''}`);
+    }
     function openImagePreview(src, caption = 'Pratinjau Lampiran') {
+      const safeSrc = String(src || '').trim();
+      if (!safeSrc || (!safeSrc.startsWith('data:image/') && !safeSrc.startsWith('https://') && !safeSrc.startsWith('http://'))) {
+        showToast('Sumber gambar tidak valid.', 'warn');
+        return;
+      }
       document.getElementById('imagePreviewCaption').textContent = caption;
-      document.getElementById('imagePreviewFull').src = src;
+      document.getElementById('imagePreviewFull').src = safeSrc;
       document.getElementById('imagePreviewModal')?.classList.remove('hidden');
       safeRenderIcons();
     }
@@ -7566,9 +7642,9 @@
         items: r.items || [], thirdColLabel: 'Terima',
         deliveryNotePhoto: r.deliveryNotePhoto || '',
         notes: [r.notes, r.spvNote ? `SPV: ${r.spvNote}` : '', r.receiveNote ? `Terima: ${r.receiveNote}` : ''].filter(Boolean).join(' • '),
-        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: r.createdBy || '-', username: getLocationLabel(r.storeId), time: r.createdAt || r.date, variant: 'creator', roleLabel: r.createdByRole || 'SPG' },
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: r.createdBy || '-', username: getLocationLabel(r.storeId), time: r.createdAt || r.date, variant: 'creator', roleLabel: formatRoleDisplayLabel(r.createdByRole || 'SPG') },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(r.approvedBy), badge: r.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: r.approvedBy || '-', username: '', time: r.approvedAt || '', variant: r.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: r.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
-        stamp3: { header: 'Diterima Oleh,', signed: Boolean(r.receivedBy), badge: 'DITERIMA', name: r.receivedBy || '-', username: getLocationLabel(r.storeId), time: r.receivedAt || '', variant: 'approved', roleLabel: r.receivedByRole || 'SPG', pendingText: 'Menunggu Terima Toko' }
+        stamp3: { header: 'Diterima Oleh,', signed: Boolean(r.receivedBy), badge: 'DITERIMA', name: r.receivedBy || '-', username: getLocationLabel(r.storeId), time: r.receivedAt || '', variant: 'approved', roleLabel: formatRoleDisplayLabel(r.receivedByRole || 'SPG'), pendingText: 'Menunggu Terima Toko' }
       });
       openPrintModal(`SPB ${r.id}`, html);
     }
@@ -7586,9 +7662,9 @@
         items: t.items || [], thirdColLabel: 'Terima',
         deliveryNotePhoto: t.deliveryNotePhoto || '',
         notes: [t.reason ? `Alasan: ${t.reason}` : '', t.notes, t.spvNote ? `SPV: ${t.spvNote}` : '', t.receiveNote ? `Terima: ${t.receiveNote}` : ''].filter(Boolean).join(' • '),
-        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: t.createdBy || '-', username: getLocationLabel(t.fromStoreId), time: t.createdAt || t.date, variant: 'creator', roleLabel: t.createdByRole || 'SPG' },
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: t.createdBy || '-', username: getLocationLabel(t.fromStoreId), time: t.createdAt || t.date, variant: 'creator', roleLabel: formatRoleDisplayLabel(t.createdByRole || 'SPG') },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(t.approvedBy), badge: t.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: t.approvedBy || '-', username: '', time: t.approvedAt || '', variant: t.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: t.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
-        stamp3: { header: 'Diterima Oleh,', signed: Boolean(t.receivedBy), badge: 'DITERIMA', name: t.receivedBy || '-', username: getLocationLabel(t.toStoreId), time: t.receivedAt || '', variant: 'approved', roleLabel: t.receivedByRole || 'SPG', pendingText: 'Menunggu Terima Cabang' }
+        stamp3: { header: 'Diterima Oleh,', signed: Boolean(t.receivedBy), badge: 'DITERIMA', name: t.receivedBy || '-', username: getLocationLabel(t.toStoreId), time: t.receivedAt || '', variant: 'approved', roleLabel: formatRoleDisplayLabel(t.receivedByRole || 'SPG'), pendingText: 'Menunggu Terima Cabang' }
       });
       openPrintModal(`BAPAC ${t.id}`, html);
     }
@@ -7607,9 +7683,9 @@
         notes: [p.reason ? `Alasan: ${p.reason}` : '', p.notes, p.spvNote ? `SPV: ${p.spvNote}` : ''].filter(Boolean).join(' • '),
         photo: p.photo || '',
         deliveryNotePhoto: p.deliveryNotePhoto || '',
-        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: p.createdBy || '-', username: getLocationLabel(p.storeId), time: p.createdAt || p.date, variant: 'creator', roleLabel: p.createdByRole || 'SPG' },
+        stamp1: { header: 'Diajukan Oleh,', signed: true, badge: 'PENGAJU', name: p.createdBy || '-', username: getLocationLabel(p.storeId), time: p.createdAt || p.date, variant: 'creator', roleLabel: formatRoleDisplayLabel(p.createdByRole || 'SPG') },
         stamp2: { header: 'Disetujui Oleh,', signed: Boolean(p.approvedBy), badge: p.status === 'REJECTED' ? 'DITOLAK' : 'DISETUJUI', name: p.approvedBy || '-', username: '', time: p.approvedAt || '', variant: p.status === 'REJECTED' ? 'rejected' : 'approved', roleLabel: p.approvedByRole || 'SPV', pendingText: 'Menunggu Persetujuan SPV' },
-        stamp3: { header: 'Selesai Ditarik,', signed: Boolean(p.completedBy), badge: 'SELESAI', name: p.completedBy || '-', username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '', time: p.completedAt || '', variant: 'approved', roleLabel: p.completedByRole || 'SPG / GUDANG', pendingText: 'Menunggu Penarikan Fisik' }
+        stamp3: { header: 'Selesai Ditarik,', signed: Boolean(p.completedBy), badge: 'SELESAI', name: p.completedBy || '-', username: p.destination === 'WAREHOUSE' ? 'GUDANG BONDALL PUSAT' : '', time: p.completedAt || '', variant: 'approved', roleLabel: formatRoleDisplayLabel(p.completedByRole || 'SPG / GUDANG'), pendingText: 'Menunggu Penarikan Fisik' }
       });
       openPrintModal(`SJT ${p.id}`, html);
     }
@@ -7700,6 +7776,10 @@
     }
 
     function printProductionRestockReport() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Fitur Laporan Produksi hanya tersedia untuk Super Admin.', 'warn');
+        return;
+      }
       const data = collectLowStockForProduction(5, 20);
       if (!data.rows.length) {
         showToast(`Semua stok di ${data.locLabel} aman (> 5 pcs). Belum ada barang kosong atau menipis.`, 'success');
@@ -7760,6 +7840,10 @@
     }
 
     function shareProductionReportWhatsapp() {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Fitur WA Produksi hanya tersedia untuk Super Admin.', 'warn');
+        return;
+      }
       const data = collectLowStockForProduction(5, 20);
       if (!data.rows.length) {
         showToast(`Semua stok di ${data.locLabel} aman (> 5 pcs).`, 'success');
@@ -7836,11 +7920,14 @@
         const savedSessionUname = localStorage.getItem(SESSION_STORAGE_KEY);
         if (savedSessionUname) {
           const restoredUser = pinFindUser(savedSessionUname);
-          if (restoredUser) {
-            currentUser = restoredUser;
+          if (restoredUser && restoredUser.email) {
+            const { pin: _p, password: _pw, ...safeUser } = restoredUser;
+            currentUser = safeUser;
             document.getElementById('loginScreen')?.classList.add('hidden');
             document.getElementById('appShell')?.classList.remove('hidden');
             initAppAfterLogin();
+          } else if (savedSessionUname) {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
           }
         }
       } catch (e) {}
@@ -8776,7 +8863,7 @@
         const locs = state.driverLocations || [];
         if (!locs.length) {
           saAiAppendBot('<p class="font-bold text-slate-800">Belum ada data GPS driver.</p><p class="text-[11px] text-slate-600 mt-1">Data lokasi akan otomatis masuk begitu akun DRIVER login dan browser mengizinkan GPS.</p>', [
-            { type: 'tab', tab: 'tracking', label: 'Buka Peta GPS' }
+            { type: 'tab', tab: 'shipments', label: 'Buka Pengiriman' }
           ]);
           return;
         }
@@ -8800,7 +8887,7 @@
           </div>`;
         }).join('');
         saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">Status Armada GPS (${onlineCount}/${locs.length} Online)</p><div class="space-y-1.5">${rows}</div>`, [
-          { type: 'tab', tab: 'tracking', label: 'Buka Peta Live' }
+          { type: 'tab', tab: 'shipments', label: 'Buka Pengiriman' }
         ]);
       }
 
@@ -8884,7 +8971,7 @@
           const routes = [
             { keys: ['laporan', 'report', 'omzet'], tab: 'reports', label: 'Laporan Penjualan' },
             { keys: ['inventory', 'inventori', 'stok', 'stock'], tab: 'inventory', label: 'Stok & Inventory' },
-            { keys: ['lacak', 'tracking', 'gps', 'peta', 'driver'], tab: 'tracking', label: 'Lacak Driver (GPS)' },
+            { keys: ['lacak', 'tracking', 'gps', 'peta', 'driver'], tab: 'shipments', label: 'Pengiriman & Driver' },
             { keys: ['pengiriman', 'kirim', 'shipment'], tab: 'shipments', label: 'Pengiriman & Terima' },
             { keys: ['co', 'c.o', 'spb', 'request', 'pengajuan'], tab: 'requests', label: 'Pengajuan C.O (SPB)' },
             { keys: ['transfer', 'cabang'], tab: 'transfers', label: 'Tarik Antar Cabang' },
@@ -8902,6 +8989,10 @@
         }
 
         if (/(produksi|ppic|order produksi|cetak produksi|wa produksi)/.test(l)) {
+          if (!isSuperAdminUser(currentUser)) {
+            saAiAppendBot(`<p class="text-[11px] text-slate-600">Fitur <b>Laporan Produksi</b> hanya tersedia untuk <b>Super Admin</b>.</p>`);
+            return;
+          }
           const data = (typeof collectLowStockForProduction === 'function') ? collectLowStockForProduction(5, 20) : { locLabel: 'WH-PUSAT', emptyCount: 0, lowCount: 0, totalSuggested: 0, rows: [] };
           saAiAppendBot(`
             <p class="font-extrabold text-slate-900 mb-1">Laporan Stok Kosong &amp; Menipis untuk Produksi</p>
