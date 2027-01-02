@@ -601,6 +601,12 @@
               <select id="inventoryStoreFilter" onchange="renderInventoryTab()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs max-w-[260px]"></select>
               <label for="inventoryAsOfDate" class="sr-only">Tanggal saldo stok</label>
               <input type="date" id="inventoryAsOfDate" onchange="renderInventoryTab()" title="Lihat saldo stok pada tanggal" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+              <button type="button" onclick="printProductionRestockReport()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Laporan Produksi</span>
+              </button>
+              <button type="button" onclick="shareProductionReportWhatsapp()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition" title="Kirim daftar stok kosong/menipis ke bagian Produksi via WhatsApp">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">WA Produksi</span>
+              </button>
             </div>
           </div>
 
@@ -7656,6 +7662,113 @@
       `;
       openPrintModal(`Stock Opname ${o.id}`, html);
     }
+
+    function collectLowStockForProduction(threshold = 5, targetStock = 20) {
+      const storeF = document.getElementById('inventoryStoreFilter')?.value || 'WH-PUSAT';
+      const targetLocId = (storeF === 'ALL' || !storeF) ? 'WH-PUSAT' : storeF;
+      const locLabel = targetLocId === 'WH-PUSAT'
+        ? 'Gudang Pusat (WH-PUSAT)'
+        : getStoreShortName(targetLocId);
+      const rows = (state.products || []).map(p => {
+        const qty = getStockQty(targetLocId, p.id);
+        return {
+          productId: p.id,
+          barcode: p.barcode || '-',
+          name: p.name,
+          price: Number(p.price || 0),
+          qty,
+          status: qty <= 0 ? 'KOSONG' : qty <= threshold ? 'MENIPIS' : 'AMAN',
+          suggestedQty: qty <= threshold ? Math.max(targetStock - qty, 10) : 0
+        };
+      }).filter(r => r.status !== 'AMAN');
+      rows.sort((a, b) => {
+        if (a.qty !== b.qty) return a.qty - b.qty;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      return {
+        locId: targetLocId,
+        locLabel,
+        threshold,
+        targetStock,
+        rows,
+        emptyCount: rows.filter(r => r.status === 'KOSONG').length,
+        lowCount: rows.filter(r => r.status === 'MENIPIS').length,
+        totalSuggested: rows.reduce((acc, r) => acc + r.suggestedQty, 0)
+      };
+    }
+
+    function printProductionRestockReport() {
+      const data = collectLowStockForProduction(5, 20);
+      if (!data.rows.length) {
+        showToast(`Semua stok di ${data.locLabel} aman (> 5 pcs). Belum ada barang kosong atau menipis.`, 'success');
+        return;
+      }
+      const docId = generateDocId('PROD');
+      const today = todayISO();
+      const rowsHtml = data.rows.map((r, idx) => {
+        const badgeCls = r.status === 'KOSONG'
+          ? 'bg-rose-100 text-rose-700 border-rose-200'
+          : 'bg-amber-100 text-amber-800 border-amber-200';
+        return `
+          <tr class="border-b border-slate-200">
+            <td class="p-2 border text-center">${idx + 1}</td>
+            <td class="p-2 border font-mono text-[10.5px] text-slate-600">${escapeHtml(r.barcode)}</td>
+            <td class="p-2 border font-bold text-slate-900">${escapeHtml(r.name)}</td>
+            <td class="p-2 border text-center font-extrabold ${r.qty <= 0 ? 'text-rose-700' : 'text-amber-700'}">${r.qty} pcs</td>
+            <td class="p-2 border text-center"><span class="px-2 py-0.5 rounded-full border text-[9.5px] font-extrabold ${badgeCls}">${r.status}</span></td>
+            <td class="p-2 border text-center font-extrabold text-indigo-800">${r.suggestedQty} pcs</td>
+          </tr>`;
+      }).join('');
+      const html = `
+        ${printDocHeader('Surat Jalan / Permintaan Produksi (Stok Kosong & Menipis)', docId, today)}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <p><strong>Lokasi Acuan:</strong> ${escapeHtml(data.locLabel)}</p>
+            <p><strong>Diajukan oleh:</strong> ${escapeHtml(currentUser?.fullName || 'Admin')}</p>
+            <p><strong>Tujuan:</strong> Bagian Produksi / PPIC</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-center">
+            <div><p class="text-[10px] text-slate-500 font-bold">Kosong (0)</p><p class="text-sm font-extrabold text-rose-700">${data.emptyCount} SKU</p></div>
+            <div><p class="text-[10px] text-slate-500 font-bold">Menipis (&le;${data.threshold})</p><p class="text-sm font-extrabold text-amber-700">${data.lowCount} SKU</p></div>
+            <div><p class="text-[10px] text-slate-500 font-bold">Saran Produksi</p><p class="text-sm font-extrabold text-indigo-800">${data.totalSuggested} pcs</p></div>
+          </div>
+        </div>
+        <table class="w-full text-xs border-collapse border border-slate-200">
+          <thead class="bg-slate-900 text-white">
+            <tr>
+              <th class="p-2 border border-slate-700 text-center w-8">No</th>
+              <th class="p-2 border border-slate-700 text-left">Barcode</th>
+              <th class="p-2 border border-slate-700 text-left">Nama Produk</th>
+              <th class="p-2 border border-slate-700 text-center">Stok Saat Ini</th>
+              <th class="p-2 border border-slate-700 text-center">Status</th>
+              <th class="p-2 border border-slate-700 text-center">Saran Produksi</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <p class="text-[10.5px] text-slate-500 mt-2.5">* Saran produksi dihitung otomatis menuju target stok minimal ${data.targetStock} pcs per SKU (minimal pengajuan 10 pcs per SKU).</p>
+        <div class="grid grid-cols-3 gap-4 mt-6 text-center text-xs print-keep-together">
+          <div class="pt-1 border-t border-slate-300 mt-10"><p class="font-bold text-slate-800">Dibuat Oleh</p><p class="text-[10px] text-slate-500">${escapeHtml(currentUser?.fullName || '-')}</p></div>
+          <div class="pt-1 border-t border-slate-300 mt-10"><p class="font-bold text-slate-800">Diterima Bagian Produksi</p><p class="text-[10px] text-slate-500">( Tanda Tangan &amp; Nama )</p></div>
+          <div class="pt-1 border-t border-slate-300 mt-10"><p class="font-bold text-slate-800">Mengetahui SPV / Admin</p><p class="text-[10px] text-slate-500">( Tanda Tangan &amp; Nama )</p></div>
+        </div>
+        ${getDocumentApprovalFooterNote()}
+      `;
+      openPrintModal(`Permintaan Produksi ${docId}`, html);
+    }
+
+    function shareProductionReportWhatsapp() {
+      const data = collectLowStockForProduction(5, 20);
+      if (!data.rows.length) {
+        showToast(`Semua stok di ${data.locLabel} aman (> 5 pcs).`, 'success');
+        return;
+      }
+      const lines = data.rows.slice(0, 40).map((r, i) => `${i + 1}. ${r.name} — Stok: ${r.qty} pcs [${r.status}] | Saran: ${r.suggestedQty} pcs`);
+      const extra = data.rows.length > 40 ? `\n...dan ${data.rows.length - 40} SKU lainnya (lihat versi cetak di aplikasi).` : '';
+      const text = `*SURAT JALAN / PERMINTAAN PRODUKSI*\nTanggal: ${todayISO()}\nLokasi: ${data.locLabel}\nKosong: ${data.emptyCount} SKU | Menipis (≤${data.threshold}): ${data.lowCount} SKU\nTotal Saran Produksi: ${data.totalSuggested} pcs\n\n${lines.join('\n')}${extra}\n\nMohon dibantu penjadwalan produksinya. Terima kasih.`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    }
+
     function shareDocWhatsapp(type, id) {
       let text = '';
       if (type === 'CO') {
