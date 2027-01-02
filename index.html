@@ -8465,6 +8465,7 @@
     (function () {
       let saAiInitialized = false;
       let saAiLastBriefingText = '';
+      let saAiLastAutoShownCount = -1;
 
       function saAiGetTodayIso() {
         const d = new Date();
@@ -8714,29 +8715,32 @@
 
       function saAiCheckApprovals() {
         const pCo = (state.requests || []).filter(r => r.status === 'PENDING');
+        const pSo = (state.stockOpnames || []).filter(o => o.status === 'PENDING');
         const pTf = (state.transfers || []).filter(t => t.status === 'PENDING');
         const pPo = (state.pullouts || []).filter(p => p.status === 'PENDING');
         const pUs = Array.isArray(pendingUserRequests) ? pendingUserRequests : [];
-        const total = pCo.length + pTf.length + pPo.length + pUs.length;
+        const total = pCo.length + pSo.length + pTf.length + pPo.length + pUs.length;
 
         if (total === 0) {
-          saAiAppendBot('<p class="font-bold text-emerald-700">Tidak ada pengajuan pending saat ini.</p><p class="text-[11px] text-slate-600 mt-1">Semua dokumen C.O, Transfer Cabang, Retur, dan pendaftaran akun sudah diproses.</p>');
+          saAiAppendBot('<p class="font-semibold text-emerald-700">Semua beres, tidak ada notifikasi menunggu saat ini.</p><p class="text-[11.5px] text-slate-500 mt-1">Seluruh C.O, Stock Opname, Transfer, Retur, dan pendaftaran akun sudah diproses.</p>');
           return;
         }
 
         const listRows = [];
-        if (pCo.length) listRows.push(`<li><b>Pengajuan C.O (SPB):</b> ${pCo.length} dokumen (${pCo.slice(0, 3).map(r => escapeHtml(r.id)).join(', ')}${pCo.length > 3 ? '...' : ''})</li>`);
+        if (pCo.length) listRows.push(`<li><b>Pengajuan C.O (SPB):</b> ${pCo.length} dokumen (${pCo.slice(0, 3).map(r => `${escapeHtml(r.id)} • ${escapeHtml(r.storeName || '')}`).join(', ')}${pCo.length > 3 ? '...' : ''})</li>`);
+        if (pSo.length) listRows.push(`<li><b>Stock Opname (Menunggu ACC):</b> ${pSo.length} dokumen (${pSo.slice(0, 3).map(o => `${escapeHtml(o.id)} • ${escapeHtml(o.storeName || '')}`).join(', ')}${pSo.length > 3 ? '...' : ''})</li>`);
         if (pTf.length) listRows.push(`<li><b>Tarik Antar Cabang:</b> ${pTf.length} dokumen (${pTf.slice(0, 3).map(t => escapeHtml(t.id)).join(', ')}${pTf.length > 3 ? '...' : ''})</li>`);
         if (pPo.length) listRows.push(`<li><b>Tarik Barang (Retur):</b> ${pPo.length} dokumen (${pPo.slice(0, 3).map(p => escapeHtml(p.id)).join(', ')}${pPo.length > 3 ? '...' : ''})</li>`);
         if (pUs.length) listRows.push(`<li><b>Akun User Baru:</b> ${pUs.length} menunggu ACC (${pUs.slice(0, 3).map(u => escapeHtml(u.fullName || u.email || 'User')).join(', ')})</li>`);
 
         const actions = [];
-        if (pCo.length) actions.push({ type: 'tab', tab: 'requests', label: `C.O (${pCo.length})` });
+        if (pCo.length) actions.push({ type: 'tab', tab: 'requests', label: `Buka C.O (${pCo.length})` });
+        if (pSo.length) actions.push({ type: 'tab', tab: 'stockopname', label: `Buka Opname (${pSo.length})` });
         if (pTf.length) actions.push({ type: 'tab', tab: 'transfers', label: `Transfer (${pTf.length})` });
         if (pPo.length) actions.push({ type: 'tab', tab: 'pullouts', label: `Retur (${pPo.length})` });
         if (pUs.length) actions.push({ type: 'tab', tab: 'master', label: `Master User (${pUs.length})` });
 
-        saAiAppendBot(`<p class="font-extrabold text-slate-900 mb-1.5">Ada ${total} pengajuan menunggu persetujuan:</p><ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-700">${listRows.join('')}</ul>`, actions);
+        saAiAppendBot(`<p class="font-bold text-slate-900 mb-1.5">Ada ${total} notifikasi yang menunggu tindakan Anda:</p><ul class="list-disc pl-4 space-y-1 text-[12px] text-slate-700">${listRows.join('')}</ul>`, actions);
       }
 
       function saAiCheckLowStock(queryText = '') {
@@ -8946,8 +8950,14 @@
         const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
         drawer.classList.toggle('hidden', !shouldOpen);
         if (shouldOpen) {
-          if (!saAiInitialized) {
+          const notifTotal = saAiComputeAttentionCount();
+          if (notifTotal > 0 && (!saAiInitialized || notifTotal !== saAiLastAutoShownCount)) {
             saAiInitialized = true;
+            saAiLastAutoShownCount = notifTotal;
+            saAiCheckApprovals();
+          } else if (!saAiInitialized) {
+            saAiInitialized = true;
+            saAiLastAutoShownCount = 0;
             saAiRenderWelcome();
           }
           setTimeout(() => document.getElementById('saAiInput')?.focus(), 120);
@@ -8986,6 +8996,7 @@
       window.resetSuperAdminAi = function () {
         saAiInitialized = false;
         saAiLastBriefingText = '';
+        saAiLastAutoShownCount = -1;
         const box = document.getElementById('saAiMessages');
         if (box) box.innerHTML = '';
         document.getElementById('saAiDrawer')?.classList.add('hidden');
