@@ -2442,10 +2442,21 @@
       const pad = n => String(n).padStart(2, '0');
       return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
     }
+    let __docIdSeq = 0;
     function generateDocId(prefix) {
       const d = todayISO().replace(/-/g, '').slice(2);
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      return `${prefix}-${d}-${rand}`;
+      const ts = Date.now().toString(36).toUpperCase().slice(-5);
+      __docIdSeq = (__docIdSeq + 1) % 1296;
+      const seq = __docIdSeq.toString(36).toUpperCase().padStart(2, '0');
+      let rand = '';
+      try {
+        const arr = new Uint16Array(1);
+        crypto.getRandomValues(arr);
+        rand = arr[0].toString(36).toUpperCase().padStart(3, '0').slice(-3);
+      } catch (e) {
+        rand = Math.floor(Math.random() * 46656).toString(36).toUpperCase().padStart(3, '0').slice(-3);
+      }
+      return `${prefix}-${d}-${ts}${seq}-${rand}`;
     }
     function driverNameToId(name) {
       return String(name || 'driver').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'driver';
@@ -2486,16 +2497,22 @@
       let timer = null;
       return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); };
     }
-    function compressImageDataUrl(dataUrl, maxWidth = 800, quality = 0.65) {
+    function compressImageDataUrl(dataUrl, maxWidth = 800, quality = 0.65, maxBytes = 600000) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          const attempt = (w, q) => {
+            const scale = img.width > w ? (w / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', q);
+          };
+          let out = attempt(maxWidth, quality);
+          if (out.length > maxBytes) out = attempt(Math.min(maxWidth, 640), 0.50);
+          if (out.length > maxBytes) out = attempt(480, 0.38);
+          resolve(out);
         };
         img.onerror = () => resolve(dataUrl);
         img.src = dataUrl;
@@ -2614,12 +2631,68 @@
       }
     }
 
-    function saveState() {
+    let __localSaveTimer = null;
+    let __lastQuotaToastAt = 0;
+    const __tabSyncChannel = (typeof BroadcastChannel !== 'undefined')
+      ? (() => { try { return new BroadcastChannel('bondall_realtime_v1'); } catch (e) { return null; } })()
+      : null;
+
+    function buildQuotaSafeCacheSnapshot() {
+      const slim = {
+        ...state,
+        movements: Array.isArray(state.movements) ? state.movements.slice(0, 300) : [],
+        sales: Array.isArray(state.sales) ? state.sales.slice(0, 400) : [],
+        requests: Array.isArray(state.requests) ? state.requests.slice(0, 250) : [],
+        transfers: Array.isArray(state.transfers) ? state.transfers.slice(0, 250) : [],
+        pullouts: Array.isArray(state.pullouts) ? state.pullouts.slice(0, 250) : []
+      };
+      return JSON.stringify(slim);
+    }
+
+    function writeLocalStateSafe(broadcast = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('Penyimpanan penuh, kurangi lampiran foto besar.', 'error');
+        try {
+          localStorage.setItem(STORAGE_KEY, buildQuotaSafeCacheSnapshot());
+        } catch (e2) {
+          const now = Date.now();
+          if (now - __lastQuotaToastAt > 30000) {
+            __lastQuotaToastAt = now;
+            showToast('Cache lokal penuh; data tetap tersimpan di Cloud Firestore.', 'warn');
+          }
+        }
       }
+      if (broadcast && __tabSyncChannel) {
+        try { __tabSyncChannel.postMessage({ type: 'STATE_UPDATED', ts: Date.now() }); } catch (e) {}
+      }
+    }
+
+    function scheduleLocalSave(broadcast = false) {
+      clearTimeout(__localSaveTimer);
+      __localSaveTimer = setTimeout(() => writeLocalStateSafe(broadcast), 180);
+    }
+
+    function saveState() {
+      clearTimeout(__localSaveTimer);
+      writeLocalStateSafe(true);
+    }
+
+    if (__tabSyncChannel) {
+      __tabSyncChannel.onmessage = (ev) => {
+        if (!ev?.data || ev.data.type !== 'STATE_UPDATED') return;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = normalizeLoadedState(JSON.parse(raw));
+          state = parsed;
+          if (currentUser) {
+            const updatedMe = state.users.find(u => String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase());
+            if (updatedMe) currentUser = { ...currentUser, ...updatedMe };
+            scheduleRealtimeUiRefresh();
+          }
+        } catch (e) {}
+      };
     }
 
     function getStoreMap() { return new Map((state.stores || []).map(s => [String(s.id), s])); }
@@ -2645,9 +2718,10 @@
 
     function adjustStockQty(storeId, productId, delta) {
       if (!state.stocks[storeId]) state.stocks[storeId] = {};
-      state.stocks[storeId][productId] = Math.max(0, Number(state.stocks[storeId][productId] || 0) + Number(delta || 0));
-      if (delta && typeof window.fbAdjustStockAtomic === 'function' && isFirebaseRealtimeEnabled()) {
-        window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, productId, Number(delta || 0)).catch(() => {});
+      const numDelta = Number(delta || 0);
+      state.stocks[storeId][productId] = Math.max(0, Number(state.stocks[storeId][productId] || 0) + numDelta);
+      if (numDelta && isFirebaseRealtimeEnabled()) {
+        rtEnqueueStockDelta(storeId, productId, numDelta);
       }
     }
 
@@ -2669,8 +2743,8 @@
       };
       state.movements.unshift(movDoc);
       if (state.movements.length > 1000) state.movements = state.movements.slice(0, 1000);
-      if (typeof window.fbWriteDoc === 'function' && isFirebaseRealtimeEnabled()) {
-        window.fbWriteDoc(readFirebaseConfigInput(), 'movements', movDoc.id, movDoc).catch(() => {});
+      if (isFirebaseRealtimeEnabled()) {
+        rtSyncDoc('movements', movDoc);
       }
     }
 
@@ -2815,16 +2889,18 @@
     }
 
     function refreshAllOperationalViews() {
-      try { renderRecentSales(); } catch (e) {}
-      try { renderReportsTab(); } catch (e) {}
-      try { renderInventoryTab(); } catch (e) {}
-      try { renderInventoryHistory(); } catch (e) {}
-      try { renderShipmentsTab(); } catch (e) {}
-      try { if (activeTab === 'tracking') renderTrackingTab(); } catch (e) {}
-      try { renderRequestsTab(); } catch (e) {}
-      try { renderTransfersTab(); } catch (e) {}
-      try { renderPulloutsTab(); } catch (e) {}
-      try { renderStockHistoryList(); } catch (e) {}
+      try {
+        if (activeTab === 'sales') { renderRecentSales(); renderSalesTab(); }
+        else if (activeTab === 'reports') renderReportsTab();
+        else if (activeTab === 'inventory') { renderInventoryTab(); renderInventoryHistory(); }
+        else if (activeTab === 'shipments') renderShipmentsTab();
+        else if (activeTab === 'tracking') renderTrackingTab();
+        else if (activeTab === 'requests') renderRequestsTab();
+        else if (activeTab === 'transfers') renderTransfersTab();
+        else if (activeTab === 'pullouts') renderPulloutsTab();
+        else if (activeTab === 'stockopname') { renderStockOpnameTab(); renderStockHistoryList(); }
+        else if (activeTab === 'master') renderMasterTab();
+      } catch (e) {}
       try { updateNavBadges(); } catch (e) {}
       try { safeRenderIcons(); } catch (e) {}
     }
@@ -2864,8 +2940,8 @@
           }
           state[meta.arrayKey] = (state[meta.arrayKey] || []).filter(x => String(x.id) !== String(id));
           saveState();
-          if (typeof window.fbDeleteDoc === 'function' && isFirebaseRealtimeEnabled()) {
-            window.fbDeleteDoc(readFirebaseConfigInput(), meta.collection, String(id)).catch(() => {});
+          if (isFirebaseRealtimeEnabled()) {
+            rtDeleteDoc(meta.collection, String(id));
           }
           refreshAllOperationalViews();
           showToast(`${meta.label} ${id} berhasil dihapus.`);
@@ -3306,11 +3382,20 @@
         hIcon?.classList.add('animate-spin');
         if (badge) { badge.textContent = statusState === 'SYNCING' ? 'Sinkronisasi...' : 'Menghubungkan'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold'; }
       } else if (statusState === 'LIVE') {
-        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        if (hTxt) hTxt.textContent = 'Realtime';
-        if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-xs font-bold flex items-center gap-1.5 transition';
-        hIcon?.classList.remove('animate-spin');
-        if (badge) { badge.textContent = 'Realtime Aktif'; badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold'; }
+        const pendingCount = (typeof getSyncQueueLength === 'function') ? getSyncQueueLength() : 0;
+        if (pendingCount > 0) {
+          if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          if (hTxt) hTxt.textContent = `Antre ${pendingCount}`;
+          if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition';
+          hIcon?.classList.add('animate-spin');
+          if (badge) { badge.textContent = `Sinkron (${pendingCount})`; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold'; }
+        } else {
+          if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          if (hTxt) hTxt.textContent = 'Realtime';
+          if (hBtn) hBtn.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-xs font-bold flex items-center gap-1.5 transition';
+          hIcon?.classList.remove('animate-spin');
+          if (badge) { badge.textContent = 'Realtime Aktif'; badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold'; }
+        }
       } else {
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-rose-500';
         if (hTxt) hTxt.textContent = 'Offline';
@@ -3481,13 +3566,16 @@
       if (changed) {
         lastRealtimeSyncAt = formatStampTimestamp(new Date());
         updateSyncStatusUI('LIVE');
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        scheduleLocalSave(false);
         scheduleRealtimeUiRefresh();
       }
     }
-    function startRealtimeEngine() {
+    function startRealtimeEngine(force = false) {
       if (!isFirebaseRealtimeEnabled()) return;
       if (typeof window.startFirebaseRealtimeListeners !== 'function') return;
+      const now = Date.now();
+      if (!force && lastRealtimeEngineStartAt && (now - lastRealtimeEngineStartAt) < 1500) return;
+      lastRealtimeEngineStartAt = now;
       const role = String(currentUser?.role || '').toUpperCase();
       const userStoreId = (role === 'SPG' && currentUser?.storeId && currentUser.storeId !== 'ALL')
         ? String(currentUser.storeId)
@@ -3496,24 +3584,188 @@
         readFirebaseConfigInput(),
         handleRealtimeBatchChange,
         { storeId: userStoreId, isSpgScoped: Boolean(userStoreId) }
-      ).catch(() => {
+      ).then(() => {
+        rtReconnectDelay = 2000;
+        if (syncQueue.length > 0) scheduleSyncQueueFlush(400);
+      }).catch(() => {
         updateSyncStatusUI('OFFLINE', 'Gagal menghubungkan ke Firebase');
+        if (typeof window.scheduleRealtimeReconnect === 'function') window.scheduleRealtimeReconnect();
       });
     }
+    // ==================== RELIABLE OFFLINE/RETRY WRITE QUEUE ====================
+    const SYNC_QUEUE_KEY = 'akio_sync_queue_v1';
+    let syncQueue = [];
+    let syncQueueFlushing = false;
+    let syncQueueRetryTimer = null;
+    let syncQueueRetryDelay = 2000;
+    let rtReconnectTimer = null;
+    let rtReconnectDelay = 2000;
+    let lastRealtimeEngineStartAt = 0;
+
+    function loadSyncQueue() {
+      try {
+        const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        syncQueue = Array.isArray(parsed) ? parsed : [];
+      } catch (e) { syncQueue = []; }
+    }
+    function persistSyncQueue() {
+      try {
+        if (syncQueue.length > 200) syncQueue = syncQueue.slice(-200);
+        localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncQueue));
+      } catch (e) {}
+    }
+    function getSyncQueueLength() {
+      return Array.isArray(syncQueue) ? syncQueue.length : 0;
+    }
+    loadSyncQueue();
+
+    function scheduleSyncQueueFlush(delayMs = 800) {
+      clearTimeout(syncQueueRetryTimer);
+      syncQueueRetryTimer = setTimeout(() => { flushSyncQueue(); }, delayMs);
+    }
+
+    function enqueueSyncOp(op) {
+      if (!op || !op.key) return;
+      const existingIdx = syncQueue.findIndex(item => item.key === op.key);
+      if (op.type === 'stock_delta' && existingIdx >= 0) {
+        syncQueue[existingIdx].delta = Number(syncQueue[existingIdx].delta || 0) + Number(op.delta || 0);
+        syncQueue[existingIdx].ts = Date.now();
+      } else if (op.type === 'del') {
+        const setKey = op.key.replace(/^del:/, 'set:');
+        syncQueue = syncQueue.filter(item => item.key !== setKey && item.key !== op.key);
+        syncQueue.push({ ...op, ts: Date.now() });
+      } else if (existingIdx >= 0) {
+        syncQueue[existingIdx] = { ...op, ts: Date.now() };
+      } else {
+        syncQueue.push({ ...op, ts: Date.now() });
+      }
+      persistSyncQueue();
+      updateSyncStatusUI(fbConnectionStatus);
+    }
+
+    async function flushSyncQueue() {
+      if (syncQueueFlushing || !syncQueue.length || !isFirebaseRealtimeEnabled()) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        updateSyncStatusUI('OFFLINE', `Offline (${syncQueue.length} data menunggu)`);
+        return;
+      }
+      syncQueueFlushing = true;
+      updateSyncStatusUI('SYNCING', `Mengirim ${syncQueue.length} antrean...`);
+      const cfg = readFirebaseConfigInput();
+      const remaining = [];
+      let hadError = false;
+      for (let i = 0; i < syncQueue.length; i++) {
+        const op = syncQueue[i];
+        try {
+          if (op.type === 'set' && typeof window.fbWriteDoc === 'function') {
+            await window.fbWriteDoc(cfg, op.col, op.docId, op.payload);
+          } else if (op.type === 'del' && typeof window.fbDeleteDoc === 'function') {
+            await window.fbDeleteDoc(cfg, op.col, op.docId);
+          } else if (op.type === 'stock_delta' && typeof window.fbAdjustStockAtomic === 'function') {
+            if (Number(op.delta || 0) !== 0) {
+              await window.fbAdjustStockAtomic(cfg, op.storeId, op.productId, Number(op.delta));
+            }
+          } else if (op.type === 'meta' && typeof window.fbWriteMetaState === 'function') {
+            await window.fbWriteMetaState(cfg, state);
+          } else {
+            remaining.push(op);
+          }
+        } catch (err) {
+          hadError = true;
+          remaining.push({ ...op, attempts: (op.attempts || 0) + 1 });
+        }
+      }
+      syncQueue = remaining;
+      persistSyncQueue();
+      syncQueueFlushing = false;
+      if (hadError && syncQueue.length > 0) {
+        syncQueueRetryDelay = Math.min(30000, syncQueueRetryDelay * 2);
+        updateSyncStatusUI('OFFLINE', `${syncQueue.length} antrean menunggu koneksi`);
+        scheduleSyncQueueFlush(syncQueueRetryDelay);
+      } else {
+        syncQueueRetryDelay = 2000;
+        updateSyncStatusUI('LIVE');
+      }
+    }
+
+    window.scheduleRealtimeReconnect = function () {
+      if (!isFirebaseRealtimeEnabled()) return;
+      clearTimeout(rtReconnectTimer);
+      const delay = rtReconnectDelay;
+      rtReconnectDelay = Math.min(30000, rtReconnectDelay * 2);
+      rtReconnectTimer = setTimeout(() => {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          window.scheduleRealtimeReconnect();
+          return;
+        }
+        startRealtimeEngine(true);
+      }, delay);
+    };
+
     function rtSyncDoc(collectionName, docObj) {
       if (!docObj || !docObj.id) return;
       if (!isFirebaseRealtimeEnabled()) return;
+      const docId = String(docObj.id);
+      const payload = { ...docObj, _clientUpdatedAtMs: Date.now() };
       if (typeof window.fbWriteDoc === 'function') {
-        window.fbWriteDoc(readFirebaseConfigInput(), collectionName, String(docObj.id), docObj).catch(() => {});
+        window.fbWriteDoc(readFirebaseConfigInput(), collectionName, docId, payload)
+          .then(() => {
+            if (syncQueue.length > 0) scheduleSyncQueueFlush(300);
+          })
+          .catch(() => {
+            enqueueSyncOp({ key: `set:${collectionName}:${docId}`, type: 'set', col: collectionName, docId, payload });
+            scheduleSyncQueueFlush(syncQueueRetryDelay);
+          });
+      } else {
+        enqueueSyncOp({ key: `set:${collectionName}:${docId}`, type: 'set', col: collectionName, docId, payload });
+        scheduleSyncQueueFlush(1500);
       }
     }
+
+    function rtDeleteDoc(collectionName, docId) {
+      const idStr = String(docId || '');
+      if (!idStr || !isFirebaseRealtimeEnabled()) return;
+      if (typeof window.fbDeleteDoc === 'function') {
+        window.fbDeleteDoc(readFirebaseConfigInput(), collectionName, idStr).catch(() => {
+          enqueueSyncOp({ key: `del:${collectionName}:${idStr}`, type: 'del', col: collectionName, docId: idStr });
+          scheduleSyncQueueFlush(syncQueueRetryDelay);
+        });
+      } else {
+        enqueueSyncOp({ key: `del:${collectionName}:${idStr}`, type: 'del', col: collectionName, docId: idStr });
+        scheduleSyncQueueFlush(1500);
+      }
+    }
+
+    function rtEnqueueStockDelta(storeId, productId, delta) {
+      const d = Number(delta || 0);
+      if (!d || !storeId || !productId || !isFirebaseRealtimeEnabled()) return;
+      const sId = String(storeId);
+      const pId = String(productId);
+      if (typeof window.fbAdjustStockAtomic === 'function') {
+        window.fbAdjustStockAtomic(readFirebaseConfigInput(), sId, pId, d).catch(() => {
+          enqueueSyncOp({ key: `stock:${sId}:${pId}`, type: 'stock_delta', storeId: sId, productId: pId, delta: d });
+          scheduleSyncQueueFlush(syncQueueRetryDelay);
+        });
+      } else {
+        enqueueSyncOp({ key: `stock:${sId}:${pId}`, type: 'stock_delta', storeId: sId, productId: pId, delta: d });
+        scheduleSyncQueueFlush(1500);
+      }
+    }
+
     let metaSyncTimer = null;
     function rtSyncMetaState() {
       if (!isFirebaseRealtimeEnabled()) return;
       clearTimeout(metaSyncTimer);
       metaSyncTimer = setTimeout(() => {
         if (typeof window.fbWriteMetaState === 'function') {
-          window.fbWriteMetaState(readFirebaseConfigInput(), state).catch(() => {});
+          window.fbWriteMetaState(readFirebaseConfigInput(), state).catch(() => {
+            enqueueSyncOp({ key: 'meta:snapshot', type: 'meta' });
+            scheduleSyncQueueFlush(syncQueueRetryDelay);
+          });
+        } else {
+          enqueueSyncOp({ key: 'meta:snapshot', type: 'meta' });
+          scheduleSyncQueueFlush(1500);
         }
       }, 250);
     }
@@ -5988,7 +6240,7 @@
         state.stocks[storeId][it.productId] = it.physicalQty;
         if (delta !== 0) {
           if (typeof window.fbAdjustStockAtomic === 'function' && isFirebaseRealtimeEnabled()) {
-            window.fbAdjustStockAtomic(readFirebaseConfigInput(), storeId, it.productId, delta).catch(() => {});
+            rtEnqueueStockDelta(storeId, it.productId, delta);
           }
           logStockMovement({ type: 'ADJUSTMENT', docId: doc.id, storeId, productId: it.productId, productName: it.name, qtyChange: delta, note: `Stock Opname ${month} (${it.note || 'Penyesuaian'})`, date: doc.date });
         }
@@ -7235,7 +7487,7 @@
       if (localStorage.getItem('akio_fb_autosync') === null) localStorage.setItem('akio_fb_autosync', '1');
       const fbChk = document.getElementById('fbAutoSyncCheckbox');
       if (fbChk) fbChk.checked = isFirebaseRealtimeEnabled();
-      window.addEventListener('online', () => { if (isFirebaseRealtimeEnabled()) { updateSyncStatusUI('SYNCING'); startRealtimeEngine(); } });
+      window.addEventListener('online', () => { if (isFirebaseRealtimeEnabled()) { updateSyncStatusUI('SYNCING'); flushSyncQueue(); startRealtimeEngine(true); } });
       window.addEventListener('offline', () => updateSyncStatusUI('OFFLINE', 'Tidak ada koneksi internet'));
       const pushLastKnownBackgroundState = (appState) => {
         if (!currentUser || !trackingLastCoords || !hasFeatureAccess('tracking.share')) return;
@@ -7250,7 +7502,7 @@
         if (document.hidden) {
           pushLastKnownBackgroundState('BACKGROUND');
         } else if (currentUser) {
-          if (isFirebaseRealtimeEnabled()) startRealtimeEngine();
+          if (isFirebaseRealtimeEnabled()) { flushSyncQueue(); startRealtimeEngine(false); }
           if (isDriverUser(currentUser) && hasFeatureAccess('tracking.share') && getDriverAutoSharePref()) {
             startDriverGpsSharing(true);
           } else if (trackingWatchId !== null) {
@@ -7311,7 +7563,7 @@
     import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, limit, onSnapshot, increment, serverTimestamp, writeBatch
+      doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, increment, serverTimestamp, writeBatch, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_USER_FIREBASE_CONFIG = {
@@ -7471,16 +7723,23 @@
       const baseRef = collection(db, 'artifacts', appId, 'public', 'data', 'stocks');
       const snap = await getDocs(baseRef);
       const nextKeys = new Set(Object.keys(stocksMap || {}));
-      const batch = writeBatch(db);
-      snap.docs.forEach(d => { if (!nextKeys.has(d.id)) batch.delete(d.ref); });
+      const ops = [];
+      snap.docs.forEach(d => { if (!nextKeys.has(d.id)) ops.push({ type: 'del', ref: d.ref }); });
       Object.entries(stocksMap || {}).forEach(([storeId, items]) => {
-        batch.set(doc(baseRef, String(storeId)), {
-          storeId: String(storeId),
-          items: items || {},
-          updatedAt: serverTimestamp()
+        ops.push({
+          type: 'set',
+          ref: doc(baseRef, String(storeId)),
+          data: { storeId: String(storeId), items: items || {}, updatedAt: serverTimestamp() }
         });
       });
-      await batch.commit();
+      for (let i = 0; i < ops.length; i += 400) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + 400).forEach(op => {
+          if (op.type === 'del') batch.delete(op.ref);
+          else batch.set(op.ref, op.data);
+        });
+        await batch.commit();
+      }
       reportStatus('LIVE');
     };
 
@@ -7508,20 +7767,43 @@
       return clean;
     }
 
+    function mergeArrayByKey(remoteArr, localArr, keyFn) {
+      const map = new Map();
+      (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+        const k = keyFn(item);
+        if (k) map.set(k, item);
+      });
+      (Array.isArray(localArr) ? localArr : []).forEach(item => {
+        const k = keyFn(item);
+        if (k) map.set(k, item);
+      });
+      return Array.from(map.values());
+    }
+
     window.fbWriteMetaState = async function (customConfig, appState) {
       const { db, appId } = await getFirebaseContext(customConfig);
       const ref = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
-      await setDoc(ref, {
-        updatedAt: new Date().toISOString(),
-        stores: appState.stores || [],
-        products: appState.products || [],
-        regions: appState.regions || [],
-        users: sanitizeUsersForCloud(appState.users),
-        rbac: appState.rbac || {},
-        userRbacOverrides: appState.userRbacOverrides || {},
-        inventoryImports: appState.inventoryImports || [],
-        customDrivers: appState.customDrivers || []
-      }, { merge: true });
+      const cleanLocalUsers = sanitizeUsersForCloud(appState.users);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        const remote = snap.exists() ? (snap.data() || {}) : {};
+        const mergedDrivers = Array.from(new Set([
+          ...(Array.isArray(remote.customDrivers) ? remote.customDrivers : []),
+          ...(Array.isArray(appState.customDrivers) ? appState.customDrivers : [])
+        ].map(x => String(x || '').trim()).filter(Boolean)));
+        tx.set(ref, {
+          updatedAt: new Date().toISOString(),
+          _version: increment(1),
+          stores: mergeArrayByKey(remote.stores, appState.stores, x => String(x?.id || '')),
+          products: mergeArrayByKey(remote.products, appState.products, x => String(x?.id || '')),
+          regions: mergeArrayByKey(remote.regions, appState.regions, x => String(x?.id || x || '').toLowerCase()),
+          users: mergeArrayByKey(remote.users, cleanLocalUsers, x => String(x?.username || '').toLowerCase()),
+          rbac: { ...(remote.rbac || {}), ...(appState.rbac || {}) },
+          userRbacOverrides: { ...(remote.userRbacOverrides || {}), ...(appState.userRbacOverrides || {}) },
+          inventoryImports: mergeArrayByKey(remote.inventoryImports, appState.inventoryImports, x => String(x?.id || '')),
+          customDrivers: mergedDrivers
+        }, { merge: true });
+      });
       reportStatus('LIVE');
     };
 
@@ -7545,35 +7827,62 @@
       const { db, appId } = await getFirebaseContext(customConfig);
       const scopedStoreId = scopeOptions?.isSpgScoped && scopeOptions?.storeId ? String(scopeOptions.storeId) : '';
       const limitMap = scopedStoreId
-        ? { sales: 150, requests: 80, transfers: 80, pullouts: 80, stockOpnames: 50, movements: 120 }
-        : { sales: 300, requests: 200, transfers: 200, pullouts: 200, stockOpnames: 100, movements: 250 };
+        ? { sales: 200, requests: 120, transfers: 120, pullouts: 120, stockOpnames: 80, movements: 200 }
+        : { sales: 500, requests: 300, transfers: 300, pullouts: 300, stockOpnames: 200, movements: 400 };
       const storeFilterCols = new Set(['sales', 'requests', 'pullouts', 'stockOpnames', 'movements']);
       const cols = ['sales', 'requests', 'transfers', 'pullouts', 'stockOpnames', 'movements'];
-      cols.forEach(colName => {
+
+      const reportSnapStatus = (snap) => {
+        if (snap.metadata && snap.metadata.hasPendingWrites) reportStatus('SYNCING', 'Mengirim perubahan...');
+        else if (snap.metadata && snap.metadata.fromCache && typeof navigator !== 'undefined' && navigator.onLine === false) reportStatus('OFFLINE', 'Mode cache offline');
+        else reportStatus('LIVE');
+      };
+
+      const attachOrderedColListener = (colName) => {
         const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
-        const maxDocs = limitMap[colName] || 200;
-        const targetRef = (scopedStoreId && storeFilterCols.has(colName))
+        const maxDocs = limitMap[colName] || 250;
+        const isScoped = scopedStoreId && storeFilterCols.has(colName);
+        const primaryRef = isScoped
+          ? query(colRef, where('storeId', '==', scopedStoreId), orderBy('date', 'desc'), limit(maxDocs))
+          : query(colRef, orderBy('date', 'desc'), limit(maxDocs));
+        const fallbackRef = isScoped
           ? query(colRef, where('storeId', '==', scopedStoreId), limit(maxDocs))
           : query(colRef, limit(maxDocs));
-        const unsub = onSnapshot(targetRef, (snap) => {
-          reportStatus('LIVE');
-          const updates = {};
-          const removals = [];
-          snap.docChanges().forEach(ch => {
-            if (ch.type === 'added' || ch.type === 'modified') updates[ch.doc.id] = ch.doc.data();
-            else if (ch.type === 'removed') removals.push(ch.doc.id);
+
+        const bind = (qRef, allowFallback) => {
+          const unsub = onSnapshot(qRef, { includeMetadataChanges: true }, (snap) => {
+            reportSnapStatus(snap);
+            const updates = {};
+            const removals = [];
+            snap.docChanges().forEach(ch => {
+              if (ch.type === 'added' || ch.type === 'modified') updates[ch.doc.id] = ch.doc.data();
+              else if (ch.type === 'removed') removals.push(ch.doc.id);
+            });
+            if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
+              onBatchChange(colName, updates, removals);
+            }
+          }, (err) => {
+            if (allowFallback && (err?.code === 'failed-precondition' || err?.code === 'invalid-argument')) {
+              try { unsub(); } catch (e) {}
+              const fbUnsub = bind(fallbackRef, false);
+              activeRealtimeUnsubs.push(fbUnsub);
+              return;
+            }
+            reportStatus('OFFLINE', 'Koneksi terputus, menyambung ulang...');
+            if (typeof window.scheduleRealtimeReconnect === 'function') window.scheduleRealtimeReconnect();
           });
-          if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
-            onBatchChange(colName, updates, removals);
-          }
-        }, () => reportStatus('OFFLINE', 'Gagal mendengar pembaruan'));
-        activeRealtimeUnsubs.push(unsub);
-      });
+          return unsub;
+        };
+
+        activeRealtimeUnsubs.push(bind(primaryRef, true));
+      };
+
+      cols.forEach(attachOrderedColListener);
 
       // Live Driver Locations listener
-      const driverColRef = query(collection(db, 'artifacts', appId, 'public', 'data', 'driver_locations'), limit(100));
-      const unsubDrivers = onSnapshot(driverColRef, (snap) => {
-        reportStatus('LIVE');
+      const driverColRef = query(collection(db, 'artifacts', appId, 'public', 'data', 'driver_locations'), limit(150));
+      const unsubDrivers = onSnapshot(driverColRef, { includeMetadataChanges: true }, (snap) => {
+        reportSnapStatus(snap);
         const updates = {};
         const removals = [];
         snap.docChanges().forEach(ch => {
@@ -7588,17 +7897,20 @@
 
       if (scopedStoreId) {
         const myStockRef = doc(db, 'artifacts', appId, 'public', 'data', 'stocks', scopedStoreId);
-        const unsubMyStock = onSnapshot(myStockRef, (snap) => {
-          reportStatus('LIVE');
+        const unsubMyStock = onSnapshot(myStockRef, { includeMetadataChanges: true }, (snap) => {
+          reportSnapStatus(snap);
           if (snap.exists() && typeof onBatchChange === 'function') {
             onBatchChange('stocks', { [snap.id]: snap.data() }, []);
           }
-        }, () => reportStatus('OFFLINE', 'Gagal mendengar stok toko'));
+        }, () => {
+          reportStatus('OFFLINE', 'Gagal mendengar stok toko');
+          if (typeof window.scheduleRealtimeReconnect === 'function') window.scheduleRealtimeReconnect();
+        });
         activeRealtimeUnsubs.push(unsubMyStock);
       } else {
         const stocksColRef = collection(db, 'artifacts', appId, 'public', 'data', 'stocks');
-        const unsubStocks = onSnapshot(stocksColRef, (snap) => {
-          reportStatus('LIVE');
+        const unsubStocks = onSnapshot(stocksColRef, { includeMetadataChanges: true }, (snap) => {
+          reportSnapStatus(snap);
           const updates = {};
           const removals = [];
           snap.docChanges().forEach(ch => {
@@ -7608,17 +7920,23 @@
           if ((Object.keys(updates).length || removals.length) && typeof onBatchChange === 'function') {
             onBatchChange('stocks', updates, removals);
           }
-        }, () => reportStatus('OFFLINE', 'Gagal mendengar stok'));
+        }, () => {
+          reportStatus('OFFLINE', 'Gagal mendengar stok');
+          if (typeof window.scheduleRealtimeReconnect === 'function') window.scheduleRealtimeReconnect();
+        });
         activeRealtimeUnsubs.push(unsubStocks);
       }
       const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta_state', 'snapshot');
-      const unsubMeta = onSnapshot(metaRef, (snap) => {
-        reportStatus('LIVE');
+      const unsubMeta = onSnapshot(metaRef, { includeMetadataChanges: true }, (snap) => {
+        reportSnapStatus(snap);
         if (!snap.exists()) return;
         if (typeof onBatchChange === 'function') {
           onBatchChange('meta_state', { snapshot: snap.data() }, []);
         }
-      }, () => reportStatus('OFFLINE', 'Gagal mendengar master data'));
+      }, () => {
+        reportStatus('OFFLINE', 'Gagal mendengar master data');
+        if (typeof window.scheduleRealtimeReconnect === 'function') window.scheduleRealtimeReconnect();
+      });
       activeRealtimeUnsubs.push(unsubMeta);
     };
 
