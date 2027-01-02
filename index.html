@@ -234,7 +234,7 @@
     @page { size:A4 portrait; margin:12mm 14mm; }
     @media print {
       html, body { background:#fff !important; background-image:none !important; margin:0 !important; padding:0 !important; width:100% !important; height:auto !important; overflow:visible !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-      #loginScreen, #appShell, #toastContainer, #confirmActionModal, #recordEditModal, #receiveCheckModal, #spvApproveModal, #spvPulloutApproveModal, #spvTransferApproveModal, #directCameraModal, #imagePreviewModal { display:none !important; }
+      #loginScreen, #appShell, #toastContainer, #confirmActionModal, #recordEditModal, #receiveCheckModal, #spvApproveModal, #spvPulloutApproveModal, #spvTransferApproveModal, #directCameraModal, #imagePreviewModal, #saAiFab, #saAiDrawer { display:none !important; }
       #printModal { display:block !important; position:static !important; inset:auto !important; background:#fff !important; backdrop-filter:none !important; padding:0 !important; margin:0 !important; width:100% !important; height:auto !important; overflow:visible !important; }
       #printModal > div { box-shadow:none !important; border:none !important; border-radius:0 !important; max-width:100% !important; width:100% !important; margin:0 !important; padding:0 !important; overflow:visible !important; }
       #printModal .no-print { display:none !important; }
@@ -386,7 +386,7 @@
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Master Data &amp; Sync</span>
         </button>
         <button type="button" id="sidebarAiAgentBtn" onclick="toggleSuperAdminAi(true)" class="hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 transition">
-          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-300"></i><span>AI Agent Super Admin</span>
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-300"></i><span>Akio</span>
           <span id="sidebarAiAgentBadge" class="hidden ml-auto px-2 py-0.5 rounded-full bg-indigo-400 text-slate-950 text-[10px] font-extrabold">0</span>
         </button>
       </nav>
@@ -8408,19 +8408,19 @@
   </script>
 
   <!-- SUPER ADMIN AI AGENT (HANYA TAMPIL UNTUK SUPER ADMIN) -->
-  <button type="button" id="saAiFab" onclick="toggleSuperAdminAi()" aria-label="Buka AI Agent Super Admin" class="hidden fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-40 group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-[0_12px_32px_rgba(30,27,75,0.45)] border border-indigo-400/35 hover:scale-[1.03] active:scale-[0.98] transition-all">
+  <button type="button" id="saAiFab" onclick="toggleSuperAdminAi()" aria-label="Buka Akio" class="no-print hidden fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-40 group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-[0_12px_32px_rgba(30,27,75,0.45)] border border-indigo-400/35 hover:scale-[1.03] active:scale-[0.98] transition-all">
     <span class="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-inner">
       <i data-lucide="sparkles" class="w-4 h-4"></i>
       <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900 animate-pulse"></span>
     </span>
     <div class="text-left leading-tight hidden sm:block">
-      <p class="text-[11px] font-extrabold tracking-tight text-white">AI Agent</p>
+      <p class="text-[11px] font-extrabold tracking-tight text-white">Akio</p>
       <p class="text-[9.5px] font-semibold text-indigo-200/90">Super Admin</p>
     </div>
     <span id="saAiFabBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow-xs">0</span>
   </button>
 
-  <aside id="saAiDrawer" class="hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-4 sm:w-[420px] h-[86vh] sm:h-auto z-50 flex flex-col rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_24px_64px_rgba(15,23,42,0.28)] overflow-hidden">
+  <aside id="saAiDrawer" class="no-print hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-4 sm:w-[420px] h-[86vh] sm:h-auto z-50 flex flex-col rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_24px_64px_rgba(15,23,42,0.28)] overflow-hidden">
     <div class="px-4 py-3.5 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
@@ -8428,7 +8428,7 @@
         </span>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h4 class="text-sm font-extrabold truncate">Bondall AI Agent</h4>
+            <h4 class="text-sm font-extrabold truncate">Akio</h4>
             <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Live Data</span>
           </div>
           <p class="text-[10.5px] text-indigo-200/90 truncate">Asisten operasional khusus Super Admin</p>
@@ -8438,7 +8438,7 @@
         <button type="button" onclick="clearSuperAdminAiChat()" title="Bersihkan chat" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
-        <button type="button" onclick="toggleSuperAdminAi(false)" title="Tutup AI Agent" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white transition">
+        <button type="button" onclick="toggleSuperAdminAi(false)" title="Tutup Akio" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white transition">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
